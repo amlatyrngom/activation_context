@@ -10,6 +10,7 @@ Excluded, by task id AND by normalised question text (the draw rule of make_tqa_
     question texts from the pool; the teacher test's 200 problems (all in train; asserted separately);
   * every DeepMath sample.json of the trajectory-QA work (--used, repeatable) and tqa_at3_v1 (re-drawn as run_at3.py drew it);
   * every hard DeepMath id found anywhere in IB/TMP (--used-ids: one id per line).
+  * --protect sample.json files (dev_hard v2: v1): excluded and asserted disjoint like the splits.
 Draw: --count-9 problems at difficulty >= 9 and --count-85 at 8.5, each a seeded shuffle of its band, skipping repeated texts.
 Writes PAPER_TRAJ_QA/<id>/sample.json (make_tqa_samples.py's shape; the solver reads it) and refuses to redraw.
 
@@ -42,6 +43,9 @@ def main() -> int:
     p.add_argument("--teacher-prompts", type=Path, required=True, help="the teacher test's prompts.jsonl (its 200 problems: asserted disjoint too)")
     p.add_argument("--used", action="append", default=[], help="a sample.json (repeatable)")
     p.add_argument("--used-ids", action="append", default=[], help="a file of used task ids (repeatable)")
+    p.add_argument("--protect", action="append", default=[],
+                   help="a sample.json whose problems are excluded AND asserted disjoint by id and text like the recipe splits (repeatable; "
+                        "dev_hard v2, 2026-11-19: v1's sample.json)")
     p.add_argument("--id", default="tqa_math_dev_hard_v1")
     p.add_argument("--count-9", type=int, default=100)
     p.add_argument("--count-85", type=int, default=80)
@@ -57,6 +61,8 @@ def main() -> int:
     protected = {"train": set(splits["train"]), "dev": set(splits["dev"]), "dmext": set(splits["test"]["dmext"]), "dmhard": set(splits["test"]["dmhard"])}
     protected["teacher_test"] = {json.loads(line)["task_id"] for line in open(a.teacher_prompts) if line.strip()}
     assert len(protected["teacher_test"]) == 200, len(protected["teacher_test"])
+    for path in a.protect:
+        protected[f"protect:{path}"] = {t for entry in json.load(open(path))["sample"].values() for t in entry["task_ids"]}
     used = {f"recipe_{k}": v for k, v in protected.items()}
     used["at3"] = set(random.Random(a.at3_seed).sample(sorted(tasks), 100))
     for path in a.used:
@@ -76,6 +82,8 @@ def main() -> int:
     chosen, seen = [], set()
     for band, count in (("ge9", a.count_9), ("d8.5", a.count_85)):
         taken = 0
+        if count == 0:                                            # a band left out (dev_hard v2: >= 9 only)
+            continue
         for task_id in random.Random(f"{a.seed}-{band}").sample(pool[band], len(pool[band])):
             if text(task_id) in seen:
                 continue

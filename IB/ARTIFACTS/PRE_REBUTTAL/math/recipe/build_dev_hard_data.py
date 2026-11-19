@@ -9,6 +9,9 @@ are right (score >= 1), k; prompts "full" (the teacher test's, = the student's l
 0 shared normalised question texts with train / dev / dmext / dmhard (splits.json; texts from their rollouts) and the teacher test.
 
     .venv/bin/python -I build_dev_hard_data.py SAMPLE_JSON ROLLOUTS_JSONL      -> data/problems_devhard.jsonl, data/prompts_devhard.jsonl
+    .venv/bin/python -I build_dev_hard_data.py SAMPLE_JSON ROLLOUTS_JSONL SUFFIX [PROBLEMS_JSONL ...]
+        (dev_hard v2, 2026-11-19: SUFFIX _v2 -> problems_devhard_v2.jsonl, prompts_devhard_v2.jsonl, devhard_v2_summary.json; every
+        PROBLEMS_JSONL (v1's problems_devhard.jsonl) is asserted disjoint too, by task id and normalised question text)
 """
 import hashlib
 import json
@@ -25,6 +28,8 @@ B.OUT = B.M / "data"    # build_data reads OUT from argv[1] at import; ours is t
 
 def main() -> int:
     sample_path, rollouts_path = Path(sys.argv[1]), Path(sys.argv[2])
+    suffix = sys.argv[3] if len(sys.argv) > 3 else ""
+    earlier = [Path(x) for x in sys.argv[4:]]
     from transformers import AutoTokenizer
     tok = AutoTokenizer.from_pretrained(B.HF9)
     drawn = json.loads(sample_path.read_text())["sample"]["deepmath"]["task_ids"]
@@ -47,6 +52,10 @@ def main() -> int:
         for (task, _), row in B.load(split).items():
             texts.setdefault(split, set()).add(B.norm_question(row))
     texts["teacher_test"] = set()        # all 200 are in train (asserted below by id)
+    for path in earlier:                 # earlier dev_hard draws (v2: v1)
+        recs = [json.loads(line) for line in open(path)]
+        protected[f"earlier:{path.name}"] = {r["task_id"] for r in recs}
+        texts[f"earlier:{path.name}"] = {B.norm_question({"agent_config": {"dataset_task": r["dataset_task"]}}) for r in recs}
     assert protected["teacher_test"] <= protected["train"]
     mine = {B.norm_question(row) for row in rows.values()}
     overlap = {}
@@ -61,7 +70,7 @@ def main() -> int:
         right = [B.score(task, a) >= 1.0 for a in results]
         record = {"task_id": task_id, "split": "devhard", "difficulty": task_id.split("-")[0][1:], "k": sum(right), "solver_right": right,
                   "solver_results": results, "dataset_task": task, "task_body": B.task_text("deepmath", runs[0]["agent_config"]["user_prompt"]),
-                  "runs": [B.render_run(r, B.CAP) for r in runs], "source": "dev_hard_v1"}
+                  "runs": [B.render_run(r, B.CAP) for r in runs], "source": f"dev_hard{suffix or '_v1'}"}
         conditions = {"full": B.full_prompt(runs),
                       "results": B.results_prompt("deepmath", runs[0]["agent_config"]["user_prompt"], "synth_result", results, [None] * 3)}
         for condition, prompt in conditions.items():
@@ -70,7 +79,7 @@ def main() -> int:
                             "dataset_task": task, "solver_results": results, "prompt": prompt, "chat_text_sha256": hashlib.sha256(text.encode()).hexdigest(),
                             "prompt_token_ids": tok.encode(text, add_special_tokens=False)})
         problems.append(record)
-    for name, items in (("problems_devhard.jsonl", problems), ("prompts_devhard.jsonl", prompts)):
+    for name, items in ((f"problems_devhard{suffix}.jsonl", problems), (f"prompts_devhard{suffix}.jsonl", prompts)):
         with open(B.OUT / name, "w") as f:
             for r in items:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
@@ -83,7 +92,7 @@ def main() -> int:
                "single_solver": sum(r["k"] for r in problems) / (3 * len(problems)), "any_of_3": sum(r["k"] > 0 for r in problems) / len(problems),
                "bands": {b: {"problems": len(v), "k": dict(sorted(Counter(r["k"] for r in v).items())), "single_solver": sum(r["k"] for r in v) / (3 * len(v)),
                              "any_of_3": sum(r["k"] > 0 for r in v) / len(v)} for b, v in bands.items() if v}}
-    (B.OUT / "devhard_summary.json").write_text(json.dumps(summary, indent=1))
+    (B.OUT / f"devhard{suffix}_summary.json").write_text(json.dumps(summary, indent=1))
     print(json.dumps(summary, indent=1))
     return 0
 
