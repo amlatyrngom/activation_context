@@ -389,3 +389,14 @@ was read from the file named next to it.
   `scores/problems_dev_labelmismatch_excl.jsonl`, 187 problems). GPU-h (sacct, incl. preempted segments): teacher samples 4.71 + dev 0.37,
   recon 4.03, stage 1 r10 10.23 / r5 11.34 (+3.58 abandoned r5 starts), hard8 samples 5.46, stage 2 r10 4.91 / r5 5.68; dropped arms:
   hard8 shortest 4.86 / 5.66, rationalization generation 1.19. No new GPU work; test sets untouched.
+- 2026-11-19 **dev_hard v2** (user request via the coordinator: a larger ≥ 9 pool so 2–3 pt differences can become significant;
+  train / test untouched). `make_dev_hard.py --id tqa_math_dev_hard_v2 --count-9 300 --count-85 0 --seed 20261119` with v1's own
+  exclusions + v1's sample.json (`--used`, and the new `--protect`: excluded and asserted disjoint like the splits). Untouched before the
+  draw: ≥ 9 944 ids, d8.5 2,808. Drawn 300 (d9 284, d9.5 16; no yes/no filtering); 0 shared ids / texts with train, dev, dmext, dmhard,
+  the teacher test and v1 (asserted at the draw and again on the solver rows). sample.json sha256 0de2117b…. Solver runs on dvA (sky,
+  1 GPU; `devhard_launch.sh dvA tqa_math_dev_hard_v2 900`): 900/900 at 22:35Z (rollouts sha256 b2405e63…, S3). `build_dev_hard_data.py
+  … _v2 problems_devhard.jsonl` → `data/{problems,prompts,eval_inputs}_devhard_v2.jsonl` (prompts c29f340f…, eval inputs 6dadaea8…):
+  k = 0/1/2/3: 48 / 32 / 57 / 163; single solver 70.56 %, any of 3 84.00 %; full prompt median 8,167, max 79,277 tokens. ORCD evals
+  (bundle v6, nice 100, seeds 0–2, v1's settings): `mevh2_tg27` 29693769, `mevh2_results` 29693774, `mevh2_full` 29693777,
+  `mevh2_tg9` 29693778, `mevh2_s1_r10` 29693779, `mevh2_s2hr_r10` 29693781, `mevh2_s1_r5` 29693784, `mevh2_s2hr_r5` 29693785. Report on
+  the 400 combined ≥ 9 problems: `recipe/devhard400_report.py`.
