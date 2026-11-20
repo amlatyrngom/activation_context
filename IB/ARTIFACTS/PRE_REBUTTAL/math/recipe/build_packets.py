@@ -30,6 +30,15 @@ as the paper's M1 (ratio 0.1).
       .venv/bin/python -I build_packets.py stage1 --r 0.1 --gen GEN_DIR --out PACKETS/m_s1_r10_v1
       .venv/bin/python -I build_packets.py stage2 --r 0.1 --gen GEN_DIR --out PACKETS/m_s2_r10_v1
       .venv/bin/python -I build_packets.py panel  --gen DEV_GEN_DIR --out PANELS/m_dev_panel_v1
+
+--joint (arm J, 2026-11-20; stage1 / stage2 / panel, r = 0.1): question-aware joint encoding. One part holds the task text and the
+three "Agent i\nIts run:\n<run>\n\nFinal answer: <result>" blocks (joined by blank lines), so the encoder attends across runs; the
+student reads [task text, instruction] + PART + [per-agent "Agent i final answer: <result>" lines, final rule]. rows = ceil(r x the
+part's encoder tokens). A part over JOINT_LIMIT = 40,960 encoder tokens is split at a run boundary (greedy, contiguous; each part
+carries the task text + its runs' blocks), because max_view_rows = 4,096 is a structural setting of the pair (ceil(0.1 x 40,960) =
+4,096): rows stay ceil(r x tokens) and no problem is dropped (coordinator, 2026-11-20). Asserted: the parts' blocks, in order, are
+exactly the full-runs prompt's agent section (the teacher view is unchanged); the panel keeps the r10 group's item ids (same teacher
+targets). make_eval_inputs.py --joint writes the same layout for the eval (math_eval.py arm ac_r10j).
 """
 import argparse
 import hashlib
@@ -54,6 +63,7 @@ M = ROOT / "IB/TMP/PRE_REBUTTAL/math_recipe"
 DATA = M / "data"
 INIT = ROOT / "IB/TMP/PRE_REBUTTAL/compaction_stage1/init/R_res_rq9fr_final"     # s3 .../sec35/runs/R_res_rq9fr/sync/ckpt/final (the shared warm-up)
 READER_LIMIT, ENCODER_LIMIT = 72_000, 65_536
+JOINT_LIMIT = 40_960            # arm J: encoder tokens per joint part (rows = ceil(0.1 x tokens) <= max_view_rows 4,096)
 CHUNK = 4
 SEED = 20261117
 
@@ -102,6 +112,52 @@ def synth_views(problem: dict, ac_name: str, r: float) -> tuple[str, list]:
     return flat, content
 
 
+def joint_block(problem: dict, i: int) -> str:
+    return f"Agent {i + 1}\nIts run:\n{problem['runs'][i]}\n\nFinal answer: {problem['solver_results'][i]}"
+
+
+def joint_part_text(problem: dict, group: list) -> str:
+    return problem["task_body"] + "\n\n" + "\n\n".join(joint_block(problem, i) for i in group)
+
+
+def joint_groups(problem: dict, side_tokens, limit: int = JOINT_LIMIT) -> list:
+    """Arm J: the runs grouped into joint parts at run boundaries (greedy, contiguous), each part within `limit` encoder tokens
+    (side_tokens(text) = the encoder's token count of the part [user: text]); a single run over the limit stays one part."""
+    groups = [[0]]
+    for i in range(1, len(problem["runs"])):
+        if side_tokens(joint_part_text(problem, groups[-1] + [i])) <= limit:
+            groups[-1].append(i)
+        else:
+            groups.append([i])
+    return groups
+
+
+def joint_texts(problem: dict, groups: list) -> tuple[list, list]:
+    """(the student's text pieces around the parts, the parts' texts): texts[0] + part 1 + texts[1] + ... + part n + texts[n]."""
+    from build_prompts import INSTRUCTION_FULL
+    from run_synth1call_v2 import FINAL_RULE
+    assert [i for g in groups for i in g] == list(range(len(problem["runs"]))) and all(groups), groups
+    answers = "\n\n".join(f"Agent {i + 1} final answer: {result}" for i, result in enumerate(problem["solver_results"]))
+    texts = [problem["task_body"] + "\n\n" + INSTRUCTION_FULL + "\n\n"] + ["\n\n"] * (len(groups) - 1) + ["\n\n" + answers + "\n\n" + FINAL_RULE["deepmath"]]
+    parts = [joint_part_text(problem, g) for g in groups]
+    # the teacher's full-runs prompt = the same task text and instruction + the agent blocks in order + the final rule
+    full, _ = synth_views(problem, "unused", 0.1)
+    agents = "\n\n".join(joint_block(problem, i) for i in range(len(problem["runs"])))
+    assert full == problem["task_body"] + "\n\n" + INSTRUCTION_FULL + "\n\n" + agents + "\n\n" + FINAL_RULE["deepmath"], problem["task_id"]
+    assert "\n\n".join(part[len(problem["task_body"]) + 2:] for part in parts) == agents, problem["task_id"]
+    return texts, parts
+
+
+def joint_views(problem: dict, ac_name: str, r: float, groups: list) -> tuple[str, list]:
+    """(the full-runs prompt text, the arm-J student content list)."""
+    texts, parts = joint_texts(problem, groups)
+    content = [{"type": "text", "text": texts[0]}]
+    for part, after in zip(parts, texts[1:]):
+        content += [run_part(part, ac_name, r), {"type": "text", "text": after}]
+    full, _ = synth_views(problem, ac_name, r)
+    return full, content
+
+
 def target_ids(tokenizer, sample: dict) -> list[int]:
     """The sample's own tokens; a stopped reply ends with <|im_end|> (appended when vLLM left it out)."""
     ids = list(sample["token_ids"])
@@ -113,10 +169,12 @@ def target_ids(tokenizer, sample: dict) -> list[int]:
     return ids
 
 
-def synth_item(problem: dict, sample: dict, r: float, item_id: str, group: str, ac_name: str, tokenizer, student_text: str | None = None):
-    """One synthesis item: student = the AC view (or a plain-text prompt: `student_text`), teacher = the full-runs prompt."""
+def synth_item(problem: dict, sample: dict, r: float, item_id: str, group: str, ac_name: str, tokenizer, student_text: str | None = None,
+               joint: list | None = None):
+    """One synthesis item: student = the AC view (arm J: the joint view of `joint` groups; or a plain-text prompt: `student_text`),
+    teacher = the full-runs prompt."""
     from activation.ac_model import ActivationContextTrainingItem
-    full, content = synth_views(problem, ac_name, r)
+    full, content = joint_views(problem, ac_name, r, joint) if joint else synth_views(problem, ac_name, r)
     output = {"role": "assistant", "content": sample["text"]}
     teacher = [{"role": "user", "content": full}]
     student = [{"role": "user", "content": student_text if student_text is not None else content}]
@@ -127,7 +185,7 @@ def synth_item(problem: dict, sample: dict, r: float, item_id: str, group: str, 
         info={"family": "math_synthesis", "source": "math_synthesis", "panel_group": group, "chat_template_kwargs": {"enable_thinking": True},
               "task_id": problem["task_id"], "split": problem["split"], "k": problem["k"], "difficulty": problem["difficulty"], "sample_id": sample["id"],
               "sample_seed": sample["seed"], "generated_tokens": sample["generated_tokens"], "r": r, "ratio": r if student_text is None else None,
-              "full_prompt_sha256": hashlib.sha256(full.encode()).hexdigest()})
+              "full_prompt_sha256": hashlib.sha256(full.encode()).hexdigest(), "joint_groups": joint})
 
 
 def recon_item(problem: dict, seed: int, r: float, item_id: str, group: str, ac_name: str, tokenizer):
@@ -244,6 +302,9 @@ def main() -> int:
     p.add_argument("--held", type=int, default=50, help="lcrec: dev runs in the reconstruction panel")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--limit", type=int, default=0, help="first N problems only (a smoke packet)")
+    p.add_argument("--joint", action="store_true", help="arm J: joint question-aware parts (stage1 / stage2 / panel; r 0.1)")
+    p.add_argument("--panel-tasks-from", type=Path, default=None, help="panel: only the problems of this panel pickle (e.g. panel64's panel_r10.pkl)")
+    p.add_argument("--longest", type=int, default=0, help="stage1/stage2 --joint: only the N items with the longest joint part + the N with the most encoder tokens (memory smoke packet)")
     a = p.parse_args()
     if a.out.exists():
         raise FileExistsError(f"{a.out} exists: use a new name")
@@ -252,6 +313,17 @@ def main() -> int:
     train_ids = set(splits["train"])
     h, study = setup()
     tok, ac_name = study.tokenizer, study.ac_name
+    side = lambda text: study.ac_model.side_token_count([{"role": "user", "content": text}], [], None)
+    groups_of: dict = {}
+
+    def joint_of(problem: dict):
+        if not a.joint:
+            return None
+        if problem["task_id"] not in groups_of:
+            groups_of[problem["task_id"]] = joint_groups(problem, side)
+        return groups_of[problem["task_id"]]
+    if a.joint:
+        assert a.phase in ("stage1", "stage2", "panel") and (a.phase == "panel" or a.r == 0.1), "--joint: stage1 / stage2 / panel at r 0.1"
     items, held, report = [], [], {"phase": a.phase, "seed": SEED, "init_pair": str(INIT), "data_sha256": {n: (DATA / f"{n}.sha256").read_text().split()[0]
                                                                                                            for n in ("problems_train.jsonl", "problems_dev.jsonl", "splits.json")}}
     if a.phase == "lcrec":
@@ -367,7 +439,8 @@ def main() -> int:
             chosen += rat
         label = "r10" if a.r == 0.1 else "r5"
         for s in chosen:
-            items.append(synth_item(train[s["task_id"]], s, a.r, f"m{a.phase[-1]}:{s['task_id']}#s{s['seed']}", f"m{a.phase}/{label}", ac_name, tok))
+            items.append(synth_item(train[s["task_id"]], s, a.r, f"m{a.phase[-1]}:{s['task_id']}#s{s['seed']}", f"m{a.phase}/{label}", ac_name, tok,
+                                    joint=joint_of(train[s["task_id"]])))
             if a.gen_replace:
                 items[-1].info["sample_model"] = s.get("model", "Qwen/Qwen3.5-9B")
         for item in [i for i in items if i.info["sample_seed"] < 100][:24]:   # the teacher view = the generation prompt + the sample (spot check of 24;
@@ -378,16 +451,38 @@ def main() -> int:
         for item in items:
             flat, content = synth_views(train[item.info["task_id"]], ac_name, a.r)
             if item.in_context_messages[0]["content"] != flat:
+                raise ValueError(f"{item.item_id}: the teacher's prompt is not the full-runs prompt")
+            if a.joint:                                           # the student's parts = the joint layout's parts (joint_texts asserts them)
+                texts, parts = joint_texts(train[item.info["task_id"]], item.info["joint_groups"])
+                got = item.ac_messages[0]["content"]
+                if [x["messages"][0]["content"] for x in got if x.get("type") != "text"] != parts or [x["text"] for x in got if x.get("type") == "text"] != texts:
+                    raise ValueError(f"{item.item_id}: the student's joint view is not the layout's")
+            elif "".join(x["text"] if x.get("type") == "text" else x["messages"][0]["content"] for x in item.ac_messages[0]["content"]) != flat:
                 raise ValueError(f"{item.item_id}: the student's text with runs restored is not the teacher's prompt")
+        if a.longest:                                             # memory smoke: the items with the longest joint part
+            assert a.joint
+            parts_of = lambda i: [side(t) for t in joint_texts(train[i.info["task_id"]], i.info["joint_groups"])[1]]
+            fits = [i for i in items if len(prompts[i.info["task_id"]]) + len(i.assistant_token_ids[0]) <= READER_LIMIT]   # the teacher view's limit
+            by_part = sorted(fits, key=lambda i: (max(parts_of(i)), len(i.assistant_token_ids[0])), reverse=True)[:a.longest]
+            by_total = [i for i in sorted(fits, key=lambda i: (sum(parts_of(i)), len(i.assistant_token_ids[0])), reverse=True) if i not in by_part][:a.longest]
+            items = by_part + by_total                        # the longest single part, then the most encoder tokens per item
     else:
         assert a.gen, "--gen (the dev teacher syntheses)"
         dev = load_problems("dev")
         results_prompt = {r["task_id"]: r["prompt"] for r in map(json.loads, open(DATA / "prompts_dev.jsonl")) if r["condition"] == "results"}
         samples = {s["task_id"]: s for s in load_gen(a.gen, a.arm) if s["seed"] == 0 and s["task_id"] in dev}
         report["samples"] = {"seed0": len(samples), "finish": dict(Counter(s["finish"] for s in samples.values()))}
+        if a.panel_tasks_from:
+            import pickle
+            keep = {i.info["task_id"] for i in pickle.load(open(a.panel_tasks_from, "rb"))["items"]}
+            samples = {t: s for t, s in samples.items() if t in keep}
+            report["panel_tasks_from"] = {"file": str(a.panel_tasks_from), "problems": len(keep)}
         for task_id in sorted(samples):
             s = samples[task_id]
             if s["finish"] != "stop":
+                continue
+            if a.joint:                                           # arm J: the r10 group only, same item ids as the per-run panel
+                items.append(synth_item(dev[task_id], s, 0.1, f"mdev/r10:{task_id}", "mdev/r10", ac_name, tok, joint=joint_of(dev[task_id])))
                 continue
             for label, r in (("r10", 0.1), ("r5", 0.2)):
                 items.append(synth_item(dev[task_id], s, r, f"mdev/{label}:{task_id}", f"mdev/{label}", ac_name, tok))
@@ -406,7 +501,7 @@ def main() -> int:
         raise ValueError(f"held items failed: {[f for f in failures if f['id'].startswith('panel:')][:3]}")
     built = [i for i in built if i.item_id not in held_ids]
     if a.phase == "panel":                                        # a dev problem enters the panel only with all three views
-        complete = {t for t, n in Counter(i.info["task_id"] for i in built).items() if n == 3}
+        complete = {t for t, n in Counter(i.info["task_id"] for i in built).items() if n == (1 if a.joint else 3)}
         report["panel_dropped_problems"] = sorted({i.info["task_id"] for i in built} - complete | {f["id"].split(":", 1)[1] for f in failures})
         built = [i for i in built if i.info["task_id"] in complete]
     a.out.mkdir(parents=True)
@@ -415,8 +510,14 @@ def main() -> int:
                    "target_tokens": quantiles([i.info["target_tokens"] for i in built]), "reader_tokens": quantiles([i.info["reader_tokens"] for i in built]),
                    "rows_per_item": quantiles([sum(i.info["rows"]) for i in built if i.info.get("rows")]),
                    "clamped_parts": sum(i.info.get("clamped", 0) for i in built), "r_counts": dict(Counter(str(i.info["r"]) for i in built))})
+    if a.joint:
+        rows_ok = [sum(i.info["rows"]) == sum(math.ceil(0.1 * n) for n in i.info["side_tokens"]) for i in built]
+        report["joint"] = {"limit": JOINT_LIMIT, "problems": len(groups_of), "parts_per_problem": dict(Counter(str(len(g)) for g in groups_of.values())),
+                           "multi_part_problems": sorted(t for t, g in groups_of.items() if len(g) > 1),
+                           "items_with_rows_ceil_0.1": sum(rows_ok), "items": len(built),
+                           "part_side_tokens": quantiles([n for i in built for n in i.info["side_tokens"]])}
     if a.phase == "panel":
-        for label in ("r10", "r5", "none"):
+        for label in (("r10",) if a.joint else ("r10", "r5", "none")):
             report[f"panel_{label}_sha256"] = dump(a.out / f"panel_{label}.pkl", {"items": [i for i in built if i.info["panel_group"] == f"mdev/{label}"]})
         (a.out / "panel.json").write_text(json.dumps(report, indent=1))
     else:

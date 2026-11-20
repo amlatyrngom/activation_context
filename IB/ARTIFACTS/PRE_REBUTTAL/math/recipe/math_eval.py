@@ -10,6 +10,9 @@ Arms (--arms, comma separated):
              9B, gen_summaries_vllm.py, and its result; build_sumres_inputs.py, 2026-11-20), the untuned 9B, the results arm's caps
   ac_r10     the full-runs layout with each run replaced by its AC part at ratio 1/10 (rows = ceil(encoder tokens x 0.1)), read by the
   ac_r5      pair's frozen reader (adapter all zeros = the untuned 9B); 1/5 the same at 0.2
+  ac_r10j    arm J (2026-11-20): the joint question-aware layout of the inputs' "joint" field (make_eval_inputs.py --joint): task text +
+             instruction, the joint part(s) (task text + the agent blocks; split at a run boundary over 40,960 encoder tokens), the
+             per-agent final answers, the final rule; r 0.1; the request's rows are asserted equal to the inputs' rows
 Text arms are checked token for token against build_data.py's prompt ids (the teacher test's chat text).
 The pair (--pair AC READER) is required for every arm: it builds the engine (residual architecture) and, for AC arms, encodes the runs.
 
@@ -31,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 SAMPLING = {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5}
-RATIOS = {"ac_r10": 0.1, "ac_r5": 0.2}
+RATIOS = {"ac_r10": 0.1, "ac_r5": 0.2, "ac_r10j": 0.1}
 
 
 def main() -> int:
@@ -93,8 +96,11 @@ def main() -> int:
     tokenizer = loaded.tokenizer
 
     def config_for(problem: dict, arm: str, seed: int, max_tokens: int):
-        if arm in RATIOS:
+        if arm == "ac_r10j":
+            t, runs = problem["joint"]["texts"], problem["joint"]["parts"]
+        elif arm in RATIOS:
             t, runs = problem["texts"], problem["runs"]
+        if arm in RATIOS:
             content = [{"type": "text", "text": t[0]}]
             for run, after in zip(runs, t[1:]):
                 content += [ac_part([{"role": "user", "content": run}], AC, RATIOS[arm]), {"type": "text", "text": after}]
@@ -157,6 +163,8 @@ def main() -> int:
         if arm in ("results", "full", "sumres") and agent.prefix != problem["prompts"][arm]["ids"]:
             raise ValueError(f"{arm}/{problem['task_id']}: the harness prompt differs from the inputs' prompt ids")
         rows = sum(end - start for start, end in agent.spans)
+        if arm == "ac_r10j" and [end - start for start, end in agent.spans] != problem["joint"]["rows"]:
+            raise ValueError(f"{arm}/{problem['task_id']}: rows {[end - start for start, end in agent.spans]} vs the inputs' {problem['joint']['rows']}")
         output = agent.submit_probe()
         row = {"id": f"{arm}/{problem['task_id']}/s{seed}", "arm": arm, "task_id": problem["task_id"], "seed": seed, "k": problem["k"],
                "dataset_task": problem["dataset_task"], "solver_results": problem["solver_results"], "prompt_tokens": len(agent.prefix), "rows": rows,

@@ -16,6 +16,7 @@ found verbatim in the paper's own builder output (run_synth1call_v2.py --dry on 
 import argparse
 import hashlib
 import json
+import os
 import statistics
 import subprocess
 import sys
@@ -25,7 +26,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[4]
 M = ROOT / "IB/TMP/PRE_REBUTTAL/math_recipe"
 KIT = ROOT / "IB/TMP/PAPER_TRAJ_QA/kit"
-sys.path.insert(0, str(KIT))
+PATHS = [str(KIT), str(ROOT / "IB/TMP/PAPER_COMPACTION/kit"), str(ROOT)]   # build_sumres_prompts.py's kit paths (run_synth imports resume_program)
+sys.path[:0] = PATHS
 from run_synth import NO_SUMMARY, load_solvers, read_summaries, solver_result   # noqa: E402
 from run_synth1call_v2 import MODEL_ID, build_prompt                           # noqa: E402
 
@@ -78,7 +80,7 @@ def main() -> int:
     if a.check:
         dry = subprocess.run([sys.executable, str(KIT / "run_synth1call_v2.py"), "--sync-root", str(sync), "--at3-id", at3, "--summaries-tag", tag,
                               "--out", str(M / "sumres" / a.split / "paper_dry"), "--dry", str(a.check), "--conditions", "synth_summary_result"],
-                             capture_output=True, text=True, check=True).stdout
+                             capture_output=True, text=True, check=True, env={**os.environ, "PYTHONPATH": os.pathsep.join(PATHS)}).stdout
         for r in inputs[:a.check]:   # the paper's builder walks sample.json's task ids (sorted, = the inputs' order)
             block = f"=== synth_summary_result/deepmath/{r['task_id']}\n{r['prompts']['sumres']['text']}\n\n"
             assert block in dry, f"{r['task_id']}: not the paper builder's text"
