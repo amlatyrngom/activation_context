@@ -428,3 +428,16 @@ was read from the file named next to it.
   CIs are re-drawn per arm set, so they differ from the partial run's by ≤ 0.08.
 - 04:37Z `mgen27_3` (29718200), restarted after a preemption on node5202, FAILED at vLLM start (22.62 / 94.97 GiB free: the GPU was
   held by another process); a FAILED exit is not requeued, so it was resubmitted as 29729556 (`--exclude=node5202`), resuming from its 566 rows.
+- 07:12Z **27B teacher samples done**: 8,504 / 8,504 (1,063 train ≥ 8.5 problems × seeds 0–7; 8,503 stop, 1 length; all
+  unsloth/Qwen3.8-27B-NVFP4); sha-matched to ORCD, `gen_in/teacher_train_27b/` (SHA256SUMS), S3 `math/recipe/gen_in/teacher_train_27b/`.
+- 07:31Z **27B stage-2 packets** `m_s2_hard8rnd9_27b_r{10,5}_v1` (`build_packets.py stage2 --gen teacher_train --gen-extra
+  teacher_train_s37 --gen-replace teacher_train_27b --random-min-difficulty 9`; SHA256SUMS; S3 `math/recipe/packets/`; staged on ORCD).
+  All 1,063 ≥ 8.5 problems take the 27B's 8 samples in place of the 9B's 8 (strict, no 9B fallback; coordinator: keep); < 8.5 keeps its
+  9B samples (700 items, identical). Problems with ≥ 1 correct sample, 9B-8 → 27B-8: d8.5 682 → 699 of 791, ≥ 9 225 → 234 of 272;
+  correct samples 6,774 → 7,006. Same rule and 72k item guard (31 dropped vs 33): **4,011 items / 501 updates** vs s2hr's 3,187 / 398
+  (d8.5 2,549 vs 1,880; ≥ 9 762 vs 607): the 27B's correct samples are shorter and more uniform, so more fall within 1.3× of the shortest.
+  Median target 1,732 vs 2,786 (d8.5 1,368 vs 2,619; ≥ 9 2,109 vs 3,923; < 8.5 2,656.5 both); max 30,721 vs 18,513. Coordinator: keep the
+  packet as built (more data, same rule); a size-matched control only if a 27B arm beats s2hr or results-only at ≥ 9 with p < 0.1.
+  Training (ORCD, bundle v6, same settings as M_s2hr, sft): `M_s2h27_r10` 29744329 (init M_s1_r10_final), `M_s2h27_r5` 29744842 (init
+  M_s1_r5c_final); afterok evals (seeds 0–2): `meval_s2h27_r{10,5}` 29744330 / 29744845 (dev), `mevh_s2h27_r{10,5}` 29744333 /
+  29744850 (dev_hard v1), `mevh2_s2h27_r{10,5}` 29744336 / 29744851 (dev_hard v2).
