@@ -549,3 +549,13 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   s2hr 17,243 s. CSAIL quanta nodes all unavailable (h200-1 maint, gh200-1..4 down); D copies there pending (3138526 / 3138527 /
   3138545 / 3138546; duplicate 3138541 cancelled by id). 4B smoke `M_4b_smoke16` moved to mL1 (ORCD 29793293 cancelled by id);
   `math_ec2_launch.sh` forwards MATH_MODELS.
+- 20:48Z **4B smoke `M_4b_smoke16` (mL1) fits**: peak 77.3 GB, 179.89 s/update median (188.5 / 171.2; 2B 95.17). Coordinator: run
+  **L4** (4B, uncapped) and **L9** (9B, stage-1/2 training items capped at 40,960 total encoder tokens, eval uncapped; past 48 h OK;
+  to a CSAIL H200 uncapped if one returns). GPU order: J s1 → D gen / D s2 → L4 → L9 → seeds 3–4 → P (ORCD: seeds 3–4 nice 1000,
+  P nice 2500; mevh_sumres stays nice 0).
+- `recipe/cap_packet.py` (drops items over the cap, nothing else): `m_s1j_r10_cap41k_v1` 4,128 of 4,431 (303 dropped, 6.84 %; by k
+  0/1/2/3 60 / 62 / 94 / 87; k 0/1/2 focus items 216 / 1,599 = 13.5 %, 73 of 534 focus problems; 102 problems lost entirely);
+  `m_s2j_hard8rnd9_r10_cap41k_v1` 2,992 of 3,187 (195, 6.12 %; focus 131 / 804 = 16.3 %, 51 of 331). m_lcrec_v1 max 35,533 tokens
+  per item: no cap. On S3 packets/.
+- 20:5xZ **L4 lcrec** `M_L4_lcrec` on mL1 (fresh 4B AC modules, m_lcrec_v1, sft, held lcrec panel /50, ckpt /25). L9 waits for an
+  EC2 slot (`sky ls` = 4 with dvA recreated: dvA, dvB, mJ1, mL1).
