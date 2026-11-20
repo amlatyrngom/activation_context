@@ -271,3 +271,8 @@ to input rows at all. GPUs: ORCD and EC2 spot as for §3.1, one job per GPU, che
   - Both mirrors run in one loop, so they never overlap. The slot restored from S3 at start doesn't trigger a re-upload.
   - Tests: bash -n passed. A dry run on a local folder with stubbed up/say behaved as intended: no upload for the restored u25 slot, then one upload when u50 was published, after u25 was deleted, then the periodic mirror.
   - S2_ce_r10 attempt 2 was still creating its node (ap-south-1b) when this was committed. ec2_launch.sh uploads the wrapper after the node is up, so attempt 2 is the first launch to run it.
+- 2026-11-20 11:58Z S2_ce_r10_c20_s012 attempt 2 (cmpM, ap-south-1b; launched 10:14:10Z with the new wrapper, S3 sha256 88a66710... = local):
+  - u81 panel: gap closed r10 0.800 (NLL 0.5284), r5 0.844 (NLL 0.5219). For comparison, Mfin r10's u81 r10 was 0.792.
+  - sft 10-update means for u1-90: 0.5132 / 0.4790 / 0.5129 / 0.5046 / 0.5198 / 0.4990 / 0.5151 / 0.5082 / 0.5127. Median 55.5 s/upd.
+  - Mirror-on-slot verified: node.log "mirror: new recovery slot" at u25 10:53:19Z, u50 11:15:55Z and u75 11:38:40Z. For u75 the slot files reached S3 11:38:44-11:39:57 and partial_epoch.json at 11:40:12, after them; the S3 pointer is step 75.
+  - Older slots (u25, u50) stay on S3, as before (the mirror never deletes); the restore fetches only the latest.
