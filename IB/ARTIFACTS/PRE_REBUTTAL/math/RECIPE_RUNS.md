@@ -491,3 +491,30 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   output; `final_compare_report.py` (mean@K, pass@K, maj@K, paired vs results-only and vs results + summary). Bundle `math_code_v7`.
 - 17:22Z summary jobs `msum_dev / msum_devhard / msum_devhard_v2` 29788742 / 29788747 / 29788748 (ORCD, --exclude=node5202).
 - 17:27Z seeds 3–4, first job: `ms34_dev_text` 29789241 (dev results + full, seeds 3,4, pair R_res_rq9fr_final, nice 100).
+- 17:42–17:54Z **summaries done** (`sumres/<split>/ROLLOUTS/math_sum_<split>_summaries/rollouts.jsonl`, sha-matched to this host, S3
+  `math/recipe/sumres/`): dev 600 runs (24 resampled at seed + 1000, 3 still without a summary → the paper's NO_SUMMARY text; median
+  467 generated tokens; job 11 min), dev_hard v1 540 (16 / 3; 421), v2 900 (13 / 2; 416.5). fp8 KV ran on the RTX PRO 6000.
+- **sumres inputs** (`build_sumres_inputs.py`; `data/eval_inputs_{dev,devhard,devhard_v2}_sumres.jsonl`, S3 `math/recipe/data/`):
+  results = the inputs' solver_results; the same builder with synth_result reproduces the results-only text and ids for every
+  problem; the first 5 problems' text per split found verbatim in `run_synth1call_v2.py --dry` (the paper's builder) on the same sync
+  root and summaries. Prompt tokens median / max: dev 1,194 / 1,735, v1 1,105 / 1,882, v2 1,102 / 1,884.
+- Evals (bundle v7, pair R_res_rq9fr_final, arm sumres, the results arm's settings): seeds 0–2 `meval_dev_sumres` 29791350,
+  `mevh_sumres` 29791822, `mdevh2_sumres` 29792110; seeds 3–4 (nice 100, folders `*_s34_*`): results + full `ms34_dev_text`
+  29789241, `mdevh_s34_text` 29792057, `mdevh2_s34_text` 29792058; s1 / s2hr r10 29792060 / 29792061 (dev), 29792062 / 29792064
+  (v1), 29792071 / 29792080 (v2); sumres 29792081 / 29792083 / 29792111. Seeds 3–4 estimate (sacct ElapsedRaw of the seeds 0–2 jobs
+  × 2/3): ~8.6 GPU-h for the four old arms + ~4.2 for sumres.
+- **Arm J** (coordinator: joint question-aware part at r 0.1; split over 40,960 encoder tokens at a run boundary, because
+  max_view_rows 4,096 is structural; each part = task text + its runs' blocks; no problem dropped). `build_packets.py --joint`,
+  `make_eval_inputs.py --joint`, `math_eval.py` arm `ac_r10j` (bundle v8). Joint part lengths (Qwen3.5-2B chat template): train
+  p50 11,243 / p90 38,823 / p99 73,695 / max 102,198. **Multi-part problems:** train 124 / 1,500 (102 in 2 parts, 22 in 3); dev 25 / 200
+  (21 / 4); dev_hard v1 12 / 180 (11 / 1); v2 15 / 300 (12 / 3). Every item and eval part has rows = ceil(0.1 × tokens) (0 clamped).
+  Packets (same items as the per-run recipe, same teacher-view drops): `m_s1j_r10_v1` 4,431 items (69 dropped, as m_s1_r10_v1),
+  rows per item mean 1,561 vs 1,548; `m_s2j_hard8rnd9_r10_v1` 3,187 items (33 dropped, as m_s2_hard8rnd9_r10_v1). Panels
+  `m_dev_panel_j_v1` (196, r10 group only, same item ids and teacher views → teacher_mdev.pt reused), `m_dev_panel64_j_v1` (64).
+  Memory smoke `m_s1j_smoke16_v1`: 8 items with 40,639–40,936-token parts + 8 with the most encoder tokens per item within the
+  teacher limit; `M_s1j_smoke16` 29791541 (KL from R_math_lcrec_final, 2 updates). Chain (afterok, nice 150): `M_s1j_r10` 29792532 →
+  `M_s2j_r10` 29792535 (init `M_s1j_r10_final` links); evals ac_r10j seeds 0–4: s1j 29792537 / 29792539 / 29792542, s2j 29792549 /
+  29792551 / 29792552.
+- **Arm P** sampling (nice 200): M_s2hr_r10 (ac_r10, the eval sampler) on the 1,063 training problems at ≥ 8.5
+  (`data/eval_inputs_train_ge8.5.jsonl`), seeds 0–3 `mP_s2hr_r10_a` 29792553, 4–7 `mP_s2hr_r10_b` 29792877.
+- 18:01Z relay restarted (RELAY_DONE_RUNS = the 11 finished runs).
