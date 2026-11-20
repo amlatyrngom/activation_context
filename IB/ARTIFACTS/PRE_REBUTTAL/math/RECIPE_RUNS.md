@@ -530,3 +530,22 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   --focus-max 8`: those problems keep up to 8 correct samples drawn at random from all their correct samples; the rest the recipe
   rule. **Arm L** (9B encoder): run_qa.harness shares one loaded 9B base when QA4B_SIDE = QA4B_READER (two LoRAs); smoke
   `M_9b_smoke16` 29801522 (fresh AC modules, the 16 J smoke items, KL, nice 50); 4B smoke `M_4b_smoke16` 29793293 (nice 100).
+- 20:00–20:25Z **EC2 and CSAIL opened for math** (coordinator). `recipe/math_ec2_launch.sh` (host) / `math_ec2_node.sh` (node): one
+  math_job.sh job per SkyPilot spot RTX PRO 6000 node as one sky job; code bundle, math_job.sh and inputs from S3 math/recipe/ (bundle
+  sha256 + MANIFEST checked on the node), the run folder mirrored to S3 `math/recipe/cluster/ec2/<kind>/<name>/` every 10 min (optimizer
+  included, for spot recovery). Nodes `mL1` (eu-west-2c) and `mJ1` (ap-south-1b); `sky ls` total 3 with dvB. ORCD duplicates cancelled
+  by id after squeue: 29801522 (9B smoke), 29792532 / 29792535 (J chain), 29792537 / 29792539 / 29792542 / 29792549 / 29792551 /
+  29792552 (J evals; to be resubmitted once the J pairs exist). `M_s1j_r10` runs on mJ1 (init R_math_lcrec_final, KL, held panel64_j).
+- 20:12Z 9B smoke `M_9b_smoke16` (mL1) exit 1 in 22 s: `row_head_linear_skip is for unequal side and reader widths` (math_job.sh sets
+  SEC45_LINEAR_SKIP=1 for the 2B). Fix: MATH_ENCODER = the reader → SEC45_LINEAR_SKIP=0 (identity skip); commit ce9aaec. Relaunched as
+  `M_9b_smoke16b` (20:21Z).
+- CSAIL D generation (quanta-h200, --account=quanta, the incident setup): shard 0 `mgen_d16_0` 3138527; shards 1–3 resubmitted
+  after the job scripts were re-uploaded (the pre-job check refused them: math_job.sh changed on this host). ORCD copies 29801470–75
+  stay queued; the claim-first scheme keeps one copy per shard and the other is cancelled by id when one starts.
+- 20:31Z **9B smoke `M_9b_smoke16b` (mL1): does not fit 96 GB.** Update 1 (8 items, 40,639–40,936 encoder tokens) done in 239.2 s
+  (2B on the same smoke: 98.2 / 92.2 s), allocator already at the limit; update 2 (8 items, 65,367–69,265 tokens) CUDA OOM (93.26 GiB
+  allocated of 94.97) in the encoder's per-layer passage attention. Stage-1 J packet encoder tokens per item: 303 / 4,431 (6.84 %)
+  over 40,960, 168 (3.79 %) over 50,000; p95 46,709, p99 58,656, max 69,265. 2B per-run chain for scale: lcrec 14,493 s, s1 36,338 s,
+  s2hr 17,243 s. CSAIL quanta nodes all unavailable (h200-1 maint, gh200-1..4 down); D copies there pending (3138526 / 3138527 /
+  3138545 / 3138546; duplicate 3138541 cancelled by id). 4B smoke `M_4b_smoke16` moved to mL1 (ORCD 29793293 cancelled by id);
+  `math_ec2_launch.sh` forwards MATH_MODELS.

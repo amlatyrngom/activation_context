@@ -47,6 +47,11 @@ HARD = {"results": ["eval/devh_results/gen_results.jsonl", "eval/devh2_results/g
         "ac_r10_s2hr": ["eval/devh_s2hr_r10/gen_ac_r10.jsonl", "eval/devh2_s2hr_r10/gen_ac_r10.jsonl"],
         "tg27_full": ["gen/dh_tg27_full/gen_dh_tg27_full.0of1.jsonl", "gen/dh2_tg27_full/gen_dh2_tg27_full.0of1.jsonl"],
         "ac_r10_s2h27": ["eval/devh_s2h27_r10/gen_ac_r10.jsonl", "eval/devh2_s2h27_r10/gen_ac_r10.jsonl"]}
+# seeds 3-4 (2026-11-20): folders <split>_s34_<arm>; results and full of a split share one text folder
+for _split, _d in (("dev", DEV), ("devh", HARD), ("devh2", HARD)):
+    _d["results"].append(f"eval/{_split}_s34_text/gen_results.jsonl"); _d["full"].append(f"eval/{_split}_s34_text/gen_full.jsonl")
+    _d["sumres"].append(f"eval/{_split}_s34_sumres/gen_sumres.jsonl")
+    _d["ac_r10_s1"].append(f"eval/{_split}_s34_s1_r10/gen_ac_r10.jsonl"); _d["ac_r10_s2hr"].append(f"eval/{_split}_s34_s2hr_r10/gen_ac_r10.jsonl")
 CHECK = {"dev": M / "scores/dev_r10_s2h27_vs_results.json", "ge9_400": M / "scores/devhard400/s2h27/all_vs_results.json"}
 
 
@@ -78,7 +83,7 @@ def load_arm(files: list, meta: dict, seeds: list) -> dict:
     for rel in files:
         path = C / rel
         if not path.exists():
-            return {}
+            continue                                 # a later-seeds folder not pulled yet: the row count marks the arm absent
         for line in open(path):
             if line.strip():
                 r = json.loads(line)
