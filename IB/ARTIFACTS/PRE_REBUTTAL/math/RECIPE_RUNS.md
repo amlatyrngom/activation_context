@@ -568,3 +568,11 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   75.33 / 80.50 / 76.25, 20,717); − results-only −0.08 (−1.92, +1.75; 49/50, p 1.000), pass −1.50 (p 0.210), maj +0.25 (p 1.000).
   AC r10 recipe − results + summary −0.08 (p 1.000), pass +1.50 (p 0.327); 9B full − results + summary pass +2.75 (+0.75, +4.75;
   14/3, p 0.013). By k (64 / 45 / 74 / 217): results + summary 5.7 / 44.4 / 82.4 / 99.7; results-only 5.7 / 43.0 / 87.8 / 98.3.
+- 22:02Z **L4 fresh lcrec flat** (`M_L4_lcrec`, mL1; linear-skip head, least-squares init, fit cosine 0.389 vs the 2B's 0.361): held
+  lcrec r10 nll / token 0.440 (u0) → 0.405 (u51) → 0.397 (u101) (2B from its FineWeb pair: 0.240 → 0.022 by u51). Stopped at step 125
+  (slot on S3). Coordinator / canon: from-scratch encoders need the reconstruction warm-up → `math_job.sh MATH_RECON=1` (commit
+  20e9d27; FineWeb data on S3 `math/recipe/packets/fineweb_recon_v1` with SHA256SUMS). **R_L4_fw** (mL1, 22:05Z) and **R_L9_fw** (new
+  node mF1, us-west-2b, 22:10Z; `sky ls` 3 → 4 checked right before; dvA's scheduler stopped by the coordinator): 2,000 × 8 FineWeb
+  reconstruction, fresh AC modules. run.json vs R_res_rq9fr: identical except the encoder, ckpt_every 100 (spot), the seconds
+  backstop and the loss argparse default (items 16,000 / held 500 / LR 5e-5 / reader 0 / warmup 50 / cosine / micro-batch 2 / seed 0
+  / penalty 1.0, 0.25 / res layers all / ac_fields / first updates equal). L9: identity skip (9B = reader width).
