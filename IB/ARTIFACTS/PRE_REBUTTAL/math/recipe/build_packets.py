@@ -40,6 +40,11 @@ carries the task text + its runs' blocks), because max_view_rows = 4,096 is a st
 exactly the full-runs prompt's agent section (the teacher view is unchanged); the panel keeps the r10 group's item ids (same teacher
 targets). make_eval_inputs.py --joint writes the same layout for the eval (math_eval.py arm ac_r10j).
 
+--gen-focus DIR --focus-k 0,1,2 --focus-max N (arm D, 2026-11-20; stage2): more teacher samples (same 9B full-runs teacher, seeds
+>= 8) for the training problems whose solver count k is in --focus-k, at any difficulty; for those problems the stage-2 item rule is
+replaced by up to N correct samples drawn at random (seeded) from ALL their correct samples (base + --gen-extra + --gen-focus), so the
+disagreement / all-fail problems take a large share of the updates; every other problem keeps the recipe rule.
+
 --onpolicy FILES (arm P, 2026-11-20; stage2): the targets are the STUDENT's own samples (math_eval.py ac_r10 rows of the AC r10
 recipe on the training problems at >= 8.5, 8 seeds, the eval sampler) in place of the teacher's: only problems where the student
 is neither 8/8 nor 0/8 correct (teacher-test scorer), then the stage-2 rule (shortest correct + every other within --within x;
@@ -308,6 +313,9 @@ def main() -> int:
     p.add_argument("--held", type=int, default=50, help="lcrec: dev runs in the reconstruction panel")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--limit", type=int, default=0, help="first N problems only (a smoke packet)")
+    p.add_argument("--gen-focus", type=Path, default=None, help="stage2, arm D: extra teacher samples (seeds >= 8) of the --focus-k problems")
+    p.add_argument("--focus-k", default="0,1,2")
+    p.add_argument("--focus-max", type=int, default=8)
     p.add_argument("--onpolicy", type=Path, nargs="+", default=None, help="stage2, arm P: math_eval.py gen_ac_r10.jsonl files (the student's samples)")
     p.add_argument("--onpolicy-seeds", type=int, default=8)
     p.add_argument("--joint", action="store_true", help="arm J: joint question-aware parts (stage1 / stage2 / panel; r 0.1)")
@@ -394,6 +402,19 @@ def main() -> int:
                                "hard_problems_without_extra": len(hard - set(per)), "samples_per_problem": dict(Counter(per.values())),
                                "finish": dict(Counter(s["finish"] for s in extra))}
             samples += extra
+        focus = set()
+        if a.gen_focus:
+            assert a.phase == "stage2" and not a.gen_replace, "--gen-focus: stage2, not with --gen-replace"
+            ks = {int(k) for k in a.focus_k.split(",")}
+            focus = {t for t in train if train[t]["k"] in ks}
+            more = [s for s in load_gen(a.gen_focus) if s["task_id"] in train]
+            assert all(s["seed"] >= 8 for s in more), "--gen-focus holds seeds >= 8 only"
+            assert {s["task_id"] for s in more} <= focus, "a --gen-focus sample outside the focus problems"
+            per = Counter(s["task_id"] for s in more)
+            report["focus"] = {"folder": str(a.gen_focus), "k": sorted(ks), "max_items": a.focus_max, "problems": len(focus),
+                               "problems_with_samples": len(per), "samples": len(more), "samples_per_problem": dict(Counter(per.values())),
+                               "finish": dict(Counter(s["finish"] for s in more))}
+            samples += more
         if a.gen_replace:
             assert a.phase == "stage2", "--gen-replace is a stage-2 option"
             rep = [s for s in load_gen(a.gen_replace) if s["task_id"] in train]
@@ -431,7 +452,11 @@ def main() -> int:
             for task_id in tasks:
                 good = sorted((s for s in by_task[task_id] if correct(s)), key=lambda s: (s["generated_tokens"], s["seed"]))
                 n_correct += len(good)
-                if good and a.random_min_difficulty is not None and float(train[task_id]["difficulty"]) >= a.random_min_difficulty:
+                if good and task_id in focus:
+                    keep = random.Random(f"{SEED}:focus:{task_id}").sample(good, min(a.focus_max, len(good)))
+                    chosen += keep
+                    kept_by_k[f"focus{len(keep)}"] += 1
+                elif good and a.random_min_difficulty is not None and float(train[task_id]["difficulty"]) >= a.random_min_difficulty:
                     shortest_rule = [s for s in good if s["generated_tokens"] <= a.within * good[0]["generated_tokens"]]
                     keep = random.Random(f"{SEED}:random_correct:{task_id}").sample(good, min(len(shortest_rule), len(good)))
                     chosen += keep
@@ -444,6 +469,21 @@ def main() -> int:
                     keep = [s for s in good if s["generated_tokens"] <= a.within * good[0]["generated_tokens"]]
                     chosen += keep
                     kept_by_k[str(len(keep))] += 1
+            if focus:                                             # the focus problems: with >= 1 correct sample out of the 3 base samples vs out of all, by k
+                fk = {}
+                for task_id in tasks:
+                    if task_id not in focus:
+                        continue
+                    b = fk.setdefault(str(train[task_id]["k"]), {"problems": 0, "correct_of_3": 0, "correct_of_all": 0, "samples": 0, "items": 0})
+                    b["problems"] += 1; b["samples"] += len(by_task[task_id])
+                    b["correct_of_3"] += any(correct(s) for s in by_task[task_id] if s["seed"] <= 2)
+                    b["correct_of_all"] += any(correct(s) for s in by_task[task_id])
+                for s in chosen:
+                    if s["task_id"] in focus:
+                        fk[str(train[s["task_id"]]["k"])]["items"] += 1
+                report["focus"]["by_k"] = fk
+                report["focus"]["items"] = sum(b["items"] for b in fk.values())
+                report["focus"]["items_share"] = report["focus"]["items"] / max(1, len(chosen))
             if a.gen_extra:                                       # problems with >= 1 correct sample: out of the 3 base samples vs out of all, by band
                 bands = {}
                 for task_id in tasks:

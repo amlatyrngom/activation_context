@@ -165,6 +165,8 @@ def main() -> int:
         for arm, r in res.items():
             out["arms"][arm] = {"rows": r["rows"], "missing": r["missing"], "gen_median": r["gen_median"],
                                 **{f"{m}@{K}": sum(r["per"][t][m] for t in tasks) / len(tasks) for m in ("mean", "pass", "maj")},
+                                f"mean@{K}_by_k": {str(k): sum(r["per"][t]["mean"] for t in tasks if meta[t]["k"] == k) / max(1, sum(meta[t]["k"] == k for t in tasks))
+                                                   for k in range(4)},
                                 **{f"vs_{ref}": paired(r, res[ref], tasks, seeds) for ref in ("results", "sumres") if ref in res and ref != arm}}
         (OUT / f"{split}_k{K}.json").write_text(json.dumps(out, indent=1))
         name = "dev (200 problems)" if split == "dev" else "dev_hard 400 at ≥ 9"
@@ -172,6 +174,10 @@ def main() -> int:
         md += [f"| arm | mean@{K} | pass@{K} | maj@{K} | gen median |", "|---|---|---|---|---|"]
         for arm, v in out["arms"].items():
             md.append(f"| {LABEL[arm]} | {100 * v[f'mean@{K}']:.2f} | {100 * v[f'pass@{K}']:.2f} | {100 * v[f'maj@{K}']:.2f} | {v['gen_median']:,} |")
+        nk = {k: sum(meta[t]["k"] == k for t in tasks) for k in range(4)}
+        md += ["", f"mean@{K} by k (solver runs right of 3):", "", "| arm | " + " | ".join(f"k={k} (n {nk[k]})" for k in range(4)) + " |", "|---|---|---|---|---|"]
+        for arm, v in out["arms"].items():
+            md.append(f"| {LABEL[arm]} | " + " | ".join(f"{100 * v[f'mean@{K}_by_k'][str(k)]:.1f}" for k in range(4)) + " |")
         for ref in ("results", "sumres"):
             if ref not in res:
                 continue
