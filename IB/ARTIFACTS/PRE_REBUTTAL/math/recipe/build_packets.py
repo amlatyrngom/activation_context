@@ -231,6 +231,10 @@ def main() -> int:
     p.add_argument("--gen-rat", type=Path, default=None,
                    help="stage2 rationalization (2026-11-19): build_rat.py filter's kept folder (gen_rat_kept.jsonl, seeds >= 100); its samples are added "
                         "to the selection as they are (already correct, leak-filtered and shortest-rule selected per problem); same student / teacher views")
+    p.add_argument("--gen-replace", type=Path, default=None,
+                   help="stage2 27B targets (2026-11-20): a synth_gen folder of another teacher's samples (the 27B, seeds 0-7, same 9B prompt ids) of the "
+                        "training problems at >= --extra-min-difficulty; for every problem it covers, ALL the --gen / --gen-extra samples are replaced by "
+                        "these (the others keep theirs); the selection rule is unchanged")
     p.add_argument("--random-min-difficulty", type=float, default=None,
                    help="stage2 variant (2026-11-19): on problems at >= this difficulty keep as many correct samples as the shortest rule keeps "
                         "there (its within --within set), drawn without replacement from ALL correct samples (seeded by task id): same data size, "
@@ -284,6 +288,28 @@ def main() -> int:
                                "hard_problems_without_extra": len(hard - set(per)), "samples_per_problem": dict(Counter(per.values())),
                                "finish": dict(Counter(s["finish"] for s in extra))}
             samples += extra
+        if a.gen_replace:
+            assert a.phase == "stage2", "--gen-replace is a stage-2 option"
+            rep = [s for s in load_gen(a.gen_replace) if s["task_id"] in train]
+            assert all(float(train[s["task_id"]]["difficulty"]) >= a.extra_min_difficulty for s in rep), "a replacement sample below the difficulty floor"
+            chat_sha = {r["task_id"]: r["chat_text_sha256"] for r in map(json.loads, open(DATA / "prompts_train.jsonl")) if r["condition"] == "full"}
+            assert all(s["chat_text_sha256"] == chat_sha[s["task_id"]] for s in rep), "a replacement sample from another prompt"
+            replaced = {s["task_id"] for s in rep}
+            old = [s for s in samples if s["task_id"] in replaced]
+            hard = {t for t in train if float(train[t]["difficulty"]) >= a.extra_min_difficulty}
+            band = lambda t: "d8.5" if float(train[t]["difficulty"]) == 8.5 else "ge9"
+            solved = {}
+            for name, pool in (("old", old), ("new", rep)):
+                ok = {s["task_id"] for s in pool if correct(s)}
+                solved[name] = {b: sum(1 for t in replaced if band(t) == b and t in ok) for b in ("d8.5", "ge9")}
+                solved[name + "_correct_samples"] = sum(1 for s in pool if correct(s))
+            report["replace"] = {"folder": str(a.gen_replace), "models": dict(Counter(s.get("model") for s in rep)), "samples": len(rep),
+                                 "problems": len(replaced), "hard_problems": len(hard), "hard_problems_not_replaced": len(hard - replaced),
+                                 "samples_per_problem": dict(Counter(Counter(s["task_id"] for s in rep).values())), "seeds": sorted({s["seed"] for s in rep}),
+                                 "finish": dict(Counter(s["finish"] for s in rep)), "replaced_samples": len(old),
+                                 "problems_by_band": {b: sum(1 for t in replaced if band(t) == b) for b in ("d8.5", "ge9")},
+                                 "problems_with_a_correct_sample": solved}
+            samples = [s for s in samples if s["task_id"] not in replaced] + rep
         prompts = {r["task_id"]: r["prompt_token_ids"] for r in map(json.loads, open(DATA / "prompts_train.jsonl")) if r["condition"] == "full"}
         by_task: dict = {}
         for s in samples:
@@ -342,8 +368,13 @@ def main() -> int:
         label = "r10" if a.r == 0.1 else "r5"
         for s in chosen:
             items.append(synth_item(train[s["task_id"]], s, a.r, f"m{a.phase[-1]}:{s['task_id']}#s{s['seed']}", f"m{a.phase}/{label}", ac_name, tok))
+            if a.gen_replace:
+                items[-1].info["sample_model"] = s.get("model", "Qwen/Qwen3.5-9B")
         for item in [i for i in items if i.info["sample_seed"] < 100][:24]:   # the teacher view = the generation prompt + the sample (spot check of 24;
             check_teacher_prompt(h, study, item, prompts[item.info["task_id"]])  # rationalized targets come from another prompt: not checked)
+        if a.gen_replace:                                         # and 24 of the replacement (27B) items
+            for item in [i for i in items if i.info.get("sample_model", "Qwen/Qwen3.5-9B") != "Qwen/Qwen3.5-9B"][:24]:
+                check_teacher_prompt(h, study, item, prompts[item.info["task_id"]])
         for item in items:
             flat, content = synth_views(train[item.info["task_id"]], ac_name, a.r)
             if item.in_context_messages[0]["content"] != flat:

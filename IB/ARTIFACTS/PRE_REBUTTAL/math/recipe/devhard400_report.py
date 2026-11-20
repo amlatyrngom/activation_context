@@ -11,6 +11,7 @@ The tg27 list: v2 problems with k = 3 where the 27B (teacher-test path) misses t
     .venv/bin/python -I devhard400_report.py
 """
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -34,6 +35,11 @@ ARMS = {  # name: (v1 gen file, v2 gen file)
     "ac_r5_s2hr": ("eval/devh_s2hr_r5/gen_ac_r5.jsonl", "eval/devh2_s2hr_r5/gen_ac_r5.jsonl"),
 }
 REFS = ("results", "full", "tg9_full")
+if os.environ.get("DEVHARD400_SKIP"):  # an early run without some arms (e.g. results-only still generating): its own folder
+    SKIP = set(os.environ["DEVHARD400_SKIP"].split(","))
+    ARMS = {k: v for k, v in ARMS.items() if k not in SKIP}
+    REFS = tuple(r for r in REFS if r not in SKIP)
+    OUT = OUT / ("partial_no_" + "_".join(sorted(SKIP)))
 
 
 def binary(r: dict) -> bool:

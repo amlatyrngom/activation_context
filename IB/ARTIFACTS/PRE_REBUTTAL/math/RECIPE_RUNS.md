@@ -400,3 +400,21 @@ was read from the file named next to it.
   (bundle v6, nice 100, seeds 0–2, v1's settings): `mevh2_tg27` 29693769, `mevh2_results` 29693774, `mevh2_full` 29693777,
   `mevh2_tg9` 29693778, `mevh2_s1_r10` 29693779, `mevh2_s2hr_r10` 29693781, `mevh2_s1_r5` 29693784, `mevh2_s2hr_r5` 29693785. Report on
   the 400 combined ≥ 9 problems: `recipe/devhard400_report.py`.
+- 02:19Z (2026-11-20) **dev_hard v2 evals**: 7 of 8 arms 900/900 (all sha-matched to ORCD); `mevh2_results` still running (477/900 at
+  02:19Z, preempted several times). **Report on the 400 at ≥ 9 without results-only** (`DEVHARD400_SKIP=results devhard400_report.py`,
+  `scores/devhard400_report_partial.md`, `scores/devhard400/partial_no_results/`; score_math.py unchanged). k 0/1/2/3 = 64/45/74/217;
+  single 70.33, majority 73.25, any-of-3 84.00. Accuracy: 9B full 76.08, tg9 full 75.08, **tg27 full 78.33**, AC r10 s1 74.25, r10 s2hr
+  75.17, r5 s1 75.33, r5 s2hr 75.33. Paired: **tg27 − tg9 +3.25 (CI +0.67, +5.92; 99/60, p 0.003)**; tg27 − full +2.25 (−0.50, +5.08;
+  93/66, p 0.039); full − tg9 +1.00 (n.s.); AC r10 s1 − full −1.83 (−3.50, −0.17; p 0.030); every AC arm within ±1 of tg9 (n.s.).
+  yes/no gold (291): full 82.70, tg9 81.90, tg27 85.22 (− tg9 +3.32, CI +0.11, +6.53, p 0.012), AC 81.10–81.79. Other gold (109): full
+  58.41, tg9 56.88, tg27 59.94 (− tg9 +3.06, CI −1.22, +7.03, p 0.12), AC 55.96–58.41. Sensitivity, label-mismatch problems excluded
+  (373): full 81.50, tg9 80.43, tg27 84.00 (− tg9 +3.57, CI +0.80, +6.43, p 0.002), AC 79.36–80.52. v2 k = 3 problems where tg27 misses
+  the gold in all 3 seeds: 2 (d9-16111: gold 0, tg27 Yes ×3; d9-42822: gold Yes, tg27 No ×3), `partial_no_results/tg27_k3_allwrong_v2.json`.
+  The coordinator's 27B bar (tg27 − tg9 at ≥ 9 ≥ +3 with p < 0.1) is met on the 400 (on v1's 100 alone it was +0.67).
+- 02:28Z **27B stage-2 targets** (coordinator, after the bar above). CPU checks: for all 1,063 train ≥ 8.5 prompts the 27B template
+  (`enable_thinking`, `reasoning_effort="medium"`) renders the same chat text as the 9B, and the stored prompt ids match; the two
+  tokenizers have identical vocabularies (248,077, same added tokens). ORCD `mgen27_0..3` 29718196 / 29718198 / 29718199 / 29718200
+  (bundle v6, nice 100, `MATH_MODEL=unsloth/Qwen3.8-27B-NVFP4`, `tasks_train_ge85.json`, `prompts_train.jsonl` full, seeds 0–7, 4
+  shards; arm `teacher_train_27b`). Estimate: 8,504 rows ≈ 17–20 GPU-h (9B hard8 3.97 s/row × the 27B's 1.74× on dev_hard v1);
+  stage 2 r10 + r5 ≈ 10.6; evals ≈ 6+. Packet: `build_packets.py stage2 --gen-replace` (every ≥ 8.5 problem the 27B covers gets the
+  27B's 8 samples in place of all its 9B ones; selection rule and item guard unchanged; no 9B fallback).
