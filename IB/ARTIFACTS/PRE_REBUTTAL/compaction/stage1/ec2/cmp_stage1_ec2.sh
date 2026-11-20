@@ -3,8 +3,8 @@
 #   cmp_stage1_ec2.sh RUN PACKET            (CMP_* options as cmp_stage1_job.sh, passed in the environment by ec2_launch.sh)
 # Inputs from S3 (compaction/stage1/): code/<CMP_BUNDLE>.tar.gz (sha256-checked), runs/R_cmp_lcrec/sync/ckpt/final (the start pair; DONE =
 # its meta.json), panel_dev75_tv/, proxy_ref_tv/ (when it exists), packets/<PACKET>/. Reader/encoder weights from the HF hub.
-# Spot reclaims: runs/<RUN>/ is restored from S3 before the job (recovery slot with optimizer.pt included), mirrored to S3 every 15 min
-# and at the end (S3X_ALLOW_OPTIMIZER=1), so a relaunch on a new node resumes (sec45_train --resume-if-possible).
+# Spot reclaims: runs/<RUN>/ is restored from S3 before the job (recovery slot with optimizer.pt included), mirrored to S3 every 15 min,
+# as soon as a new recovery slot is complete (2026-11-20), and at the end (S3X_ALLOW_OPTIMIZER=1), so a relaunch on a new node resumes (sec45_train --resume-if-possible).
 # CMP_TVCOMPARE=N (2026-11-17): before training, agent_eval/teacher_view_compare.py on the packet's first N runs (old escaped vs recorded
 # teacher view, read by the frozen reader: first-turn "[/" mass), -> runs/<RUN>/proxy/tvcompare.json.
 # The corrected dev-75 references, when this run computes them (CMP_REF missing on S3), go to S3 proxy_ref_tv/.
@@ -79,7 +79,35 @@ up() {
   if [ "${CMP_REF:-}" = proxy_ref_tv.json ] && [ -f $R ]; then mkdir -p $W/proxy_ref_tv && cp -u $R $W/data/teacher_dev75_tv.pt $W/data/teacher_dev75_tv.json $W/proxy_ref_tv/ 2>/dev/null
     X putdir $W/proxy_ref_tv $S3C/proxy_ref_tv/ > /dev/null 2>&1; fi
 }
-( while sleep 900; do up; done ) & LOOP=$!
+# 2026-11-20 (cmpM reclaim #4 lost S2_ce_r10's u25 slot between two 15-min mirrors): the loop also mirrors as soon as a new recovery
+# slot is complete. Marker = AC_MODELS/*/partial_epoch.json, which the trainer (_save_partial) publishes by tmp+replace only after both
+# sides and optimizer.pt are written; it then deletes the previous slot, so wait (<= 120 s) for that before walking the folder. s3x uploads
+# partial_epoch.json after the slot files it points to. One loop, so a slot mirror and the 15-min mirror never run at the same time.
+slot_mark() { cat $D/sync/AC_MODELS/*/partial_epoch.json 2>/dev/null | md5sum | cut -c1-32; }
+slot_settle() {   # until no epoch_*_step_* folder other than the published one is left (the trainer's cleanup of the old slot), max 120 s
+  local leaf n i
+  leaf=$(cat $D/sync/AC_MODELS/*/partial_epoch.json 2>/dev/null | grep -o '"ac_checkpoint": "[^"]*"' | head -n 1 | sed 's#.*/##; s#"##g')
+  for i in $(seq 1 24); do
+    n=$(find $D/sync/AC_MODELS $D/sync/LORAS -mindepth 2 -maxdepth 2 -type d -name 'epoch_*_step_*' ! -name "$leaf" 2>/dev/null | wc -l)
+    [ "$n" = 0 ] && return 0; sleep 5
+  done
+}
+mirror_loop() {
+  local last mark m
+  last=$(date +%s); mark=$(slot_mark)          # the slot restored from S3 (if any) is already there
+  while sleep ${CMP_SLOT_POLL:-60}; do
+    m=$(slot_mark)
+    if [ "$m" != "$mark" ]; then
+      mark=$m
+      if ls $D/sync/AC_MODELS/*/partial_epoch.json > /dev/null 2>&1; then
+        slot_settle; say "mirror: new recovery slot ($(cat $D/sync/AC_MODELS/*/partial_epoch.json | grep -o '"step": [0-9]*' | head -n 1))"
+        up; last=$(date +%s); continue
+      fi
+    fi
+    [ $(( $(date +%s) - last )) -ge ${CMP_MIRROR_EVERY:-900} ] && { up; last=$(date +%s); }
+  done
+}
+mirror_loop & LOOP=$!
 if [ -n "${CMP_TVCOMPARE:-}" ] && [ ! -f $D/proxy/tvcompare.json ]; then   # CMP_TVCOMPARE=N: old vs recorded teacher view on the packet's first N runs
   mkdir -p $D/proxy $D/logs; say "teacher_view_compare on the first $CMP_TVCOMPARE runs of $PACKET"
   (export PYTHONPATH=$C:$C/kit:$C/rq_kit:$C/bench CQA_BENCH=$C/bench SEC45_RQ_KIT=$C/rq_kit SEC45_KIT=$C/kit RQ_THINKING=0 \
