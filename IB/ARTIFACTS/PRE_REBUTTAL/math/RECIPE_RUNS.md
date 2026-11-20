@@ -559,3 +559,12 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   per item: no cap. On S3 packets/.
 - 20:5xZ **L4 lcrec** `M_L4_lcrec` on mL1 (fresh 4B AC modules, m_lcrec_v1, sft, held lcrec panel /50, ckpt /25). L9 waits for an
   EC2 slot (`sky ls` = 4 with dvA recreated: dvA, dvB, mJ1, mL1).
+- 21:11Z CSAIL quanta-h200-1 back: D shards 0–3 run there (3138526 / 3138527 / 3138545 / 3138546; 139 prompts × 16 seeds = 2,224
+  runs for shard 0). The claim is per cluster filesystem, so ORCD had also started shards 1–3: ORCD copies 29801470 / 71 / 74 / 75
+  cancelled by id. Progress 21:00Z: J s1 step 40 / 553 (mJ1, ~19–31 s/update); L4 lcrec step 11 / 560 (mL1, ~30 s/update).
+  Joint D packet build checked on a 60-problem dry run (`stage2 --joint --gen-focus`, 155 items).
+- 21:28Z **400 at ≥ 9, results + summary** (`mevh_sumres` 29791822 COMPLETED 1,300 s, 540 rows, sha 30d8c585…; + devh2_sumres;
+  `scores/final_compare/ge9_400_k3.json`, `final_compare_k3.md`): mean@3 75.25, pass@3 79.00, maj@3 76.50, gen median 6,687 (results-only
+  75.33 / 80.50 / 76.25, 20,717); − results-only −0.08 (−1.92, +1.75; 49/50, p 1.000), pass −1.50 (p 0.210), maj +0.25 (p 1.000).
+  AC r10 recipe − results + summary −0.08 (p 1.000), pass +1.50 (p 0.327); 9B full − results + summary pass +2.75 (+0.75, +4.75;
+  14/3, p 0.013). By k (64 / 45 / 74 / 217): results + summary 5.7 / 44.4 / 82.4 / 99.7; results-only 5.7 / 43.0 / 87.8 / 98.3.
