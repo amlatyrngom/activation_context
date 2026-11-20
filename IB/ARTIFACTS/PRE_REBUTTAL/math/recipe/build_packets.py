@@ -39,6 +39,12 @@ carries the task text + its runs' blocks), because max_view_rows = 4,096 is a st
 4,096): rows stay ceil(r x tokens) and no problem is dropped (coordinator, 2026-11-20). Asserted: the parts' blocks, in order, are
 exactly the full-runs prompt's agent section (the teacher view is unchanged); the panel keeps the r10 group's item ids (same teacher
 targets). make_eval_inputs.py --joint writes the same layout for the eval (math_eval.py arm ac_r10j).
+
+--onpolicy FILES (arm P, 2026-11-20; stage2): the targets are the STUDENT's own samples (math_eval.py ac_r10 rows of the AC r10
+recipe on the training problems at >= 8.5, 8 seeds, the eval sampler) in place of the teacher's: only problems where the student
+is neither 8/8 nor 0/8 correct (teacher-test scorer), then the stage-2 rule (shortest correct + every other within --within x;
+k random at >= --random-min-difficulty). Student view = the recipe's per-run AC view; sample seeds are stored as 200 + seed (they
+were drawn from the AC view, so the teacher-prompt spot check, seeds < 100, does not apply).
 """
 import argparse
 import hashlib
@@ -302,6 +308,8 @@ def main() -> int:
     p.add_argument("--held", type=int, default=50, help="lcrec: dev runs in the reconstruction panel")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--limit", type=int, default=0, help="first N problems only (a smoke packet)")
+    p.add_argument("--onpolicy", type=Path, nargs="+", default=None, help="stage2, arm P: math_eval.py gen_ac_r10.jsonl files (the student's samples)")
+    p.add_argument("--onpolicy-seeds", type=int, default=8)
     p.add_argument("--joint", action="store_true", help="arm J: joint question-aware parts (stage1 / stage2 / panel; r 0.1)")
     p.add_argument("--panel-tasks-from", type=Path, default=None, help="panel: only the problems of this panel pickle (e.g. panel64's panel_r10.pkl)")
     p.add_argument("--longest", type=int, default=0, help="stage1/stage2 --joint: only the N items with the longest joint part + the N with the most encoder tokens (memory smoke packet)")
@@ -345,10 +353,36 @@ def main() -> int:
             for label, r in (("r10", 0.1), ("r5", 0.2)):
                 held.append(recon_item(dev[task_id], seed, r, f"panel:mlcrec/{label}:{task_id}#s{seed}", f"mlcrec/{label}", ac_name, tok))
     elif a.phase in ("stage1", "stage2"):
-        assert a.r in (0.1, 0.2) and a.gen, "--r 0.1|0.2 and --gen"
+        assert a.r in (0.1, 0.2) and (a.gen or a.onpolicy), "--r 0.1|0.2 and --gen (or --onpolicy)"
         train = load_problems("train")
-        samples = [s for s in load_gen(a.gen, a.arm) if s["task_id"] in train]
-        assert all(s["seed"] in (0, 1, 2) for s in samples), "--gen holds the three base samples (seeds 0-2)"
+        if a.onpolicy:
+            assert a.phase == "stage2" and not (a.gen_extra or a.gen_replace or a.gen_rat or a.joint), "--onpolicy: stage2 alone"
+            rows = {}
+            for path in a.onpolicy:
+                for line in open(path):
+                    if line.strip():
+                        r = json.loads(line)
+                        assert r["task_id"] in train, f"{path}: {r['task_id']} is not a training problem"
+                        assert (r["task_id"], r["seed"]) not in rows, f"{r['id']} twice"
+                        rows[(r["task_id"], r["seed"])] = r
+            per = {}
+            for (t, seed), r in rows.items():
+                per.setdefault(t, []).append({"id": r["id"], "task_id": t, "seed": 200 + seed, "finish": r["finish"], "text": r["text"],
+                                              "token_ids": r["token_ids"], "generated_tokens": r["generated_tokens"], "dataset_task": r["dataset_task"],
+                                              "arm": r["arm"], "stop_reason": None})
+            assert all(len(v) == a.onpolicy_seeds for v in per.values()), "a problem without all its on-policy samples"
+            n_ok = {t: sum(correct(x) for x in v) for t, v in per.items()}
+            band = lambda t: "d8.5" if float(train[t]["difficulty"]) == 8.5 else ("ge9" if float(train[t]["difficulty"]) >= 9 else "lt8.5")
+            mixed = {t for t, n in n_ok.items() if 0 < n < a.onpolicy_seeds}
+            report["onpolicy"] = {"files": [str(x) for x in a.onpolicy], "samples": len(rows), "problems": len(per),
+                                  "problems_by_correct": {str(k): sum(1 for n in n_ok.values() if n == k) for k in range(a.onpolicy_seeds + 1)},
+                                  "mixed_by_band": {b: sum(1 for t in mixed if band(t) == b) for b in ("d8.5", "ge9", "lt8.5")},
+                                  "problems_by_band": {b: sum(1 for t in per if band(t) == b) for b in ("d8.5", "ge9", "lt8.5")},
+                                  "student_accuracy": sum(n_ok.values()) / len(rows), "finish": dict(Counter(x["finish"] for v in per.values() for x in v))}
+            samples = [x for t in sorted(mixed) for x in per[t]]
+        else:
+            samples = [s for s in load_gen(a.gen, a.arm) if s["task_id"] in train]
+            assert all(s["seed"] in (0, 1, 2) for s in samples), "--gen holds the three base samples (seeds 0-2)"
         if a.gen_extra:
             assert a.phase == "stage2", "--gen-extra is a stage-2 option"
             extra = [s for s in load_gen(a.gen_extra) if s["task_id"] in train]
