@@ -418,3 +418,13 @@ was read from the file named next to it.
   shards; arm `teacher_train_27b`). Estimate: 8,504 rows ≈ 17–20 GPU-h (9B hard8 3.97 s/row × the 27B's 1.74× on dev_hard v1);
   stage 2 r10 + r5 ≈ 10.6; evals ≈ 6+. Packet: `build_packets.py stage2 --gen-replace` (every ≥ 8.5 problem the 27B covers gets the
   27B's 8 samples in place of all its 9B ones; selection rule and item guard unchanged; no 9B fallback).
+- 05:50Z **dev_hard 400 at ≥ 9, full report** (`mevh2_results` 900/900 after several preemptions; pulled directly and sha-matched;
+  `devhard400_report.py` → `scores/devhard400_report.md`, `scores/devhard400/`). results-only 75.33 (gen median 20,717); − results:
+  9B full +0.75 (−1.25, +2.75; 62/53, p 0.46), tg9 −0.25, **tg27 +3.00 (+0.42, +5.67; 93/57, p 0.004)**, AC r10 s1 −1.08 (p 0.28),
+  r10 s2hr −0.17, r5 s1 +0.00, r5 s2hr −0.00 (all n.s.). yes/no gold (291): results 82.36, tg27 +2.86 (p 0.027), AC −0.57 to −1.26.
+  Other gold (109): results 56.57, tg27 +3.36 (p 0.071), AC −0.61 to +1.83. Label-mismatch excluded (373): results 80.70, tg27 +3.31
+  (+0.36, +6.17; p 0.003), AC −0.18 to −1.34. On v1's 100 alone results-only was 72.33 and full − results +3.00 (p 0.16); on the 400
+  that gap is +0.75: the AC arms tie results-only at ≥ 9 (MVP not met) with 6–11× fewer generated tokens; only the 27B separates. The
+  CIs are re-drawn per arm set, so they differ from the partial run's by ≤ 0.08.
+- 04:37Z `mgen27_3` (29718200), restarted after a preemption on node5202, FAILED at vLLM start (22.62 / 94.97 GiB free: the GPU was
+  held by another process); a FAILED exit is not requeued, so it was resubmitted as 29729556 (`--exclude=node5202`), resuming from its 566 rows.
