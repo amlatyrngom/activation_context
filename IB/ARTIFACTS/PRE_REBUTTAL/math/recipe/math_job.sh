@@ -46,6 +46,8 @@ export TRITON_CACHE_DIR=$JC/triton TORCHINDUCTOR_CACHE_DIR=$JC/inductor VLLM_CAC
 export PYTHONPATH=$C:$C/kit:$C/rq_kit:$C/bench:$C/math CQA_BENCH=$C/bench SEC45_RQ_KIT=$C/rq_kit SEC45_KIT=$C/kit RQ_THINKING=0
 export QA4B_READER=Qwen/Qwen3.5-9B QA4B_SIDE=Qwen/Qwen3.5-2B QA4B_RANK=128 SEC45_ENCODER=Qwen/Qwen3.5-2B SEC45_RES_LAYERS=all SEC45_LINEAR_SKIP=1 QA4B_KV=0
 export CUBLAS_WORKSPACE_CONFIG=:4096:8
+# MATH_ENCODER (2026-11-20, the 4B memory/time smoke only): another encoder base for a fresh pair (train with MATH_FRESH=1)
+[ -n "${MATH_ENCODER:-}" ] && export QA4B_SIDE=$MATH_ENCODER SEC45_ENCODER=$MATH_ENCODER
 # vLLM's FlashInfer top-k/top-p sampler JIT-compiles with nvcc, which the cluster nodes lack (ORCD 29462890: "Could not find nvcc");
 # every generation of the recipe (teacher samples, every dev arm) uses vLLM's PyTorch sampler instead, on every cluster, so all arms
 # share one sampler (the ORCD precedent of 2026-11-09: VLLM_USE_FLASHINFER_SAMPLER=0 + module cuda/13.0.1).
@@ -86,13 +88,15 @@ train)
   fi
   exec > >(tee -a $D/logs/job.log) 2>&1
   READER_LR=${MATH_READER_LR:-0}; REPORT=${MATH_REPORT:-40}; CKPT=${MATH_CKPT:-40}; KEEP=${MATH_KEEP:-final}
-  for f in $P/items.pkl $P/prepared.json $I/ac/ac_modules.pt $I/reader/adapter_model.safetensors $I/DONE; do [ -f $f ] || { say $RUN "missing $f"; exit 2; }; done
+  START=(--pair $I/ac $I/reader); NEED=($I/ac/ac_modules.pt $I/reader/adapter_model.safetensors $I/DONE)
+  [ "${MATH_FRESH:-0}" = 1 ] && { START=(--fresh); NEED=(); }   # fresh AC modules + zero adapters (the 4B smoke; INIT is ignored)
+  for f in $P/items.pkl $P/prepared.json "${NEED[@]}"; do [ -f $f ] || { say $RUN "missing $f"; exit 2; }; done
   (cd $P && sha256sum -c SHA256SUMS) || { say $RUN "packet checksum failed"; exit 2; }
   N=$($PY -c "import json,sys; print(json.load(open(sys.argv[1]))['training_examples'])" $P/prepared.json); STEPS=${MATH_STEPS:-$((N / 8))}
   HELD=(); [ -n "${MATH_HELD:-}" ] && HELD=(--held-items $W/data/$MATH_HELD)
-  say $RUN "start on $(hostname) job $JOB GPU '$GPU' packet $PACKET ($N items -> $STEPS updates) init $INIT loss $LOSS reader_lr $READER_LR held ${MATH_HELD:-none}"
+  say $RUN "start on $(hostname) job $JOB GPU '$GPU' packet $PACKET ($N items -> $STEPS updates) init $INIT${MATH_FRESH:+ (fresh: $QA4B_SIDE)} loss $LOSS reader_lr $READER_LR held ${MATH_HELD:-none}"
   if [ ! -f $D/sync/ckpt/final/meta.json ]; then
-    ACTIVATION_SYNC_ROOT=$D/sync $PY $C/kit/sec45_train.py --kind packet --mode res --data $P --pair $I/ac $I/reader --loss $LOSS --name $RUN \
+    ACTIVATION_SYNC_ROOT=$D/sync $PY $C/kit/sec45_train.py --kind packet --mode res --data $P "${START[@]}" --loss $LOSS --name $RUN \
       --steps $STEPS --epu 8 --encoder-lr 5e-5 --reader-lr $READER_LR --warmup 50 --schedule cosine --seed 0 --micro-batch 1 \
       --resume-if-possible --report-every $REPORT --ckpt-every $CKPT --keep-steps $KEEP "${HELD[@]}" > $D/logs/train_$JOB.log 2>&1
     RC=$?; say $RUN "training exit $RC: $(tail -n 1 $D/logs/train_$JOB.log | cut -c1-500)"; [ $RC = 0 ] || exit $RC
