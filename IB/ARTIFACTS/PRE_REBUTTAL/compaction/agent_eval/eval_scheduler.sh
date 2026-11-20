@@ -44,6 +44,7 @@ next_job() {   # prints "DEVSET TAG VARIANTS AGENTS PAIR SEED" or nothing
   done < <(printf '%s\n' "${cand[@]}" | sort -n)
   [ "$1" = p1 ] && return   # p1: priority-1 (training-run evals) only
   done_all s2g_s1_r_s22 full || { echo "prefixes_s2gen_c20_s1 s2g_s1_r_s22 full 40 - 22"; return; }
+  [ -e $AE/d206_on_dvB ] && return   # 2026-11-20: the dev-206 evals run on dvB (d206_queue.sh); dvA keeps dev-75 only
   for s in 2 3 4; do done_all d206base_s$s full,none,summary_write,summary || { echo "prefixes_dev9_206 d206base_s$s full,none,summary_write,summary 40 - $s"; return; }; done
 }
 # 2026-11-19: each finished eval leaves 11-21 GB of saved_tensors on the node (S3 keeps only rollouts.jsonl + DONE); dvA's 485 GB disk
