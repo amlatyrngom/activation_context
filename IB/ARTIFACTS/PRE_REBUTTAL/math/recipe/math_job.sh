@@ -13,6 +13,9 @@
 #   proxy RUN STEP|final GROUPS                math_proxy_eval.py of runs/RUN/sync/ckpt/STEP on data/MATH_PANEL (GROUPS e.g. r10)
 #   eval NAME PAIR ARMS INPUTS [SEEDS]        math_eval.py (dev evaluation, one code path for every arm: the harness's residual vLLM engine) of
 #                                              the pair W/PAIR/{ac,reader} on data/INPUTS, arms e.g. results,full,ac_r10 -> eval/NAME/gen_<arm>.jsonl
+#   summ SPLIT                                 gen_summaries_vllm.py (the paper's Results + Summary summaries, unchanged: untuned 9B, one
+#                                              8,192-token turn, fp8 KV, resample at seed + 1000) of data/math_sum_SPLIT_summary_prompts.jsonl
+#                                              -> sumres/SPLIT/ROLLOUTS/math_sum_SPLIT_summaries/rollouts.jsonl (resumes)
 #   proxyref NAME                              the references once: init/NAME on the panel with mdev/none (--references): NLL_full,
 #                                              NLL_none and the stored teacher targets data/teacher_mdev.pt
 # Each step skips what exists, so a requeued job continues; training resumes exactly from its recovery slot.
@@ -130,5 +133,13 @@ eval)
     ${MATH_EVAL_LIMIT:+--limit $MATH_EVAL_LIMIT} ${MATH_EVAL_CONC:+--concurrency $MATH_EVAL_CONC} ${MATH_GPU_UTIL:+--gpu-memory-utilization $MATH_GPU_UTIL} \
     ${MATH_MAX_TOKENS:+--max-tokens $MATH_MAX_TOKENS} ${MATH_ENC_TOKENS:+--encode-batch-tokens $MATH_ENC_TOKENS} ${MATH_EMPTY_CACHE:+--empty-cache-every $MATH_EMPTY_CACHE} ${MATH_MEM_CENSUS:+--mem-census}
   RC=$?; say $NAME "exit $RC; $(for f in $O/gen_*.jsonl; do echo -n "$(basename $f) $(wc -l < $f) "; done)"; exit $RC;;
+summ)
+  SPLIT=${1:?SPLIT}; TAG=math_sum_$SPLIT; PROMPTS=${TAG}_summary_prompts.jsonl; S=$W/sumres/$SPLIT; mkdir -p $S
+  exec > >(tee -a $S/job.log) 2>&1
+  (cd $W/data && sha256sum -c $PROMPTS.sha256) || { say $TAG "prompts checksum failed"; exit 2; }
+  say $TAG "start on $(hostname) job $JOB GPU '$GPU' prompts $PROMPTS"
+  export PATH=$(dirname $PY):$PATH
+  MAX_JOBS=3 $PY $C/math/gen_summaries_vllm.py --prompts $W/data/$PROMPTS --tag $TAG --sync-root $S ${MATH_EVAL_LIMIT:+--limit $MATH_EVAL_LIMIT}
+  RC=$?; say $TAG "exit $RC; $(cat $S/ROLLOUTS/${TAG}_summaries/rollouts.jsonl 2>/dev/null | wc -l) rows"; exit $RC;;
 *) echo "unknown mode $MODE"; exit 2;;
 esac

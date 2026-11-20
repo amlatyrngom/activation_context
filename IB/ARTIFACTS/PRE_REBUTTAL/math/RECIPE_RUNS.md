@@ -474,3 +474,20 @@ was read from the file named next to it.
   (dev_hard v2 / 400 at ≥ 9 for every arm; 9B full ≈ results-only at ≥ 9 on the 400; the 27B teacher +3; the ablation);
   `recipe_summary_tables.py` now also prints the 400 tables (all / yes/no / other / label-mismatch excluded) and the ablation's dev rows
   → `scores/recipe_summary_tables.md`. No new GPU jobs until the user decides on next steps; test sets untouched.
+
+## Final comparison at ratio 1/10: results + summary (the paper's arm) and seeds 3–4 (2026-11-20)
+
+Coordinator / user task: math reports ratio 1/10 only, stage 2 on 9B targets (s2hr). The final comparison is AC r10 recipe vs
+results-only, 9B full runs and **results + summary**, which this recipe had never run. Test sets (dmext / dmhard) untouched, including
+the paper's dmhard summary-prompt files (test-set data: not used even as a check).
+- 17:20Z **summary prompts** (`recipe/build_sumres_prompts.py`, CPU): the paper's builder (`PAPER_TRAJ_QA/kit/build_summary_prompts.py`,
+  unchanged) on an at3-style sync root `sumres/<split>/SYNC` made from the same full solver rows the full-runs arm renders (asserted:
+  every run's `render_run` text = the full-runs arm's run). dev 600, dev_hard v1 540, v2 900 prompts; max prompt 36,445 / 35,342 /
+  38,754 tokens (under gen_summaries_vllm's 50,000 − 8,192).
+- Code: `math_job.sh summ SPLIT` runs `gen_summaries_vllm.py` unchanged (untuned 9B, one 8,192-token turn, fp8 KV, max_model_len
+  50,000, resample at seed + 1000 when a turn has no compact call); `math_eval.py` arm `sumres` (text arm, the results arm's sampler and
+  caps, prompt ids asserted against the inputs'); `build_sumres_inputs.py` (CPU) builds `data/eval_inputs_<split>_sumres.jsonl` with
+  `run_synth1call_v2.build_prompt(..., "synth_summary_result", ...)` unchanged and checks it against the paper builder's own `--dry`
+  output; `final_compare_report.py` (mean@K, pass@K, maj@K, paired vs results-only and vs results + summary). Bundle `math_code_v7`.
+- 17:22Z summary jobs `msum_dev / msum_devhard / msum_devhard_v2` 29788742 / 29788747 / 29788748 (ORCD, --exclude=node5202).
+- 17:27Z seeds 3–4, first job: `ms34_dev_text` 29789241 (dev results + full, seeds 3,4, pair R_res_rq9fr_final, nice 100).

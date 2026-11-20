@@ -12,7 +12,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "sec35/jobs"))
 import make_bundle  # noqa: E402
 
-make_bundle.FILES["math"] = sorted(HERE.glob("*.py")) + [HERE.parent / "teacher_test/build_prompts.py"]
+make_bundle.FILES["math"] = sorted(HERE.glob("*.py")) + [HERE.parent / "teacher_test/build_prompts.py",
+                                                         HERE.parents[4] / "IB/TMP/PAPER_TRAJ_QA/kit/gen_summaries_vllm.py"]   # Results + Summary (unchanged)
 # The vLLM plugin entry point of activation.vllm_residuals (pyproject.toml) for venvs built with --no-install-project: a dist-info on
 # PYTHONPATH (math_job.sh eval adds W/code/BUNDLE/ep only when the venv does not already provide the entry point).
 make_bundle.FILES["ep/ac_residuals_ep-0.1.dist-info"] = sorted((HERE / "ep/ac_residuals_ep-0.1.dist-info").iterdir())

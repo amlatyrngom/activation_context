@@ -6,6 +6,8 @@ as the AC arm needs it; the text arms go through the very same engine, Agent and
 Arms (--arms, comma separated):
   results    the paper's results-only prompt (build_data.py condition "results"), the untuned 9B
   full       the full-runs prompt (the teacher's view), the untuned 9B
+  sumres     the paper's results + summary prompt (run_synth1call_v2 condition "synth_summary_result": each run's summary by the untuned
+             9B, gen_summaries_vllm.py, and its result; build_sumres_inputs.py, 2026-11-20), the untuned 9B, the results arm's caps
   ac_r10     the full-runs layout with each run replaced by its AC part at ratio 1/10 (rows = ceil(encoder tokens x 0.1)), read by the
   ac_r5      pair's frozen reader (adapter all zeros = the untuned 9B); 1/5 the same at 0.2
 Text arms are checked token for token against build_data.py's prompt ids (the teacher test's chat text).
@@ -65,7 +67,7 @@ def main() -> int:
     a.out.mkdir(parents=True, exist_ok=True)
     seeds = [int(s) for s in a.seeds.split(",")]
     arms = a.arms.split(",")
-    assert all(arm in ("results", "full", *RATIOS) for arm in arms), arms
+    assert all(arm in ("results", "full", "sumres", *RATIOS) for arm in arms), arms
     problems = [json.loads(line) for line in open(a.inputs) if line.strip()]
     problems = problems[:a.limit] if a.limit else problems
     S.check_pair_mode(a.pair[0], a.pair[1], "res")
@@ -152,8 +154,8 @@ def main() -> int:
             state["ac_set"] = True
         agent.step_mode = True
         agent.begin()
-        if arm in ("results", "full") and agent.prefix != problem["prompts"][arm]["ids"]:
-            raise ValueError(f"{arm}/{problem['task_id']}: the harness prompt differs from build_data.py's prompt ids")
+        if arm in ("results", "full", "sumres") and agent.prefix != problem["prompts"][arm]["ids"]:
+            raise ValueError(f"{arm}/{problem['task_id']}: the harness prompt differs from the inputs' prompt ids")
         rows = sum(end - start for start, end in agent.spans)
         output = agent.submit_probe()
         row = {"id": f"{arm}/{problem['task_id']}/s{seed}", "arm": arm, "task_id": problem["task_id"], "seed": seed, "k": problem["k"],
