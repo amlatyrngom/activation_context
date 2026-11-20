@@ -518,3 +518,15 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
 - **Arm P** sampling (nice 200): M_s2hr_r10 (ac_r10, the eval sampler) on the 1,063 training problems at ≥ 8.5
   (`data/eval_inputs_train_ge8.5.jsonl`), seeds 0–3 `mP_s2hr_r10_a` 29792553, 4–7 `mP_s2hr_r10_b` 29792877.
 - 18:01Z relay restarted (RELAY_DONE_RUNS = the 11 finished runs).
+- 19:05Z **J memory smoke** `M_s1j_smoke16` (29791541, COMPLETED 459 s): KL from R_math_lcrec_final on the 16 smoke items; peak
+  59.9 GB (M_s1_r10: 60.4 GB), 95.17 s/update median (98.2 / 92.2). 40,960 split kept; the J chain is released.
+- 19:30Z **dev results + summary** (`meval_dev_sumres` 29791350, COMPLETED 1,990 s; `scores/final_compare/dev_k3.json`,
+  `scores/final_compare_k3.md`): mean@3 **83.33**, pass@3 85.50, maj@3 83.67, gen median 5,384; − results-only +1.50 (−0.17, +3.17;
+  15/6, p 0.078); AC r10 recipe − results + summary −1.50 (p 0.093), s1 − results + summary −0.33 (p 0.82). By k (27 / 12 / 28 / 133):
+  results 0.0 / 55.6 / 86.9 / 99.7; results + summary 7.4 / 63.9 / 85.7 / 100.0.
+- 19:30Z coordinator / user mandate (24–48 h hill-climb at r 0.1, encoders up to 9B allowed). **Arm D**: 16 more 9B full-runs teacher
+  samples (seeds 8–23) for the 556 training problems with k ∈ {0, 1, 2} (`data/tasks_train_k012.json`; 213 / 106 / 237; 437 at ≥ 8.5):
+  `mgen_d16_0..3` 29801470 / 29801471 / 29801474 / 29801475 (nice 50). `build_packets.py stage2 --gen-focus DIR --focus-k 0,1,2
+  --focus-max 8`: those problems keep up to 8 correct samples drawn at random from all their correct samples; the rest the recipe
+  rule. **Arm L** (9B encoder): run_qa.harness shares one loaded 9B base when QA4B_SIDE = QA4B_READER (two LoRAs); smoke
+  `M_9b_smoke16` 29801522 (fresh AC modules, the 16 J smoke items, KL, nice 50); 4B smoke `M_4b_smoke16` 29793293 (nice 100).
