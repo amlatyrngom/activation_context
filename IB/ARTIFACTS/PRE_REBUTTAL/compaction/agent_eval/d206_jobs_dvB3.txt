@@ -1,0 +1,4 @@
+# dev-206 on dvB, third batch (2026-11-20): r10-only stage 2 final at 1/10 (ac_2000), for shared (S2M) vs per-ratio at 1/10. Waits for the final on S3.
+prefixes_dev9_206 d206S2R10fin_s2 ac_2000 40 S2_ce_r10_c20_s012 2
+prefixes_dev9_206 d206S2R10fin_s3 ac_2000 40 S2_ce_r10_c20_s012 3
+prefixes_dev9_206 d206S2R10fin_s4 ac_2000 40 S2_ce_r10_c20_s012 4
