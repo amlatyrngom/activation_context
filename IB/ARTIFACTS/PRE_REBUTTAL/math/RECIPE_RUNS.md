@@ -441,3 +441,16 @@ was read from the file named next to it.
   Training (ORCD, bundle v6, same settings as M_s2hr, sft): `M_s2h27_r10` 29744329 (init M_s1_r10_final), `M_s2h27_r5` 29744842 (init
   M_s1_r5c_final); afterok evals (seeds 0–2): `meval_s2h27_r{10,5}` 29744330 / 29744845 (dev), `mevh_s2h27_r{10,5}` 29744333 /
   29744850 (dev_hard v1), `mevh2_s2h27_r{10,5}` 29744336 / 29744851 (dev_hard v2).
+- 13:29Z **`M_s2h27_r10` done** (29745015 after 29744329 died at start on node5202: CUDA OOM, another process held 71.80 GiB; the
+  afterok evals were auto-cancelled and resubmitted, all with `--exclude=node5202`). 501/501 (last segment 441 updates in 17,672 s,
+  39.76 s/update, peak 63.2 GB). Final dev proxy (196): gap closed 0.818, KL per token 0.0562 (item-mean 0.0612) vs `M_s2hr_r10` 0.918 /
+  0.0477 (0.0511): the proxy scores the AC against the 9B teacher's syntheses, so a 27B-target model fitting them less well is expected.
+- 15:00Z **r10 27B-target evals** (`meval / mevh / mevh2_s2h27_r10` 29745017 / 29745018 / 29745020; sha-matched). Dev
+  (`scores/dev_r10_s2h27_vs_*.json`): **82.00 %** (82.5 / 82.0 / 81.5), gen median 1,190 (s2hr 2,699); − results +0.17 (−1.83, +2.17),
+  − full −0.33, − s2hr +0.17 (−0.83, +1.33), − s1 −1.00 (−3.00, +0.83; p 0.33). dev_hard 400 at ≥ 9 (`scores/devhard400_s2h27_r10.md`,
+  `devhard400_report.py` DEVHARD400_27B=1): **76.58 %** (77.8 / 74.5 / 77.5), gen median 2,266; − results +1.25 (−1.17, +3.67; 77/62,
+  p 0.235), − tg9 +1.50 (p 0.133), − tg27 −1.75 (−4.25, +0.75; p 0.106), − s2hr +1.42 (−0.50, +3.42; 63/46, p 0.125). yes/no gold
+  (291): 84.54, − results +2.18 (p 0.093), − s2hr +2.75 (+0.23, +5.38; p 0.015), − tg27 −0.69; other gold (109): 55.35, − s2hr −2.14
+  (p 0.17), − tg27 −4.59 (p 0.017). Label-mismatch excluded (373): 81.95, − results +1.25, − s2hr +1.61 (p 0.10). The coordinator's
+  size-matched-control trigger (≥ 9 vs s2hr or results-only with p < 0.1) is not met on the 400; it is on the yes/no subset only.
+- 14:52Z `M_s2h27_r5` training done (501/501; last segment 401 updates, 46.31 s/update, peak 65.4 GB); proxy and evals follow.

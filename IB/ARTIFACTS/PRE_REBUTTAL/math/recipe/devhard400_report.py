@@ -35,6 +35,11 @@ ARMS = {  # name: (v1 gen file, v2 gen file)
     "ac_r5_s2hr": ("eval/devh_s2hr_r5/gen_ac_r5.jsonl", "eval/devh2_s2hr_r5/gen_ac_r5.jsonl"),
 }
 REFS = ("results", "full", "tg9_full")
+if os.environ.get("DEVHARD400_27B"):  # 2026-11-20: the stage-2 arms trained on 27B targets, against the coordinator's references too
+    ARMS.update({"ac_r10_s2h27": ("eval/devh_s2h27_r10/gen_ac_r10.jsonl", "eval/devh2_s2h27_r10/gen_ac_r10.jsonl"),
+                 "ac_r5_s2h27": ("eval/devh_s2h27_r5/gen_ac_r5.jsonl", "eval/devh2_s2h27_r5/gen_ac_r5.jsonl")})
+    REFS = ("results", "tg9_full", "tg27_full", "ac_r10_s2hr", "ac_r5_s2hr")
+    OUT = OUT / "s2h27"
 if os.environ.get("DEVHARD400_SKIP"):  # an early run without some arms (e.g. results-only still generating): its own folder
     SKIP = set(os.environ["DEVHARD400_SKIP"].split(","))
     ARMS = {k: v for k, v in ARMS.items() if k not in SKIP}

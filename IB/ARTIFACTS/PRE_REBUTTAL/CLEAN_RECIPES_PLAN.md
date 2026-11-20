@@ -276,3 +276,4 @@ to input rows at all. GPUs: ORCD and EC2 spot as for §3.1, one job per GPU, che
   - sft 10-update means for u1-90: 0.5132 / 0.4790 / 0.5129 / 0.5046 / 0.5198 / 0.4990 / 0.5151 / 0.5082 / 0.5127. Median 55.5 s/upd.
   - Mirror-on-slot verified: node.log "mirror: new recovery slot" at u25 10:53:19Z, u50 11:15:55Z and u75 11:38:40Z. For u75 the slot files reached S3 11:38:44-11:39:57 and partial_epoch.json at 11:40:12, after them; the S3 pointer is step 75.
   - Older slots (u25, u50) stay on S3, as before (the mirror never deletes); the restore fetches only the latest.
+- 2026-11-20 15:00Z math r10 stage 2 on 27B targets (`math/RECIPE_RUNS.md`): dev 82.00 (= s2hr 81.83, results 81.83; gen median 1,190 vs 2,699); dev_hard 400 at ≥9 76.58 vs results 75.33 (+1.25, p 0.24), s2hr 75.17 (+1.42, p 0.125), tg27 78.33; gain only on yes/no golds (+2.75 vs s2hr, p 0.015). r5 pending.
