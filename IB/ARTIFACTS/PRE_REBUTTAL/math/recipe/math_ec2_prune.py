@@ -2,7 +2,8 @@
 Host side (2026-11-20): delete superseded recovery slots of the math EC2 runs on S3. The node mirrors its run folder every 10 min
 without deletions, and the trainer keeps only its newest slot locally, so S3 accumulates every epoch_*_step_* folder (~4.5 GB each
 with optimizer.pt); a reclaimed node would restore them all. Keeps the newest KEEP slots per AC_MODELS/<name>/ (by step), never touches
-anything else (ckpt/, teacher_snapshots/, logs, the slot pointers).
+anything else (ckpt/, teacher_snapshots/, logs, the slot pointers); asserts per key that it is a strictly older slot
+of that run under cluster/ec2/runs/ and never a final / epoch checkpoint, an init, or a compaction / sec35 object.
 
     python3 math_ec2_prune.py [--keep 2] [--dry] [RUN ...]       (default: every run under cluster/ec2/runs/)
 """
@@ -37,6 +38,13 @@ def main() -> int:
         order = sorted(by_slot)
         drop = order[:-a.keep]
         keys = [k for s in drop for k in by_slot[s]]
+        kept = {s[2] for s in order[-a.keep:]}
+        for k in keys:                                        # guard (coordinator 2026-11-20): only superseded mid-run slots of math EC2 runs
+            rel = k[len(ROOT):]
+            m = SLOT.match(rel)
+            assert k.startswith(ROOT) and m and m["run"] == run and m.group(0) not in kept, k
+            assert not any(x in k for x in ("/ckpt/", "/init/", "compaction", "sec35", "completed_epoch", "teacher_snapshots", "/DONE")), k
+            assert int(m["step"]) < order[-1][1] or int(m["epoch"]) < order[-1][0], k   # strictly older than the run's latest slot
         total += len(keys)
         print(f"{run}/{model}: {len(order)} slots, keep {[s[1] for s in order[-a.keep:]]}, delete {[s[1] for s in drop]} ({len(keys)} objects)")
         if not a.dry:
