@@ -92,14 +92,22 @@ train)
   READER_LR=${MATH_READER_LR:-0}; REPORT=${MATH_REPORT:-40}; CKPT=${MATH_CKPT:-40}; KEEP=${MATH_KEEP:-final}
   START=(--pair $I/ac $I/reader); NEED=($I/ac/ac_modules.pt $I/reader/adapter_model.safetensors $I/DONE)
   [ "${MATH_FRESH:-0}" = 1 ] && { START=(--fresh); NEED=(); }   # fresh AC modules + zero adapters (the 4B smoke; INIT is ignored)
+  # MATH_RECON=1 (2026-11-20, arm L): FineWeb passage reconstruction as R_res_rq9fr (sec35's generated R script): PACKET = the
+  # fineweb_recon_v1 folder under W/data (material.json.gz + stats.json), 2,000 x 8 items, micro-batch 2, its default schedule; LOSS unused
+  KINDARGS=(--kind packet --data $P --loss $LOSS --schedule cosine --micro-batch 1)
+  if [ "${MATH_RECON:-0}" = 1 ]; then P=$W/data/$PACKET; STEPS=${MATH_STEPS:-2000}; N=$((STEPS * 8)); HELD=()
+    KINDARGS=(--kind recon --data $P --penalty-weight 1.0 --micro-batch ${MATH_MICRO:-2})
+    for f in $P/material.json.gz $P/stats.json "${NEED[@]}"; do [ -f $f ] || { say $RUN "missing $f"; exit 2; }; done
+  else
   for f in $P/items.pkl $P/prepared.json "${NEED[@]}"; do [ -f $f ] || { say $RUN "missing $f"; exit 2; }; done
   (cd $P && sha256sum -c SHA256SUMS) || { say $RUN "packet checksum failed"; exit 2; }
   N=$($PY -c "import json,sys; print(json.load(open(sys.argv[1]))['training_examples'])" $P/prepared.json); STEPS=${MATH_STEPS:-$((N / 8))}
   HELD=(); [ -n "${MATH_HELD:-}" ] && HELD=(--held-items $W/data/$MATH_HELD)
+  fi
   say $RUN "start on $(hostname) job $JOB GPU '$GPU' packet $PACKET ($N items -> $STEPS updates) init $INIT${MATH_FRESH:+ (fresh: $QA4B_SIDE)} loss $LOSS reader_lr $READER_LR held ${MATH_HELD:-none}"
   if [ ! -f $D/sync/ckpt/final/meta.json ]; then
-    ACTIVATION_SYNC_ROOT=$D/sync $PY $C/kit/sec45_train.py --kind packet --mode res --data $P "${START[@]}" --loss $LOSS --name $RUN \
-      --steps $STEPS --epu 8 --encoder-lr 5e-5 --reader-lr $READER_LR --warmup 50 --schedule cosine --seed 0 --micro-batch 1 \
+    ACTIVATION_SYNC_ROOT=$D/sync $PY $C/kit/sec45_train.py "${KINDARGS[@]}" --mode res "${START[@]}" --name $RUN \
+      --steps $STEPS --epu 8 --encoder-lr 5e-5 --reader-lr $READER_LR --warmup 50 --seed 0 \
       --resume-if-possible --report-every $REPORT --ckpt-every $CKPT --keep-steps $KEEP "${HELD[@]}" > $D/logs/train_$JOB.log 2>&1
     RC=$?; say $RUN "training exit $RC: $(tail -n 1 $D/logs/train_$JOB.log | cut -c1-500)"; [ $RC = 0 ] || exit $RC
   fi
