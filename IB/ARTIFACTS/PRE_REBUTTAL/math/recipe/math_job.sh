@@ -48,6 +48,8 @@ export QA4B_READER=Qwen/Qwen3.5-9B QA4B_SIDE=Qwen/Qwen3.5-2B QA4B_RANK=128 SEC45
 export CUBLAS_WORKSPACE_CONFIG=:4096:8
 # MATH_ENCODER (2026-11-20, the 4B memory/time smoke only): another encoder base for a fresh pair (train with MATH_FRESH=1)
 [ -n "${MATH_ENCODER:-}" ] && export QA4B_SIDE=$MATH_ENCODER SEC45_ENCODER=$MATH_ENCODER
+# an encoder as wide as the reader (arm L, the 9B) uses the identity skip, not the linear one
+[ "${MATH_ENCODER:-}" = "$QA4B_READER" ] && export SEC45_LINEAR_SKIP=0
 # vLLM's FlashInfer top-k/top-p sampler JIT-compiles with nvcc, which the cluster nodes lack (ORCD 29462890: "Could not find nvcc");
 # every generation of the recipe (teacher samples, every dev arm) uses vLLM's PyTorch sampler instead, on every cluster, so all arms
 # share one sampler (the ORCD precedent of 2026-11-09: VLLM_USE_FLASHINFER_SAMPLER=0 + module cuda/13.0.1).
