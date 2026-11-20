@@ -576,3 +576,14 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   reconstruction, fresh AC modules. run.json vs R_res_rq9fr: identical except the encoder, ckpt_every 100 (spot), the seconds
   backstop and the loss argparse default (items 16,000 / held 500 / LR 5e-5 / reader 0 / warmup 50 / cosine / micro-batch 2 / seed 0
   / penalty 1.0, 0.25 / res layers all / ac_fields / first updates equal). L9: identity skip (9B = reader width).
+- 22:38–22:45Z **D generation done** (CSAIL H200 × 4, 3138526 / 27 / 45 / 46, ~1.3 h each): 8,896 rows = 556 k∈{0,1,2} problems
+  × seeds 8–23 (python -I parse; sha-matched; S3 `math/recipe/gen/teacher_train_d16/`). CSAIL pre-job check then refused new jobs
+  (`CHANGED after BUILT: venv/.../vllm/transformers_utils/processors/__pycache__`, dir mtime 21:23Z, no file newer than the build):
+  coordinator: CSAIL closed (guard untouched; a fresh venv with no bytecode writes only on its go-ahead). Seeds 3–4 text evals stay on ORCD.
+- **D packets** (`build_packets.py stage2 --r 0.1 --gen teacher_train --gen-extra teacher_train_s37 --gen-focus teacher_train_d16
+  --random-min-difficulty 9`): `m_s2d_r10_v1` 4,914 items (recipe 3,187; 115 dropped over the student-history limit), focus items
+  2,646 = 52.6 % (k 0 / 1 / 2: 190 / 650 / 1,806 items; problems with ≥ 1 correct among all 19 samples 36 / 92 / 235 of 213 / 106 / 237),
+  target median 3,522 (recipe 2,786), 614 updates. Joint `m_s2jd_r10_v1` (same items; 1,210 / 84 / 13 problems in 1 / 2 / 3 parts) and
+  L9's `m_s2jd_r10_cap41k_v1` (4,459; 455 dropped = 9.26 %, k 0/1/2 items 391 / 2,531 = 15.4 %, 54 of 349 focus problems). S3 packets/.
+- 23:00Z dvB gone (`sky ls` 3, checked) → node **mD1** (eu-west-2c): **D stage 2** `M_s2d_r10` (init M_s1_r10_final, sft, held panel64
+  r10, proxy r10 at the end).
