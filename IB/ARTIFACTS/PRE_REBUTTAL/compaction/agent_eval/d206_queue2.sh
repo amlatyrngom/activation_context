@@ -13,15 +13,15 @@ S3R=s3://general-bucket-aln/activation-context-data/pre_rebuttal_20261109/compac
 L=IB/TMP/PRE_REBUTTAL/cmp_agent_eval; LOG=$L/d206_queue_$NODE.log
 say() { echo "$(date -u +%FT%TZ) $*" >> $LOG; }
 clean_node() { local d n=0
-  for d in $(timeout 120 ssh -o ConnectTimeout=20 $NODE 'ls /root/activation_artifacts/SYNC/ROLLOUTS' 2>/dev/null); do
+  for d in $(timeout 120 ssh -n -o ConnectTimeout=20 $NODE 'ls /root/activation_artifacts/SYNC/ROLLOUTS' 2>/dev/null); do
     aws s3 ls $S3E/$d/DONE > /dev/null 2>&1 && aws s3 ls $S3E/$d/rollouts.jsonl > /dev/null 2>&1 || continue
-    timeout 300 ssh -o ConnectTimeout=20 $NODE "rm -rf /root/activation_artifacts/SYNC/ROLLOUTS/$d/saved_tensors" 2>/dev/null && n=$((n+1))
+    timeout 300 ssh -n -o ConnectTimeout=20 $NODE "rm -rf /root/activation_artifacts/SYNC/ROLLOUTS/$d/saved_tensors" 2>/dev/null && n=$((n+1))
   done
-  say "clean_node: $n S3-done dirs; $(timeout 60 ssh -o ConnectTimeout=20 $NODE 'df -h / | tail -1' 2>/dev/null)"; }
+  say "clean_node: $n S3-done dirs; $(timeout 60 ssh -n -o ConnectTimeout=20 $NODE 'df -h / | tail -1' 2>/dev/null)"; }
 say "queue start ($JOBS_FILE); waiting for $WAIT_GONE to be gone"
 while .venv/bin/sky ls 2>/dev/null | grep -q "^$WAIT_GONE "; do sleep 300; done
 say "$WAIT_GONE gone"
-while read -r job; do
+while read -r job <&3; do
   [ -z "$job" ] && continue; [ "${job:0:1}" = "#" ] && continue
   read -r _ _ _ _ PAIR _ <<< "$job"
   if [ "$PAIR" != "-" ]; then
@@ -30,5 +30,5 @@ while read -r job; do
   say "job: $job"
   bash $AE/eval_keeper.sh $NODE "$job" < /dev/null
   clean_node
-done < $JOBS_FILE
+done 3< $JOBS_FILE   # fd 3: ssh / aws in the loop body read stdin and would eat the job list (bug, 2026-11-20)
 say "queue finished"

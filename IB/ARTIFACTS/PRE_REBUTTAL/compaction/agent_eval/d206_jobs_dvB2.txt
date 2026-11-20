@@ -1,0 +1,4 @@
+# dev-206 on dvB, second batch (2026-11-20): shared stage 1 at 1/5 (M final, ac_4000), for stage 2 vs stage 1 at 1/5 (dvC runs the stage-2 arms)
+prefixes_dev9_206 d206Mfin5_s2 ac_4000 40 S1_tv_kl_both_c162024_s012 2
+prefixes_dev9_206 d206Mfin5_s3 ac_4000 40 S1_tv_kl_both_c162024_s012 3
+prefixes_dev9_206 d206Mfin5_s4 ac_4000 40 S1_tv_kl_both_c162024_s012 4
