@@ -1,0 +1,7 @@
+# dev-206 at 1/5 (ac_4000): shared stage 2 trained at r5 (S2M5) vs per-ratio r5 stage 2 (S2R5); baselines come from dvB (d206base_s2..s4)
+prefixes_dev9_206 d206S2M5fin_s2 ac_4000 40 S2_ce_Mfin_r5_c20_s012 2
+prefixes_dev9_206 d206S2R5fin_s2 ac_4000 40 S2_ce_r5_c20_s012 2
+prefixes_dev9_206 d206S2M5fin_s3 ac_4000 40 S2_ce_Mfin_r5_c20_s012 3
+prefixes_dev9_206 d206S2R5fin_s3 ac_4000 40 S2_ce_r5_c20_s012 3
+prefixes_dev9_206 d206S2M5fin_s4 ac_4000 40 S2_ce_Mfin_r5_c20_s012 4
+prefixes_dev9_206 d206S2R5fin_s4 ac_4000 40 S2_ce_r5_c20_s012 4
