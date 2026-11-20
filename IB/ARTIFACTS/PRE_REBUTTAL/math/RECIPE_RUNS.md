@@ -469,3 +469,8 @@ was read from the file named next to it.
   control. 27B targets: accuracy kept or slightly up (n.s.), dev generated tokens halved (median ~1.2k vs ~2.7k), tg27 still 1.75–2.42
   above. GPU-h (sacct, all segments): 27B samples 11.17 (3.25 + 2.56 + 2.59 + 2.77; incl. preempted / failed segments), `M_s2h27_r10`
   5.79 (incl. the 149 s OOM start on node5202), `M_s2h27_r5` 6.98. Recipe switch to 27B targets: coordinator's call.
+- 2026-11-20 **Decision (coordinator, significance rule): stage 2 stays on 9B targets** (one teacher, simpler pipeline); 27B-target
+  stage 2 is a documented ablation (no significant change at ≥ 9, about half the generated tokens on dev). `RECIPE_SUMMARY.md` updated
+  (dev_hard v2 / 400 at ≥ 9 for every arm; 9B full ≈ results-only at ≥ 9 on the 400; the 27B teacher +3; the ablation);
+  `recipe_summary_tables.py` now also prints the 400 tables (all / yes/no / other / label-mismatch excluded) and the ablation's dev rows
+  → `scores/recipe_summary_tables.md`. No new GPU jobs until the user decides on next steps; test sets untouched.
