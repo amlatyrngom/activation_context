@@ -6,6 +6,8 @@
 # `aws s3 sync` it to S3 math/recipe/cluster/CLUSTER/ (no --delete: S3 keeps every slot it saw, optimizer.pt included, so another
 # machine can resume). Only through the user's shared connection (sec35/jobs/cluster_lib.sh); down: exit 97, never retry.
 # Nothing read from the cluster is executed here.
+# RELAY_DONE_RUNS (2026-11-20, host disk full): space-separated finished runs whose sync/ (checkpoints) is already complete on S3
+# (checked file by file) and was removed locally; their sync/ is no longer mirrored (it stays on the cluster and S3).
 set -uo pipefail
 CL=${1:?csail|orcd}; EVERY=${RELAY_EVERY:-1200}
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -20,7 +22,8 @@ while true; do
   for d in gen runs eval; do
     if remote 60 "[ -d $W/$d ]"; then
       mkdir -p $L/$d
-      xfer -a --delete --exclude cache/ --exclude triton_cache/ --exclude '*.tmp' --exclude '*.part' --exclude '*.claim' $H:$W/$d/ $L/$d/ \
+      EX=(); [ $d = runs ] && for r in ${RELAY_DONE_RUNS:-}; do EX+=(--exclude "/$r/sync/"); done
+      xfer -a --delete --exclude cache/ --exclude triton_cache/ --exclude '*.tmp' --exclude '*.part' --exclude '*.claim' "${EX[@]}" $H:$W/$d/ $L/$d/ \
         && aws s3 sync --only-show-errors $L/$d/ $S3R/$d/ || say "$d: pass failed (next pass in $EVERY s)"
     fi
   done

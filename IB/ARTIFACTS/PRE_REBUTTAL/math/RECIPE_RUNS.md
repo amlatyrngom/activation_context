@@ -454,3 +454,18 @@ was read from the file named next to it.
   (p 0.17), − tg27 −4.59 (p 0.017). Label-mismatch excluded (373): 81.95, − results +1.25, − s2hr +1.61 (p 0.10). The coordinator's
   size-matched-control trigger (≥ 9 vs s2hr or results-only with p < 0.1) is not met on the 400; it is on the yes/no subset only.
 - 14:52Z `M_s2h27_r5` training done (501/501; last segment 401 updates, 46.31 s/update, peak 65.4 GB); proxy and evals follow.
+- ~16:15Z **host disk full** (root 484G at 100 %): the relay's local mirror of ORCD `runs/` (every run's checkpoint slot) was 80G. The 10
+  finished runs' `sync/` were checked file by file against S3 (all present, same sizes) and deleted locally (they stay on ORCD and S3);
+  `math_relay.sh` gained `RELAY_DONE_RUNS` (those runs' `sync/` no longer mirrored) and was restarted with it; disk 86 % at 16:23Z.
+  `M_s2h27_r5`'s checkpoints are complete on S3 too (verified) and stay local.
+- 16:45Z **r5 27B-target evals and the combined report** (`meval / mevh / mevh2_s2h27_r5` 29744845 / 29744850 / 29744851; sha-matched;
+  `scores/dev_r5_s2h27_vs_*.json`, `scores/devhard400_s2h27.md`). `M_s2h27_r5` final dev proxy: gap closed 0.869, KL per token 0.0473
+  (item-mean 0.0518) vs `M_s2hr_r5` 0.975 / 0.0408 (9B targets: see the r10 note). Dev: **83.33 %** (82.0 / 83.0 / 85.0), gen median
+  1,229; − results +1.50 (−0.33, +3.67; 16/7, p 0.093), − full +1.00 (p 0.33), − s2hr +1.00 (−1.00, +3.17; p 0.31), − s1 +0.67 (p 0.50).
+  dev_hard 400 at ≥ 9: **75.92 %** (75.8 / 77.2 / 74.8), gen median 2,256; − results +0.58 (−1.75, +2.92; p 0.60), − tg9 +0.83, − tg27
+  −2.42 (−4.92, −0.00; p 0.021), − r5 s2hr +0.58 (−1.67, +2.83; p 0.60). yes/no 83.16 (− s2hr +1.49, p 0.26); other 56.57 (− s2hr −1.83,
+  p 0.29); label-mismatch excluded 81.14 (− s2hr +0.63). r10 in the same run: 76.58, − results +1.25 (p 0.235), − s2hr +1.42 (p 0.125).
+  **Control trigger (all 400, a 27B arm beats s2hr or results-only at ≥ 9 with p < 0.1): not met at either ratio**; no size-matched
+  control. 27B targets: accuracy kept or slightly up (n.s.), dev generated tokens halved (median ~1.2k vs ~2.7k), tg27 still 1.75–2.42
+  above. GPU-h (sacct, all segments): 27B samples 11.17 (3.25 + 2.56 + 2.59 + 2.77; incl. preempted / failed segments), `M_s2h27_r10`
+  5.79 (incl. the 149 s OOM start on node5202), `M_s2h27_r5` 6.98. Recipe switch to 27B targets: coordinator's call.
