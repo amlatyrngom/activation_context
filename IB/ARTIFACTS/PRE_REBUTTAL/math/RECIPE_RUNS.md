@@ -632,3 +632,7 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
 - 07:41Z **D stage 2 `M_s2d_r10` done** (614 updates, median 47.16 s / update, effective 50.04, wall 30,863 s = 8.57 GPU-h, peak 60.6 GB;
   held panel64 r10 nll / token 0.4123 → 0.3925). Init published; chain: D dev eval (seeds 0–4) on mD1 (07:51Z), D devh / devh2 evals on
   ORCD 29919355 / 29919372 (ac_r10, util 0.55, conc 16). M_s2dp_r10 running on ORCD since ~07:00Z.
+- 08:09Z **L4 lcrec done** (`M_L4_lcrec_fw`: panel 0.2171 → 0.0021 at u560; 18,009 s) → **L4 J stage 1 `M_L4_s1j`** on mL1 (4B,
+  m_s1j_r10_v1 uncapped, KL, proxy off; u0 held 0.693 vs 2B J s1 0.660). First 24 updates: mean 56.2 s / update, median 54.6, max 110.2
+  (2B J s1 median 30.6): ~10 h with panels → ~18:30Z. Chain `chain8`: then the L4 s1 ac_r10j evals on ORCD (seeds 0–4) and L4 stage 2
+  (`M_L4_s2jd`, m_s2jd_r10_v1 uncapped) on mL1.
