@@ -656,3 +656,8 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   (dev 4.4 / 53.3 / 87.9 / 100.0). D's k = 2 loss carries over. GPU-h: train 6.54 (EC2); evals 1.08 / 1.01 / 1.62 (ORCD).
 - 11:41Z **L9 capped stage 1 `M_L9_s1j`** on mF2 (4,128 items → 516 updates; L9 lcrec panel 0.2236 → 0.0018, 22,263 s): u0 panel
   0.696 (uncapped panel64_j: no OOM); updates ~40–70 s.
+- 14:30Z **J stage-2 recipe scored, K = 5** (`M_s2j_r10`, 398 updates, 12,387 s = 3.44 GPU-h EC2; ac_r10j on ORCD, 1.04 / 1.09 / 1.53
+  GPU-h): dev 82.30 / 85.50 / 83.00 (− results-only +0.10 (−2.00, +2.20); − results + summary −0.90; − s2hr −0.00 (−1.10, +1.00));
+  400 at ≥ 9 75.10 / 82.50 / 75.75 (− results-only −0.75 (−2.60, +1.10); − results + summary −0.10, pass +2.25 (+0.25, +4.50; p 0.064);
+  − s2hr −0.80 (−1.75, +0.15; p 0.202); − J s1 +0.05); by k 3.1 / 40.0 / 86.2 / 99.8 (dev 5.9 / 53.3 / 85.0 / 99.8). J ≈ per-run at
+  stage 2 too. mD1 idle (autostop).
