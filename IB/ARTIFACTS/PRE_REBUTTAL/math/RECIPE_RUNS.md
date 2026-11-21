@@ -703,3 +703,5 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   also submits the L9 s1 ac_r10j evals on ORCD). Note: PYTHONDONTWRITEBYTECODE=1 was already exported on CSAIL by math_job.sh during
   the mgen_d16 jobs of the trip, so vLLM jobs stay off CSAIL until the coordinator decides. L4 s1 done 20:56Z (553 updates, resumed
   segment 9,958 s), ac_r10j evals ORCD 29990185 / 29990190 / 29990194; L4 stage 2 `M_L4_s2jd` (m_s2jd_r10_v1) on mL2 since 20:57Z.
+- 21:25Z coordinator: **vLLM jobs stay off CSAIL** (ORCD / EC2 have the eval capacity). Only exception: a 9B-encoder eval that OOMs at
+  96 GB may go to an H200, with PYTHONPYCACHEPREFIX set outside the venv; a guard trip after that → stop and report.
