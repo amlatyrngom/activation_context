@@ -689,3 +689,17 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   −2.15 (−4.15, −0.20; 75/118, p 0.002); − results + summary −1.50 (−3.35, +0.30; p 0.028); **− s2hr −2.20 (−3.35, −1.05; 45/89,
   p 0.000)**; − D −1.15 (−2.30, −0.05; p 0.071)); by k 2.5 / 35.6 / 81.6 / 99.9 (s2hr 2.8 / 40.4 / 90.3 / 99.9; dev 5.2 / 53.3 / 86.4 /
   99.5). The student's own correct samples on its mixed problems make D worse at k = 1 and 2. Gen median 2,754 (400).
+- 21:04Z **CSAIL reopened by the coordinator** (user asked for a check of the guard trip, reopen if benign). Coordinator's findings:
+  the 2026-11-20 21:23:08Z trip was a create + delete in `venv/.../vllm/transformers_utils/processors/__pycache__`, 12 min after our
+  own 4 mgen_d16 jobs started on quanta-h200-1 (most likely their vLLM startup); every file there keeps its build-time mtime; all 37
+  .py files byte-identical to the official vllm-0.28.0 x86_64 wheel (sha256 = uv.lock); all 37 .pyc valid headers with the code
+  objects Python 3.14.7 compiles from those sources; the guard's scan found nothing else (hf entries belong to hf/BUILT, older).
+  The coordinator touched `cmp_csail/venv/BUILT` (2026-11-21T21:04:33Z) with a note in `venv/BUILT.remarks` and is re-running the
+  guard's find check. Rule from here: any new trip, even in the same folder → stop and report; never re-mark it ourselves.
+- 21:20Z **CSAIL use**: 9B memory smoke `M_9b_smoke16h` on quanta-h200 (3146064, qos quanta-main; fresh 9B encoder,
+  m_s1j_smoke16_v1 = the smoke that OOMed at 96 GB on mL1; KL, 2 updates; job scripts + packet uploaded and sha256-checked; pre-job
+  check: no shell startup files, venv / uv_python / hf / tools unchanged since BUILT). Fits → uncapped L9 stage 2 (m_s2jd_r10_v1) on
+  one H200; the capped L9 stage 2 (`M_L9_s2jd`, m_s2jd_r10_cap41k_v1) starts on mF2 when M_L9_s1j ends (host chain `chain14`, which
+  also submits the L9 s1 ac_r10j evals on ORCD). Note: PYTHONDONTWRITEBYTECODE=1 was already exported on CSAIL by math_job.sh during
+  the mgen_d16 jobs of the trip, so vLLM jobs stay off CSAIL until the coordinator decides. L4 s1 done 20:56Z (553 updates, resumed
+  segment 9,958 s), ac_r10j evals ORCD 29990185 / 29990190 / 29990194; L4 stage 2 `M_L4_s2jd` (m_s2jd_r10_v1) on mL2 since 20:57Z.
