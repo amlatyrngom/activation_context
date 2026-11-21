@@ -278,6 +278,25 @@ def dump(path: Path, obj) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def load_onpolicy(paths: list, train: dict, n_seeds: int):
+    """math_eval.py gen_ac_r10.jsonl rows (the student's own samples) -> ({(task, seed): row}, {task: [sample]}); sample seeds 200 + seed."""
+    rows = {}
+    for path in paths:
+        for line in open(path):
+            if line.strip():
+                r = json.loads(line)
+                assert r["task_id"] in train, f"{path}: {r['task_id']} is not a training problem"
+                assert (r["task_id"], r["seed"]) not in rows, f"{r['id']} twice"
+                rows[(r["task_id"], r["seed"])] = r
+    per = {}
+    for (t, seed), r in rows.items():
+        per.setdefault(t, []).append({"id": r["id"], "task_id": t, "seed": 200 + seed, "finish": r["finish"], "text": r["text"],
+                                      "token_ids": r["token_ids"], "generated_tokens": r["generated_tokens"], "dataset_task": r["dataset_task"],
+                                      "arm": r["arm"], "stop_reason": None})
+    assert all(len(v) == n_seeds for v in per.values()), "a problem without all its on-policy samples"
+    return rows, per
+
+
 def correct(sample: dict) -> bool:
     """The teacher test's scorer (score_teacher.py): lenient parse, a length stop is unsolved, math-verify against gold + aliases."""
     import score_synth_lenient as lenient
@@ -318,6 +337,8 @@ def main() -> int:
     p.add_argument("--focus-max", type=int, default=8)
     p.add_argument("--onpolicy", type=Path, nargs="+", default=None, help="stage2, arm P: math_eval.py gen_ac_r10.jsonl files (the student's samples)")
     p.add_argument("--onpolicy-seeds", type=int, default=8)
+    p.add_argument("--onpolicy-add", type=Path, nargs="+", default=None,
+                   help="stage2 with --gen-focus (arm D+P, 2026-11-21): add the student's correct samples on its mixed problems as focus items")
     p.add_argument("--joint", action="store_true", help="arm J: joint question-aware parts (stage1 / stage2 / panel; r 0.1)")
     p.add_argument("--panel-tasks-from", type=Path, default=None, help="panel: only the problems of this panel pickle (e.g. panel64's panel_r10.pkl)")
     p.add_argument("--longest", type=int, default=0, help="stage1/stage2 --joint: only the N items with the longest joint part + the N with the most encoder tokens (memory smoke packet)")
@@ -365,20 +386,7 @@ def main() -> int:
         train = load_problems("train")
         if a.onpolicy:
             assert a.phase == "stage2" and not (a.gen_extra or a.gen_replace or a.gen_rat or a.joint), "--onpolicy: stage2 alone"
-            rows = {}
-            for path in a.onpolicy:
-                for line in open(path):
-                    if line.strip():
-                        r = json.loads(line)
-                        assert r["task_id"] in train, f"{path}: {r['task_id']} is not a training problem"
-                        assert (r["task_id"], r["seed"]) not in rows, f"{r['id']} twice"
-                        rows[(r["task_id"], r["seed"])] = r
-            per = {}
-            for (t, seed), r in rows.items():
-                per.setdefault(t, []).append({"id": r["id"], "task_id": t, "seed": 200 + seed, "finish": r["finish"], "text": r["text"],
-                                              "token_ids": r["token_ids"], "generated_tokens": r["generated_tokens"], "dataset_task": r["dataset_task"],
-                                              "arm": r["arm"], "stop_reason": None})
-            assert all(len(v) == a.onpolicy_seeds for v in per.values()), "a problem without all its on-policy samples"
+            rows, per = load_onpolicy(a.onpolicy, train, a.onpolicy_seeds)
             n_ok = {t: sum(correct(x) for x in v) for t, v in per.items()}
             band = lambda t: "d8.5" if float(train[t]["difficulty"]) == 8.5 else ("ge9" if float(train[t]["difficulty"]) >= 9 else "lt8.5")
             mixed = {t for t, n in n_ok.items() if 0 < n < a.onpolicy_seeds}
@@ -469,6 +477,21 @@ def main() -> int:
                     keep = [s for s in good if s["generated_tokens"] <= a.within * good[0]["generated_tokens"]]
                     chosen += keep
                     kept_by_k[str(len(keep))] += 1
+            if a.onpolicy_add:                                    # arm D+P: on the student's mixed problems (1..n-1 of n correct), up to --focus-max of its
+                assert focus, "--onpolicy-add goes with --gen-focus"   # correct samples drawn at random (D's focus treatment), added to D's items
+                _, op = load_onpolicy(a.onpolicy_add, train, a.onpolicy_seeds)
+                n_ok = {t: sum(correct(x) for x in v) for t, v in op.items()}
+                mixed = sorted(t for t, n in n_ok.items() if 0 < n < a.onpolicy_seeds)
+                added = []
+                for task_id in mixed:
+                    good = sorted((x for x in op[task_id] if correct(x)), key=lambda x: (x["generated_tokens"], x["seed"]))
+                    added += random.Random(f"{SEED}:onpolicy_add:{task_id}").sample(good, min(a.focus_max, len(good)))
+                report["onpolicy_add"] = {"files": [str(x) for x in a.onpolicy_add], "samples": sum(len(v) for v in op.values()), "problems": len(op),
+                                          "problems_by_correct": {str(k): sum(1 for n in n_ok.values() if n == k) for k in range(a.onpolicy_seeds + 1)},
+                                          "mixed_problems": len(mixed), "mixed_in_d_focus": sum(1 for t in mixed if t in focus),
+                                          "mixed_by_k": dict(sorted(Counter(str(train[t]["k"]) for t in mixed).items())),
+                                          "items_requested": len(added), "d_items_requested": len(chosen)}
+                chosen += added
             if focus:                                             # the focus problems: with >= 1 correct sample out of the 3 base samples vs out of all, by k
                 fk = {}
                 for task_id in tasks:

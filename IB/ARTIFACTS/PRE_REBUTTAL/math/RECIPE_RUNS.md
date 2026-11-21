@@ -621,3 +621,11 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   8,504 student samples on the 1,063 train ≥ 8.5 problems; correct-of-8 0: 168, 1–7: 132, 8: 763 → 263 items (5 dropped over the
   student-history limit), 129 problems, 32 updates (< the 50-update warmup). Not trained; asked the coordinator (run / widen / drop).
 - R_L9_fw done 05:18Z (u2000, valid; init published) → **M_L9_lcrec_fw** on mF2 (u0 panel 0.224). P sampling done (a 04:20Z, b 05:17Z).
+- 06:55Z **Arm P → D + P** (coordinator: drop standalone P; fold its data into D). `build_packets.py` gains `--onpolicy-add FILES`
+  (stage 2 with `--gen-focus`): on the student's mixed problems (1–7 of 8 correct) up to `--focus-max` (8) of its correct samples
+  drawn at random (D's focus treatment), added to D's items. `m_s2dp_r10_v1` = D's build command + `--onpolicy-add
+  P_s2hr_r10_{a,b}`: D's 4,914 items unchanged (same ids, same order; checked) + **580 P items** (590 requested, 10 over the
+  student-history limit) on 129 problems (132 mixed; 126 of them already D focus problems; P items by k 0 / 1 / 2 / 3: 46 / 178 / 318 / 38).
+  5,494 items, 686 updates, target median 3,596. **Focus share 52.6 % → 56.9 %** (build.json focus items over all; k = 0–2 items or
+  P items 56.6 %). Recipe schedule and LR unchanged. SHA256SUMS, S3 `packets/`, staged on ORCD. **`M_s2dp_r10`** (init M_s1_r10_final,
+  sft, held panel64 r10, proxy r10) ORCD 29914065 (pending 07:00Z). The standalone P packet `m_s2p_r10_v1` stays unused (S3 only).

@@ -56,6 +56,7 @@ for _split, _d in (("dev", DEV), ("devh", HARD), ("devh2", HARD)):
 # Shown only once a row exists (no "not yet available" entry before that).
 HILL = {"ac_r10j_s1": ("J stage 1 (joint)", "eval/{s}_s1j_r10/gen_ac_r10j.jsonl"), "ac_r10_s2d": ("D stage 2 (disagreement)", "{e}{s}_s2d_r10/gen_ac_r10.jsonl"),
         "ac_r10j_s2jd": ("J + D stage 2", "{e}{s}_s2jd_r10/gen_ac_r10j.jsonl"), "ac_r10j_s2j": ("J stage 2 recipe", "{e}{s}_s2j_r10/gen_ac_r10j.jsonl"),
+        "ac_r10_s2dp": ("D + P stage 2 (on-policy added)", "eval/{s}_s2dp_r10/gen_ac_r10.jsonl"),
         "ac_r10j_L4s1": ("L4 4B stage 1 (joint)", "eval/{s}_L4s1j_r10/gen_ac_r10j.jsonl")}
 for _arm, (_label, _pat) in HILL.items():
     LABEL[_arm] = _label
