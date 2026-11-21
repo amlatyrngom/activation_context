@@ -650,3 +650,9 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
 - 10:35Z **J + D stage 2 `M_s2jd_r10` done** (614 updates, median 35.05 s / update, effective 38.19, wall 23,551 s = 6.54 GPU-h, peak
   59.4 GB; held panel64_j r10 0.4122 → 0.3923). Init published; ac_r10j evals seeds 0–4 on ORCD 29936982 / 83 / 84 (dev / devh / devh2).
   mJ1 left idle (autostop). Host chain now `chain9` (J+D / J s2 / D+P evals; ORCD steps stop on exit 97).
+- 12:42Z **J + D scored, K = 5** (ac_r10j, ORCD): dev 82.60 / 85.50 / 83.25 (− results-only mean +0.40 (−1.50, +2.50); − results +
+  summary −0.60; − s2hr +0.30 (−0.50, +1.00)); 400 at ≥ 9 74.55 / 82.00 / 76.25 (− results-only −1.30 (−3.15, +0.50; p 0.064);
+  − results + summary −0.65; **− s2hr −1.35 (−2.50, −0.20; 57/84, p 0.028)**; − D −0.30; − J s1 −0.50); by k 2.8 / 39.6 / 83.5 / 99.9
+  (dev 4.4 / 53.3 / 87.9 / 100.0). D's k = 2 loss carries over. GPU-h: train 6.54 (EC2); evals 1.08 / 1.01 / 1.62 (ORCD).
+- 11:41Z **L9 capped stage 1 `M_L9_s1j`** on mF2 (4,128 items → 516 updates; L9 lcrec panel 0.2236 → 0.0018, 22,263 s): u0 panel
+  0.696 (uncapped panel64_j: no OOM); updates ~40–70 s.
