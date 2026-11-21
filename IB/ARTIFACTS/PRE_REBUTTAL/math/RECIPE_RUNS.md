@@ -644,3 +644,6 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   (scratchpad `pair_vs.py`, final_compare_report's scoring). GPU-h: D s2 8.57 (EC2), evals dev ~1.1 (EC2), devh 1.13 / devh2 1.61
   (ORCD sacct -D); J s1 evals 1.28 / 1.29 / 2.27 (ORCD, OOM attempts included); P sampling 4.11 / 4.14.
 - 09:09Z **J stage-2 recipe `M_s2j_r10`** on mD1 (m_s2j_hard8rnd9_r10_v1, init M_s1j_r10_final, 398 updates).
+- 10:00Z coordinator: **L9 capped stage 1 approved** (scale is the remaining lever; no second D variant); chain marker released, so
+  `M_L9_s1j` (m_s1j_r10_cap41k_v1, 9B, KL) starts on mF2 when L9 lcrec ends. Its held panel (panel64_j r10) is uncapped: 7 of 64 items are
+  over 40,960 encoder tokens (max 65,200); forward only, watched at u0. L4 s1, when scored, is paired directly against 2B J s1.
