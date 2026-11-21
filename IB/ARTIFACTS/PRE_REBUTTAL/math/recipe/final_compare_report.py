@@ -60,7 +60,7 @@ HILL = {"ac_r10j_s1": ("J stage 1 (joint)", "eval/{s}_s1j_r10/gen_ac_r10j.jsonl"
 for _arm, (_label, _pat) in HILL.items():
     LABEL[_arm] = _label
     for _d, _splits in ((DEV, ("dev",)), (HARD, ("devh", "devh2"))):
-        _d[_arm] = [f for _s in _splits for f in (_pat.format(s=_s, e="eval/"), _pat.format(s=_s, e="../ec2/eval/"))]
+        _d[_arm] = list(dict.fromkeys(f for _s in _splits for f in (_pat.format(s=_s, e="eval/"), _pat.format(s=_s, e="../ec2/eval/"))))
 CHECK = {"dev": M / "scores/dev_r10_s2h27_vs_results.json", "ge9_400": M / "scores/devhard400/s2h27/all_vs_results.json"}
 
 

@@ -613,3 +613,11 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   Cancelled 29889266 / 29889282 by id; resubmitted with `MATH_GPU_UTIL=0.45 MATH_EVAL_CONC=16` (the ac_r10j setting): dev 29891521, devh
   29891527, devh2 29891559 (restart skips the rows already written). D's EC2 dev eval in the host chain now sets `MATH_GPU_UTIL=0.55
   MATH_EVAL_CONC=16` (the ac_r10 setting).
+- 06:45Z **J stage 1 scored, K = 5** (ac_r10j on the joint inputs, seeds 0–4; ORCD): dev 82.50 / 85.50 / 83.50 (mean / pass / maj@5;
+  per-run s1 83.20 / 87.00 / 83.00; − results-only mean +0.30 (−1.60, +2.40)); 400 at ≥ 9 75.05 / 83.00 / 75.62 (s1 74.85 / 82.75 / 75.00;
+  − results-only mean −0.80 (−2.65, +1.10); − results + summary pass +2.75 (+0.50, +5.00; p 0.027)); by k 4.4 / 44.4 / 82.4 / 99.7
+  (s1 3.8 / 40.9 / 84.1 / 99.7). J s1 ≈ per-run s1. `final_compare_report.py`: hill-arm file list de-duplicated.
+- **Arm P packet** `m_s2p_r10_v1` (`build_packets.py stage2 --r 0.1 --onpolicy P_s2hr_r10_{a,b}/gen_ac_r10.jsonl --random-min-difficulty 9`):
+  8,504 student samples on the 1,063 train ≥ 8.5 problems; correct-of-8 0: 168, 1–7: 132, 8: 763 → 263 items (5 dropped over the
+  student-history limit), 129 problems, 32 updates (< the 50-update warmup). Not trained; asked the coordinator (run / widen / drop).
+- R_L9_fw done 05:18Z (u2000, valid; init published) → **M_L9_lcrec_fw** on mF2 (u0 panel 0.224). P sampling done (a 04:20Z, b 05:17Z).
