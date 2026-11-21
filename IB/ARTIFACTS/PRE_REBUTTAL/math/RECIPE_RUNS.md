@@ -609,3 +609,7 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   ac_r10j evals submitted, seeds 0–4: dev 29889112, devh 29889266, devh2 29889282 (joint inputs). Coordinator 03:40Z: L4 past 48 h OK
   (report real stage-1 s / update after ~25 updates; eval L4 stage-1 final on its own before stage 2); L9 capped stage 1 held until
   the coordinator OKs it (chain marker set). `final_compare_report.py` gains the hill-climb arms (shown once rows exist).
+- 04:12Z J s1 dev eval 29889112 **OOMed** in the AC encode after 20 rows (submitted without the AC eval memory settings: engine 76.5 GiB).
+  Cancelled 29889266 / 29889282 by id; resubmitted with `MATH_GPU_UTIL=0.45 MATH_EVAL_CONC=16` (the ac_r10j setting): dev 29891521, devh
+  29891527, devh2 29891559 (restart skips the rows already written). D's EC2 dev eval in the host chain now sets `MATH_GPU_UTIL=0.55
+  MATH_EVAL_CONC=16` (the ac_r10 setting).
