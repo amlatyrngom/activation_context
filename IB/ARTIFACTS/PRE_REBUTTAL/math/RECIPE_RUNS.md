@@ -712,3 +712,14 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
 - 22:20Z the L4 / L9 s1 ac_r10j evals failed at start (29990185 / 90 / 94, 29995957 / 58 / 59: "pair has encoder Qwen3.5-4B … expected
   2B": the eval jobs lacked MATH_ENCODER). `orcd_eval_pair.sh` passes `ENC` as MATH_ENCODER; resubmitted: L4 29996455 / 57 / 58
   (MATH_ENCODER Qwen3.5-4B), L9 29996461 / 64 / 66 (9B; linear skip off as in training).
+- 22:53Z **Arm R generation done**: 2,552 rows (319 problems × seeds 0–7; S3 `cluster/ec2/eval/trk01_res_{a,b}/`). GPU-h (job
+  wall, both spot segments; the 17:08Z reclaim lost the requests in flight): a 2.17 + 4.62 = 6.79, b 2.09 + 4.88 = 6.97, **13.76**
+  (node time incl. setup ~14.6) vs the 14 GPU-h estimate. Last segments: a 838 requests in 16,424.7 s.
+- **R packet `m_s2r_r10_v1`** (s2hr's build + `--resolve-add trk01_res_{a,b}/gen_results.jsonl --resolve-seeds 8 --resolve-cap 40000`):
+  correct re-solves (teacher-test scorer) k = 0: **73** on 18 of 213 problems; k = 1: **388** on 82 of 106 (1,704 / 848 samples).
+  40k cap: **511 samples hit 40,000 tokens** (length finish = unsolved; 295 k 0, 216 k 1 = 20.0 %), 0 correct samples over the cap.
+  461 R items requested, **314 built** (k 0 / 1: 59 / 255); **147 dropped by the recipe's 72k student-history guard** (long runs + long
+  target). The 3,187 recipe items as s2hr. Packet 3,501 items, **R share 8.97 %**, 437 updates (s2hr 398); R target median 24,197
+  (max 39,488); packet reader tokens max 42,871 (D trained with 40,429). S3 packets/. 23:00Z **`M_s2r_r10`** on mR4 (init
+  M_s1_r10_final, sft, LR / warmup / one pass as s2hr, held panel64 r10, proxy at the end). Chain `chain15`: then ac_r10 evals seeds 0–4
+  on ORCD (dev / devh / devh2), and the L4 / L9 stage-2 ac_r10j evals as their finals land.
