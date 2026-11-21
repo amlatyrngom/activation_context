@@ -604,3 +604,8 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
 - 03:00Z **R_L4_fw done** (u2000 held nll / token 0.0119; 17,452 s) → init published → **M_L4_lcrec_fw** on mL1 (560 updates, ~31 s / update):
   panel 0.217 (u0) → 0.0076 (u51) vs 2B lcrec 0.240 → 0.022 and fresh 4B 0.440 → 0.397: the warm-up fixes the 4B starvation.
   Host chain (`chain5`) queues L4 J stage 1 KL (m_s1j_r10_v1, uncapped, proxy off) on mL1 and L9 J stage 1 (m_s1j_r10_cap41k_v1) on mF2.
+- 03:55Z **J stage 1 `M_s1j_r10` done** (553 updates, median 30.56 s / update, effective 48.81, wall 27,268 s = 7.57 GPU-h, peak 59.9 GB);
+  init published; chain launched **J + D stage 2 `M_s2jd_r10`** on mJ1 (04:00Z). J s1 pair staged to ORCD (sha256 per file) and its
+  ac_r10j evals submitted, seeds 0–4: dev 29889112, devh 29889266, devh2 29889282 (joint inputs). Coordinator 03:40Z: L4 past 48 h OK
+  (report real stage-1 s / update after ~25 updates; eval L4 stage-1 final on its own before stage 2); L9 capped stage 1 held until
+  the coordinator OKs it (chain marker set). `final_compare_report.py` gains the hill-climb arms (shown once rows exist).

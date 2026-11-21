@@ -52,6 +52,15 @@ for _split, _d in (("dev", DEV), ("devh", HARD), ("devh2", HARD)):
     _d["results"].append(f"eval/{_split}_s34_text/gen_results.jsonl"); _d["full"].append(f"eval/{_split}_s34_text/gen_full.jsonl")
     _d["sumres"].append(f"eval/{_split}_s34_sumres/gen_sumres.jsonl")
     _d["ac_r10_s1"].append(f"eval/{_split}_s34_s1_r10/gen_ac_r10.jsonl"); _d["ac_r10_s2hr"].append(f"eval/{_split}_s34_s2hr_r10/gen_ac_r10.jsonl")
+# hill-climb arms (2026-11-21), seeds 0-4 in one folder per split; ORCD folders under eval/, EC2 ones under ../ec2/eval/ (relayed from S3).
+# Shown only once a row exists (no "not yet available" entry before that).
+HILL = {"ac_r10j_s1": ("J stage 1 (joint)", "eval/{s}_s1j_r10/gen_ac_r10j.jsonl"), "ac_r10_s2d": ("D stage 2 (disagreement)", "{e}{s}_s2d_r10/gen_ac_r10.jsonl"),
+        "ac_r10j_s2jd": ("J + D stage 2", "{e}{s}_s2jd_r10/gen_ac_r10j.jsonl"), "ac_r10j_s2j": ("J stage 2 recipe", "{e}{s}_s2j_r10/gen_ac_r10j.jsonl"),
+        "ac_r10j_L4s1": ("L4 4B stage 1 (joint)", "eval/{s}_L4s1j_r10/gen_ac_r10j.jsonl")}
+for _arm, (_label, _pat) in HILL.items():
+    LABEL[_arm] = _label
+    for _d, _splits in ((DEV, ("dev",)), (HARD, ("devh", "devh2"))):
+        _d[_arm] = [f for _s in _splits for f in (_pat.format(s=_s, e="eval/"), _pat.format(s=_s, e="../ec2/eval/"))]
 CHECK = {"dev": M / "scores/dev_r10_s2h27_vs_results.json", "ge9_400": M / "scores/devhard400/s2h27/all_vs_results.json"}
 
 
@@ -152,10 +161,12 @@ def main() -> int:
         meta = problems(split)
         tasks = sorted(meta)
         res, absent = {}, []
-        for arm in MAIN + REFROWS:
+        for arm in MAIN + REFROWS + tuple(HILL):
             if arm not in files:
                 continue                              # tg27 ran on dev_hard only
             rows = load_arm(files[arm], meta, seeds)
+            if arm in HILL and not rows:
+                continue
             if len(rows) != len(tasks) * K:
                 absent.append(f"{arm} ({len(rows)} of {len(tasks) * K} rows)")
                 continue
