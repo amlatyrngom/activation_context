@@ -590,3 +590,11 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
 - 2026-11-21 ~00:10Z spot node **mF1 reclaimed** (R_L9_fw at ~step 560): new node **mF2** (ap-south-1b; `sky ls` 3 → 4 checked);
   R_L9_fw restored from S3 and resumed from the update-500 recovery slot (00:37Z). Host watcher (`chain3`) now also flags nodes not UP.
   Progress 00:16Z: J s1 296 / 553, R_L4_fw 897 / 2,000, D s2 79 / 614. ORCD: seeds 3–4 jobs preempted / requeued repeatedly.
+- 02:12Z **seeds 3–4 K = 5** (`final_compare_report.py --seeds 0,1,2,3,4` → `scores/final_compare_k5.md`): dev complete (s2h27 ref
+  missing); 400 at ≥ 9 complete except 9B full (devh2_s34_text full still running). dev mean / pass / maj@5: results-only 82.20 / 84.50 /
+  82.00, results + summary 83.20 / 86.00 / 83.00, 9B full 82.60 / 85.50 / 83.25, s1 83.20 / 87.00 / 83.00, s2hr 82.30 / 85.50 / 82.00
+  (no paired difference significant). 400: results-only 75.85 / 81.75 / 76.88, results + summary 75.20 / 80.25 / 76.00, s1 74.85 /
+  82.75 / 75.00, s2hr 75.90 / 82.75 / 76.12; s2hr − results-only mean +0.05 (−1.80, +1.85); s1 and s2hr pass@5 vs results + summary
+  +2.50 (p 0.021 each); by k 0/1/2/3 s2hr 2.8 / 40.4 / 90.3 / 99.9 vs results-only 5.9 / 46.2 / 88.1 / 98.4. Progress 01:13Z: J s1 350 / 553
+  (held 0.415), R_L4_fw 1,200 / 2,000 (held 0.023), R_L9_fw 600 / 2,000 (0.053), D s2 125 / 614 (0.400 at u100). Host watcher `chain4`
+  adds: D's dev eval (seeds 0–4) on mD1 once M_s2d_r10's init is published, then J stage-2 recipe M_s2j_r10 on mD1.
