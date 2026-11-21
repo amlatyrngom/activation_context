@@ -661,3 +661,18 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   400 at ≥ 9 75.10 / 82.50 / 75.75 (− results-only −0.75 (−2.60, +1.10); − results + summary −0.10, pass +2.25 (+0.25, +4.50; p 0.064);
   − s2hr −0.80 (−1.75, +0.15; p 0.202); − J s1 +0.05); by k 3.1 / 40.0 / 86.2 / 99.8 (dev 5.9 / 53.3 / 85.0 / 99.8). J ≈ per-run at
   stage 2 too. mD1 idle (autostop).
+- 14:45Z **Arm R** (coordinator: stage 2 on re-solve targets by the results-only reader). Feasibility (sent to the coordinator): the
+  full pool (556 k ∈ {0,1,2} problems × 8) would be ~112M generated tokens ≈ 24 GPU-h at the measured results-arm throughput (devh_results
+  11.87M tokens / 9,747 s, base_results 9.67M / 7,198 s; k012 means 30,636 / 30,091 / 21,517 tokens on devh / devh2 / base) + ~20 GPU-h
+  training ≈ 47 GPU-h. Coordinator chose **option B**: k ∈ {0,1} only (319 training problems: 213 / 106; 0 in dev / devh / devh2),
+  8 samples each, 40k target cap; estimate ~14 GPU-h generation (stop partway and train on what exists if > 30 % over), ~8 training,
+  ~4.5 evals. Inputs `data/eval_inputs_train_k01_res.jsonl` (`make_eval_inputs.py train --k 0,1 --results-prompt`: the results prompt
+  as build_data.py builds it for dev, asserted equal to prompts_dev.jsonl text and token ids on all 200 dev problems). Generation =
+  math_eval.py arm `results` (the untuned 9B; pair M_s1_r10_final only builds the engine, text arms run with no LoRA), util 0.8,
+  conc 96, **max_tokens 40,000** (same seeds and sampler, so every sample that stops under 40k is the one 64k would give; a sample hitting
+  40k is a length finish = unsolved = what the cap drops), seeds 0–3 on new spot node **mR1** (`trk01_res_a`, 14:57Z) and 4–7 on **mR2**
+  (`trk01_res_b`; `sky ls` 2 → 3 → 4 checked before each launch). Builder: `build_packets.py --resolve-add FILES` (correct re-solves
+  ≤ --resolve-cap 40,000 target tokens, up to --focus-max 8 per problem, seeded; stored as seeds 300 + seed; added to the recipe's
+  items, as P went into D). Packet = s2hr's build + `--resolve-add`; then `M_s2r_r10` from M_s1_r10_final (sft, LR / warmup / one pass
+  unchanged), ac_r10 evals seeds 0–4 on dev / devh / devh2. Prompt probe (s2hr with the results-only instruction) skipped: on all 200
+  dev problems the results prompt is the AC/full prompt with only the run blocks and the instruction's two run references removed.

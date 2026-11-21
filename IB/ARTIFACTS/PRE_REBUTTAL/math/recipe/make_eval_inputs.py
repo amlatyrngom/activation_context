@@ -10,6 +10,10 @@ prompts (from build_data.py's prompts_dev.jsonl: the eval asserts that the harne
         boundary), the parts' encoder tokens and rows (the pair's part_view_rows; math_eval.py arm ac_r10j asserts them)
     .venv/bin/python -I make_eval_inputs.py train --min-difficulty 8.5   -> data/eval_inputs_train_ge8.5.jsonl (arm P, 2026-11-20: the
         on-policy samples of the AC r10 recipe student on the training problems at >= 8.5; the full-runs prompt only)
+    .venv/bin/python -I make_eval_inputs.py train --k 0,1 --results-prompt   -> data/eval_inputs_train_k01_res.jsonl (arm R,
+        2026-11-21: the results-only reader's re-solves on the training problems with k in {0,1}): + the "results" prompt, built as
+        build_data.py builds it for dev (run_synth1call_v2.build_prompt on the task's agent_prompt; asserted equal to prompts_dev.jsonl
+        on all 200 dev problems before use), chat text and token ids with the 9B tokenizer
 """
 import hashlib
 import json
@@ -25,9 +29,13 @@ def main() -> int:
     split = sys.argv[1] if len(sys.argv) > 1 else "dev"
     joint = "--joint" in sys.argv[2:]
     floor = float(sys.argv[sys.argv.index("--min-difficulty") + 1]) if "--min-difficulty" in sys.argv else None
+    ks = [int(x) for x in sys.argv[sys.argv.index("--k") + 1].split(",")] if "--k" in sys.argv else None
+    with_results = "--results-prompt" in sys.argv[2:]
     problems = B.load_problems(split)
     if floor is not None:
         problems = {t: p for t, p in problems.items() if float(p["difficulty"]) >= floor}
+    if ks is not None:
+        problems = {t: p for t, p in problems.items() if p["k"] in ks}
     if joint:
         h, study = B.setup()
         ac = study.ac_model
@@ -35,7 +43,22 @@ def main() -> int:
     prompts = {}
     for r in map(json.loads, open(B.DATA / f"prompts_{split}.jsonl")):
         prompts.setdefault(r["task_id"], {})[r["condition"]] = {"text": r["prompt"], "ids": r["prompt_token_ids"]}
-    out = B.DATA / (f"eval_inputs_{split}" + (f"_ge{floor:g}" if floor is not None else "") + ("_joint" if joint else "") + ".jsonl")
+    if with_results:
+        import build_data as BD
+        from transformers import AutoTokenizer
+        tok = AutoTokenizer.from_pretrained(BD.HF9)
+        build = lambda p: BD.results_prompt("deepmath", p["dataset_task"]["agent_prompt"], "synth_result", p["solver_results"], [None] * 3)
+        dev = B.load_problems("dev")
+        for r in map(json.loads, open(B.DATA / "prompts_dev.jsonl")):
+            if r["condition"] == "results":
+                assert build(dev[r["task_id"]]) == r["prompt"], r["task_id"]
+        for task_id in problems:
+            if "results" not in prompts[task_id]:
+                text = build(problems[task_id])
+                chat = tok.apply_chat_template([{"role": "user", "content": text}], tokenize=False, add_generation_prompt=True, enable_thinking=True)
+                prompts[task_id]["results"] = {"text": text, "ids": tok.encode(chat, add_special_tokens=False)}
+    out = B.DATA / (f"eval_inputs_{split}" + (f"_ge{floor:g}" if floor is not None else "") + (f"_k{''.join(map(str, ks))}" if ks is not None else "")
+                    + ("_res" if with_results else "") + ("_joint" if joint else "") + ".jsonl")
     parts_count, clamped = {}, 0
     with open(out, "w") as f:
         for task_id in sorted(problems):

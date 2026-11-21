@@ -50,6 +50,12 @@ recipe on the training problems at >= 8.5, 8 seeds, the eval sampler) in place o
 is neither 8/8 nor 0/8 correct (teacher-test scorer), then the stage-2 rule (shortest correct + every other within --within x;
 k random at >= --random-min-difficulty). Student view = the recipe's per-run AC view; sample seeds are stored as 200 + seed (they
 were drawn from the AC view, so the teacher-prompt spot check, seeds < 100, does not apply).
+
+--resolve-add FILES [--resolve-seeds 8] [--resolve-cap 40000] (arm R, 2026-11-21; stage2): the results-only reader's own re-solves
+(math_eval.py "results" rows: the untuned 9B on the results-only prompt, eval sampler, on training problems) added to the recipe's
+items: per problem, its correct samples (teacher-test scorer) of at most --resolve-cap target tokens, up to --focus-max drawn at random
+(seeded). The target follows the student's AC view (the recipe's per-run ac_r10 layout), as every stage-2 item; sample seeds are
+stored as 300 + seed (not teacher-prompt samples: the spot check, seeds < 100, does not apply).
 """
 import argparse
 import hashlib
@@ -278,19 +284,21 @@ def dump(path: Path, obj) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def load_onpolicy(paths: list, train: dict, n_seeds: int):
-    """math_eval.py gen_ac_r10.jsonl rows (the student's own samples) -> ({(task, seed): row}, {task: [sample]}); sample seeds 200 + seed."""
+def load_onpolicy(paths: list, train: dict, n_seeds: int, offset: int = 200, arm: str | None = None):
+    """math_eval.py gen_<arm>.jsonl rows (arm P: the student's own samples; arm R: the results-only reader's, offset 300) ->
+    ({(task, seed): row}, {task: [sample]}); sample seeds offset + seed."""
     rows = {}
     for path in paths:
         for line in open(path):
             if line.strip():
                 r = json.loads(line)
                 assert r["task_id"] in train, f"{path}: {r['task_id']} is not a training problem"
+                assert arm is None or r["arm"] == arm, f"{r['id']}: arm {r['arm']}, not {arm}"
                 assert (r["task_id"], r["seed"]) not in rows, f"{r['id']} twice"
                 rows[(r["task_id"], r["seed"])] = r
     per = {}
     for (t, seed), r in rows.items():
-        per.setdefault(t, []).append({"id": r["id"], "task_id": t, "seed": 200 + seed, "finish": r["finish"], "text": r["text"],
+        per.setdefault(t, []).append({"id": r["id"], "task_id": t, "seed": offset + seed, "finish": r["finish"], "text": r["text"],
                                       "token_ids": r["token_ids"], "generated_tokens": r["generated_tokens"], "dataset_task": r["dataset_task"],
                                       "arm": r["arm"], "stop_reason": None})
     assert all(len(v) == n_seeds for v in per.values()), "a problem without all its on-policy samples"
@@ -339,6 +347,10 @@ def main() -> int:
     p.add_argument("--onpolicy-seeds", type=int, default=8)
     p.add_argument("--onpolicy-add", type=Path, nargs="+", default=None,
                    help="stage2 with --gen-focus (arm D+P, 2026-11-21): add the student's correct samples on its mixed problems as focus items")
+    p.add_argument("--resolve-add", type=Path, nargs="+", default=None,
+                   help="stage2 (arm R, 2026-11-21): add the results-only reader's correct re-solves (math_eval.py gen_results.jsonl)")
+    p.add_argument("--resolve-seeds", type=int, default=8)
+    p.add_argument("--resolve-cap", type=int, default=40_000, help="arm R: drop correct samples with more target tokens than this")
     p.add_argument("--joint", action="store_true", help="arm J: joint question-aware parts (stage1 / stage2 / panel; r 0.1)")
     p.add_argument("--panel-tasks-from", type=Path, default=None, help="panel: only the problems of this panel pickle (e.g. panel64's panel_r10.pkl)")
     p.add_argument("--longest", type=int, default=0, help="stage1/stage2 --joint: only the N items with the longest joint part + the N with the most encoder tokens (memory smoke packet)")
@@ -492,6 +504,25 @@ def main() -> int:
                                           "mixed_by_k": dict(sorted(Counter(str(train[t]["k"]) for t in mixed).items())),
                                           "items_requested": len(added), "d_items_requested": len(chosen)}
                 chosen += added
+            if a.resolve_add:                                     # arm R: the results-only reader's correct re-solves (<= --resolve-cap target tokens),
+                _, rs = load_onpolicy(a.resolve_add, train, a.resolve_seeds, offset=300, arm="results")   # up to --focus-max per problem
+                ok = {t: [x for x in v if correct(x)] for t, v in rs.items()}
+                added, by_k = [], {}
+                for task_id in sorted(rs):
+                    good = sorted(ok[task_id], key=lambda x: (x["generated_tokens"], x["seed"]))
+                    fit = [x for x in good if len(target_ids(tok, x)) <= a.resolve_cap]
+                    keep = random.Random(f"{SEED}:resolve_add:{task_id}").sample(fit, min(a.focus_max, len(fit)))
+                    added += keep
+                    b = by_k.setdefault(str(train[task_id]["k"]), {"problems": 0, "samples": 0, "finish_length": 0, "correct": 0, "problems_with_correct": 0,
+                                                                   "correct_over_cap": 0, "items": 0, "problems_with_items": 0})
+                    b["problems"] += 1; b["samples"] += len(rs[task_id]); b["finish_length"] += sum(x["finish"] == "length" for x in rs[task_id])
+                    b["correct"] += len(good); b["problems_with_correct"] += bool(good); b["correct_over_cap"] += len(good) - len(fit)
+                    b["items"] += len(keep); b["problems_with_items"] += bool(keep)
+                report["resolve_add"] = {"files": [str(x) for x in a.resolve_add], "samples": sum(len(v) for v in rs.values()), "problems": len(rs),
+                                         "cap_target_tokens": a.resolve_cap, "max_per_problem": a.focus_max, "by_k": dict(sorted(by_k.items())),
+                                         "items_requested": len(added), "recipe_items_requested": len(chosen),
+                                         "target_tokens": quantiles([len(target_ids(tok, x)) for x in added])}
+                chosen += added
             if focus:                                             # the focus problems: with >= 1 correct sample out of the 3 base samples vs out of all, by k
                 fk = {}
                 for task_id in tasks:
@@ -607,6 +638,11 @@ def main() -> int:
                    "target_tokens": quantiles([i.info["target_tokens"] for i in built]), "reader_tokens": quantiles([i.info["reader_tokens"] for i in built]),
                    "rows_per_item": quantiles([sum(i.info["rows"]) for i in built if i.info.get("rows")]),
                    "clamped_parts": sum(i.info.get("clamped", 0) for i in built), "r_counts": dict(Counter(str(i.info["r"]) for i in built))})
+    if "resolve_add" in report:                                   # arm R: the re-solve items that survived the build, their share
+        r_built = [i for i in built if 300 <= i.info["sample_seed"] < 400]
+        report["resolve_add"].update({"items": len(r_built), "items_share": len(r_built) / max(1, len(built)),
+                                      "items_by_k": dict(sorted(Counter(str(train[i.info["task_id"]]["k"]) for i in r_built).items())),
+                                      "target_tokens_built": quantiles([i.info["target_tokens"] for i in r_built])})
     if a.joint:
         rows_ok = [sum(i.info["rows"]) == sum(math.ceil(0.1 * n) for n in i.info["side_tokens"]) for i in built]
         report["joint"] = {"limit": JOINT_LIMIT, "problems": len(groups_of), "parts_per_problem": dict(Counter(str(len(g)) for g in groups_of.values())),
