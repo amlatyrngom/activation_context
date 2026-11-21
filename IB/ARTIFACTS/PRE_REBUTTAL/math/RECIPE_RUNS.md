@@ -705,3 +705,10 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   segment 9,958 s), ac_r10j evals ORCD 29990185 / 29990190 / 29990194; L4 stage 2 `M_L4_s2jd` (m_s2jd_r10_v1) on mL2 since 20:57Z.
 - 21:25Z coordinator: **vLLM jobs stay off CSAIL** (ORCD / EC2 have the eval capacity). Only exception: a 9B-encoder eval that OOMs at
   96 GB may go to an H200, with PYTHONPYCACHEPREFIX set outside the venv; a guard trip after that → stop and report.
+- 21:28Z **9B smoke fits an H200** (`M_9b_smoke16h`, CSAIL 3146064, 971 s): peak 98.0 GB of 139.8, median 157.54 s / update (176.4 /
+  138.6). L9 s1 done 21:56Z (516 updates, 36,496 s on mF2) → capped stage 2 `M_L9_s2jd` (m_s2jd_r10_cap41k_v1) on mF2; **uncapped
+  stage 2 `M_L9_s2jdU`** (m_s2jd_r10_v1, 4,914 items, init M_L9_s1j_final relayed S3 → host → CSAIL, packet / panels / init
+  sha256-checked) CSAIL quanta-h200 3147785 (4 days, requeue), pending on priority.
+- 22:20Z the L4 / L9 s1 ac_r10j evals failed at start (29990185 / 90 / 94, 29995957 / 58 / 59: "pair has encoder Qwen3.5-4B … expected
+  2B": the eval jobs lacked MATH_ENCODER). `orcd_eval_pair.sh` passes `ENC` as MATH_ENCODER; resubmitted: L4 29996455 / 57 / 58
+  (MATH_ENCODER Qwen3.5-4B), L9 29996461 / 64 / 66 (9B; linear skip off as in training).
