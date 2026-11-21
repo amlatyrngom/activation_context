@@ -647,3 +647,6 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
 - 10:00Z coordinator: **L9 capped stage 1 approved** (scale is the remaining lever; no second D variant); chain marker released, so
   `M_L9_s1j` (m_s1j_r10_cap41k_v1, 9B, KL) starts on mF2 when L9 lcrec ends. Its held panel (panel64_j r10) is uncapped: 7 of 64 items are
   over 40,960 encoder tokens (max 65,200); forward only, watched at u0. L4 s1, when scored, is paired directly against 2B J s1.
+- 10:35Z **J + D stage 2 `M_s2jd_r10` done** (614 updates, median 35.05 s / update, effective 38.19, wall 23,551 s = 6.54 GPU-h, peak
+  59.4 GB; held panel64_j r10 0.4122 → 0.3923). Init published; ac_r10j evals seeds 0–4 on ORCD 29936982 / 83 / 84 (dev / devh / devh2).
+  mJ1 left idle (autostop). Host chain now `chain9` (J+D / J s2 / D+P evals; ORCD steps stop on exit 97).
