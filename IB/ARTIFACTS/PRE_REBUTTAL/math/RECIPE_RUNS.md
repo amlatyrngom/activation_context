@@ -598,3 +598,9 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   +2.50 (p 0.021 each); by k 0/1/2/3 s2hr 2.8 / 40.4 / 90.3 / 99.9 vs results-only 5.9 / 46.2 / 88.1 / 98.4. Progress 01:13Z: J s1 350 / 553
   (held 0.415), R_L4_fw 1,200 / 2,000 (held 0.023), R_L9_fw 600 / 2,000 (0.053), D s2 125 / 614 (0.400 at u100). Host watcher `chain4`
   adds: D's dev eval (seeds 0–4) on mD1 once M_s2d_r10's init is published, then J stage-2 recipe M_s2j_r10 on mD1.
+- 03:13Z **K = 5 complete on the 400** (9B full seeds 3–4 in): 9B full 76.05 / 82.25 / 76.50 (mean / pass / maj@5; − results-only mean
+  +0.20 (−1.55, +1.95); − results + summary pass +2.00 (−0.25, +4.25; p 0.115)); by k 5.3 / 47.6 / 84.6 / 99.9. Only tg27 / s2h27
+  reference rows lack seeds 3–4.
+- 03:00Z **R_L4_fw done** (u2000 held nll / token 0.0119; 17,452 s) → init published → **M_L4_lcrec_fw** on mL1 (560 updates, ~31 s / update):
+  panel 0.217 (u0) → 0.0076 (u51) vs 2B lcrec 0.240 → 0.022 and fresh 4B 0.440 → 0.397: the warm-up fixes the 4B starvation.
+  Host chain (`chain5`) queues L4 J stage 1 KL (m_s1j_r10_v1, uncapped, proxy off) on mL1 and L9 J stage 1 (m_s1j_r10_cap41k_v1) on mF2.
