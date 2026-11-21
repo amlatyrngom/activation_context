@@ -587,3 +587,6 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   L9's `m_s2jd_r10_cap41k_v1` (4,459; 455 dropped = 9.26 %, k 0/1/2 items 391 / 2,531 = 15.4 %, 54 of 349 focus problems). S3 packets/.
 - 23:00Z dvB gone (`sky ls` 3, checked) → node **mD1** (eu-west-2c): **D stage 2** `M_s2d_r10` (init M_s1_r10_final, sft, held panel64
   r10, proxy r10 at the end).
+- 2026-11-21 ~00:10Z spot node **mF1 reclaimed** (R_L9_fw at ~step 560): new node **mF2** (ap-south-1b; `sky ls` 3 → 4 checked);
+  R_L9_fw restored from S3 and resumed from the update-500 recovery slot (00:37Z). Host watcher (`chain3`) now also flags nodes not UP.
+  Progress 00:16Z: J s1 296 / 553, R_L4_fw 897 / 2,000, D s2 79 / 614. ORCD: seeds 3–4 jobs preempted / requeued repeatedly.
