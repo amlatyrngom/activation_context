@@ -636,3 +636,11 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   m_s1j_r10_v1 uncapped, KL, proxy off; u0 held 0.693 vs 2B J s1 0.660). First 24 updates: mean 56.2 s / update, median 54.6, max 110.2
   (2B J s1 median 30.6): ~10 h with panels → ~18:30Z. Chain `chain8`: then the L4 s1 ac_r10j evals on ORCD (seeds 0–4) and L4 stage 2
   (`M_L4_s2jd`, m_s2jd_r10_v1 uncapped) on mL1.
+- 09:48Z **D stage 2 scored, K = 5** (ac_r10; dev on EC2 mD1, devh / devh2 on ORCD): dev 82.30 / 86.00 / 84.00 (mean / pass / maj@5;
+  − results-only mean +0.10 (−2.10, +2.30), maj +2.00 (−0.50, +5.00); − s2hr mean −0.00, maj +2.00 (+0.50, +4.00; 4/0, p 0.125));
+  400 at ≥ 9 74.85 / 81.50 / 75.38 (− results-only mean −1.00 (−3.10, +1.05; p 0.183); − results + summary −0.35; − s2hr mean −1.05
+  (−2.25, +0.10; 56/77, p 0.083), pass −1.25 (−2.50, +0.00); − s1 +0.00); by k 3.4 / 42.7 / 82.7 / 99.9 vs s2hr 2.8 / 40.4 / 90.3 / 99.9.
+  D gains slightly on k = 0 / 1 and loses k = 2. Paired J s1 − s1: dev mean −0.70 (−1.80, +0.30), 400 +0.20 (−1.05, +1.55)
+  (scratchpad `pair_vs.py`, final_compare_report's scoring). GPU-h: D s2 8.57 (EC2), evals dev ~1.1 (EC2), devh 1.13 / devh2 1.61
+  (ORCD sacct -D); J s1 evals 1.28 / 1.29 / 2.27 (ORCD, OOM attempts included); P sampling 4.11 / 4.14.
+- 09:09Z **J stage-2 recipe `M_s2j_r10`** on mD1 (m_s2j_hard8rnd9_r10_v1, init M_s1j_r10_final, 398 updates).
