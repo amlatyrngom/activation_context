@@ -629,3 +629,6 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   5,494 items, 686 updates, target median 3,596. **Focus share 52.6 % → 56.9 %** (build.json focus items over all; k = 0–2 items or
   P items 56.6 %). Recipe schedule and LR unchanged. SHA256SUMS, S3 `packets/`, staged on ORCD. **`M_s2dp_r10`** (init M_s1_r10_final,
   sft, held panel64 r10, proxy r10) ORCD 29914065 (pending 07:00Z). The standalone P packet `m_s2p_r10_v1` stays unused (S3 only).
+- 07:41Z **D stage 2 `M_s2d_r10` done** (614 updates, median 47.16 s / update, effective 50.04, wall 30,863 s = 8.57 GPU-h, peak 60.6 GB;
+  held panel64 r10 nll / token 0.4123 → 0.3925). Init published; chain: D dev eval (seeds 0–4) on mD1 (07:51Z), D devh / devh2 evals on
+  ORCD 29919355 / 29919372 (ac_r10, util 0.55, conc 16). M_s2dp_r10 running on ORCD since ~07:00Z.
