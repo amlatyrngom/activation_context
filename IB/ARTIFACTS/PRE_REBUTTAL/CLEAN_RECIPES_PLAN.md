@@ -296,3 +296,4 @@ to input rows at all. GPUs: ORCD and EC2 spot as for §3.1, one job per GPU, che
 - 2026-11-21 12:50Z math J + D K = 5: dev 82.60, 400 at ≥9 74.55 mean@5 (− s2hr −1.35, p 0.028): no hill-climb arm beats s2hr / results-only so far (400: s1 74.85, J s1 75.05, D 74.85, J+D 74.55, s2hr 75.90, results-only 75.85). D+P, J s2, L4 s1, L9 s1 running.
 - 2026-11-21 14:35Z math J stage-2 recipe K = 5: dev 82.30, 400 at ≥9 75.10 mean@5 (≈ s2hr 82.30 / 75.90): joint encoding adds nothing. D+P, L4 s1, L9 s1 running.
 - 2026-11-21 14:57Z math arm R (results-only re-solves on k ∈ {0,1} training problems, 8 samples, 40k cap → s2hr packet + R): generation on mR1 / mR2; probe skipped (prompts differ only in the runs block).
+- 2026-11-21 19:55Z math D + P K = 5: dev 82.20, 400 at ≥9 73.70 mean@5 (− s2hr −2.20, CI −3.35 to −1.05): on-policy data hurts; dropped.

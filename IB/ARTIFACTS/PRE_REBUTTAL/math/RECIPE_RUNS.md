@@ -676,3 +676,16 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   items, as P went into D). Packet = s2hr's build + `--resolve-add`; then `M_s2r_r10` from M_s1_r10_final (sft, LR / warmup / one pass
   unchanged), ac_r10 evals seeds 0–4 on dev / devh / devh2. Prompt probe (s2hr with the results-only instruction) skipped: on all 200
   dev problems the results prompt is the AC/full prompt with only the run blocks and the instruction's two run references removed.
+- 16:58Z **D + P training done** (ORCD 29914065) → ac_r10 evals seeds 0–4 on ORCD 29961028 / 29961061 / 29961077 (dev / devh / devh2).
+- ~17:05Z **spot reclaim in eu-west-2c**: mL1 (M_L4_s1j, recovery slots up to update 425 of 553 on S3), mR1 and mR2 (arm R generation:
+  438 / 424 rows mirrored to S3, 9.67M / 9.37M generated tokens) all gone (`sky ls` 1: mF2). 17:45Z replacements (`sky ls` 1 → 3 → 3
+  checked before each): **mL2** (ap-south-1b) resumes M_L4_s1j from S3; **mR3** / **mR4** resume trk01_res_a / _b (math_eval skips the
+  ids already in gen_results.jsonl; requests in flight at the reclaim are lost and counted in R's generation GPU-h).
+  Correction: M_L4_s1j had reached update 449 of 553 at the reclaim (train_local.log on S3); no final and no slot after 425 on S3,
+  so the resume from the update-425 slot repeats 24 updates (~128 to go, ~2 h at ~55 s / update + panels).
+- 19:55Z **D + P scored, K = 5** (`M_s2dp_r10`, 686 updates, ORCD 35,689 s = 9.91 GPU-h; held panel64 r10 0.4123 → 0.3926; ac_r10
+  evals ORCD 1.10 / 0.99 / 1.76 GPU-h, sacct -D, no requeues): dev 82.20 / 86.00 / 82.60 (mean / pass / maj@5; − results-only +0.00
+  (−2.00, +2.00); − results + summary −1.00; − s2hr −0.10 (−1.20, +1.00)); **400 at ≥ 9 73.70 / 81.25 / 74.50** (− results-only
+  −2.15 (−4.15, −0.20; 75/118, p 0.002); − results + summary −1.50 (−3.35, +0.30; p 0.028); **− s2hr −2.20 (−3.35, −1.05; 45/89,
+  p 0.000)**; − D −1.15 (−2.30, −0.05; p 0.071)); by k 2.5 / 35.6 / 81.6 / 99.9 (s2hr 2.8 / 40.4 / 90.3 / 99.9; dev 5.2 / 53.3 / 86.4 /
+  99.5). The student's own correct samples on its mixed problems make D worse at k = 1 and 2. Gen median 2,754 (400).
