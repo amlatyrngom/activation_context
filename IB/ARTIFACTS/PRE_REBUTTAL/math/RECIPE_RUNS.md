@@ -731,3 +731,9 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   run_qa.harness unchanged. Smoke ORCD 30005256 (6 devh problems × 2 seeds): 12 rows, 1 move, exit 0 in ~6 min. 29996461 cancelled
   by id (squeue first); the v8 partial folders moved aside (`*.v8_thrash`); L9 s1 evals resubmitted on v9: 30006174 / 76 / 84.
   L4 s1 devh done (29996457); L4 dev / devh2 running. `M_s2r_r10` (mR4) 41–54 s / update, u0 held 0.4123.
+- 01:25Z **L4 stage 1 scored, K = 5** (`M_L4_s1j`, 4B joint, ac_r10j, MATH_ENCODER 4B; ORCD): dev 82.80 / 86.00 / 82.50 (mean / pass /
+  maj@5); 400 at ≥ 9 75.30 / 82.00 / 76.62, gen median 4,002; by k 3.1 / 44.4 / 85.1 / 99.6 (dev 5.9 / 60.0 / 85.0 / 100.0).
+  **Paired vs 2B J s1 (same scorer): dev mean +0.30 (−0.70, +1.40; 16/13), 400 +0.25 (−0.95, +1.50; 83/78), pass −1.00, maj +1.00** —
+  no scaling gain at stage 1. 400: − results-only −0.55 (−2.25, +1.20); − results + summary +0.10, pass +1.75 (+0.00, +3.75; p 0.118);
+  − s2hr −0.60 (−1.85, +0.70); − per-run s1 +0.45. GPU-h (EC2 job wall): s1 ~11.7 (8.95 to the 17:08Z reclaim, 24 updates redone,
+  + 2.77 resumed); R_L4_fw 4.85, lcrec 5.00; evals (ORCD sacct -D, preempted segments incl.) 1.49 / 1.31 / 2.37.
