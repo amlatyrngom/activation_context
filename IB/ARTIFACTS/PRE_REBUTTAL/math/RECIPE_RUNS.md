@@ -754,3 +754,5 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   stopped**: no L9 stage 2; mF2 already down (autostop). GPU-h: R_L9_fw 4.57 (final segment's 16,468 s; the mF1 segment before its
   reclaim not in meta), lcrec 6.18, s1 10.14 (mF2), J+D s2 runs stopped 3.37 + 2.85 (H200), smokes 0.27 (H200) + 0.10; evals ORCD 1.29 /
   1.32 / 2.23 (v8 attempts that failed: < 0.6 in all).
+- 05:03Z **`M_s2r_r10` done** (mR4): 437 / 437 updates, stop complete, 20,947 s (5.82 GPU-h); published `init/M_s2r_r10_final`. Its ac_r10 evals
+  are on ORCD (dev / 400 seeds 0–4: 30034202 / 03 / 04, submitted 05:10Z). `M_L4_s2j` is at slot 250 / 398 at 05:27Z.
