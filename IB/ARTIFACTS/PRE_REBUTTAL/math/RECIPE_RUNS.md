@@ -723,3 +723,11 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   (max 39,488); packet reader tokens max 42,871 (D trained with 40,429). S3 packets/. 23:00Z **`M_s2r_r10`** on mR4 (init
   M_s1_r10_final, sft, LR / warmup / one pass as s2hr, held panel64 r10, proxy at the end). Chain `chain15`: then ac_r10 evals seeds 0–4
   on ORCD (dev / devh / devh2), and the L4 / L9 stage-2 ac_r10j evals as their finals land.
+- 00:15Z **L9 eval fix, bundle `math_code_v9`**: the L9 s1 ac_r10j evals (v8) thrashed and failed (devh 29996464 / devh2 29996466:
+  cudaErrorInvalidValue in vLLM's cumem allocator after 213 "Moving model to cuda"; dev 29996461 at 3 rows after 33 min). Cause:
+  run_qa.harness loads ONE base when the pair's encoder = reader (9B → 9B), so the HF encoder and the vLLM engine of that same
+  loaded model evicted each other on every encode (4B / 2B: 1 move). `math_eval.py eval_harness`: in that case only, the encoder
+  gets its own loaded copy (`side_base`, same Hub id, same adapters / AC fields / saved shape); every other pair still goes through
+  run_qa.harness unchanged. Smoke ORCD 30005256 (6 devh problems × 2 seeds): 12 rows, 1 move, exit 0 in ~6 min. 29996461 cancelled
+  by id (squeue first); the v8 partial folders moved aside (`*.v8_thrash`); L9 s1 evals resubmitted on v9: 30006174 / 76 / 84.
+  L4 s1 devh done (29996457); L4 dev / devh2 running. `M_s2r_r10` (mR4) 41–54 s / update, u0 held 0.4123.

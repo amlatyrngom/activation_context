@@ -37,6 +37,38 @@ SAMPLING = {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "prese
 RATIOS = {"ac_r10": 0.1, "ac_r5": 0.2, "ac_r10j": 0.1}
 
 
+def eval_harness(ac_path, reader_path, summary_layout):
+    """run_qa.harness, unchanged, except when the pair's encoder base IS the reader's (arm L9, 2026-11-21: Qwen3.5-9B -> Qwen3.5-9B).
+    run_qa then loads ONE base for both (fine for HF training), but here the reader also runs as the vLLM engine of that same loaded
+    model, so every encode moved the HF copy to the GPU and put the engine to sleep, and every request woke it again (ORCD 29996464 /
+    29996466: 213 moves, then cudaErrorInvalidValue in vLLM's cumem allocator). Here the encoder gets its own loaded copy ('side_base',
+    the same Hub id, as run_qa builds it for a different encoder): the same weights and adapters, the engine keeps the reader."""
+    import dataclasses
+    import run_qa as Q
+    setup = Q.pair_setup(ac_path, reader_path)
+    if setup["side"] != setup["reader"]:
+        return Q.harness(ac_path, reader_path, summary_layout=summary_layout)
+    import torch
+    from activation.ac_model import ActivationContextModelConfig
+    from activation.harness import HarnessRuntime, HarnessRuntimeConfig, ModelConfig
+    torch.set_num_threads(4); torch.manual_seed(Q.SEED)
+    saved = Q.checkpoint_shape(ac_path)
+    shape = {"summary_layout": summary_layout, "row_head_linear_skip": saved["row_head_linear_skip"], "bin_density_weight": saved["bin_density_weight"]}
+    assert not setup["ac"].get("kv_transfer"), "kv transfer: not an L9 pair"
+    known = {f.name for f in dataclasses.fields(ActivationContextModelConfig)}
+    ac_fields = {k: v for k, v in setup["ac"].items() if k in known}
+    if os.environ.get("CQA_ENCODE_BATCH_TOKENS"):
+        ac_fields["encode_batch_max_tokens"] = int(os.environ["CQA_ENCODE_BATCH_TOKENS"])
+    print(f"harness (eval, separate encoder copy): reader {setup['reader']} (LoRA rank {setup['rank']}), side {setup['side']}, "
+          f"AC {json.dumps(ac_fields, sort_keys=True)}, layout {shape['summary_layout']}; from {setup['source']}", flush=True)
+    h = HarnessRuntime(HarnessRuntimeConfig(model_configs={Q.NAME: ModelConfig(Q.NAME, setup["reader"]), "side_base": ModelConfig("side_base", setup["side"])},
+                                            doc_chunk_size_chars=12000, doc_chunk_overlap_chars=0))
+    h.module_manager.register_lora(Q.READER, Q.NAME, rank=setup["rank"], alpha=setup["alpha"], dropout=0, checkpoint_path=str(reader_path))
+    h.module_manager.register_ac_model(ActivationContextModelConfig(Q.AC, "side_base", Q.SIDE, Q.NAME, Q.READER, checkpoint_path=str(ac_path),
+                                                                    **ac_fields, **shape))
+    return h
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--inputs", type=Path, required=True)
@@ -66,7 +98,7 @@ def main() -> int:
     from activation.agent.agent_tools import DEFAULT_TOOLS
     from activation.common.ac_parts import ac_part
     from activation.harness import FREE_DEVICE
-    from run_qa import AC, NAME, harness
+    from run_qa import AC, NAME
     a.out.mkdir(parents=True, exist_ok=True)
     seeds = [int(s) for s in a.seeds.split(",")]
     arms = a.arms.split(",")
@@ -74,7 +106,7 @@ def main() -> int:
     problems = [json.loads(line) for line in open(a.inputs) if line.strip()]
     problems = problems[:a.limit] if a.limit else problems
     S.check_pair_mode(a.pair[0], a.pair[1], "res")
-    h = harness(a.pair[0], a.pair[1], summary_layout=S.LAYOUT)
+    h = eval_harness(a.pair[0], a.pair[1], summary_layout=S.LAYOUT)
     loaded = h.loaded_models[NAME]
     loaded.model_config.engine_kwargs = {"max_model_len": a.max_model_len, "limit_mm_per_prompt": {"image": 0, "video": 0}, "kv_cache_dtype": "auto",
                                          "gpu_memory_utilization": a.gpu_memory_utilization}
