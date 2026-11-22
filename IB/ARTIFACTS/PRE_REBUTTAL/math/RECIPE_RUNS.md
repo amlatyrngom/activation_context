@@ -746,3 +746,11 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   m_s2j_hard8rnd9_r10_v1, init M_L4_s1j_final, sft, LR / warmup / one pass, proxy off). L9 holds for its s1 evals: stage 2 on
   m_s2j_hard8rnd9_r10_v1 only if L9 s1 − 2B J s1 on the 400 is ≥ +0.5 mean@5 or a significant pass / maj gain; that packet has 195
   of 3,187 items over the 41k cap (m_s2j_hard8rnd9_r10_cap41k_v1), so it would run uncapped on one CSAIL H200 (training only).
+- 02:40Z **L9 stage 1 scored, K = 5** (`M_L9_s1j`, 9B joint, capped 41k training, eval uncapped; ac_r10j on ORCD, bundle v9, 1 encoder
+  move per job): dev 82.50 / 86.00 / 82.75; 400 at ≥ 9 75.30 / 82.25 / 76.50, gen median 3,886; by k 2.5 / 45.8 / 84.3 / 99.8 (dev 3.0 /
+  50.0 / 90.0 / 100.0). **Paired vs 2B J s1, 400: mean +0.25 (−0.95, +1.40; 77/72), pass −0.75 (−2.75, +1.00), maj +0.88 (−1.12, +3.00)**;
+  dev +0.00. vs L4 s1: 400 +0.00 (−1.05, +1.10). vs results-only −0.55 (−2.35, +1.25); vs results + summary +0.10, pass +2.00 (−0.25,
+  +4.25; p 0.134); vs s2hr −0.60 (−1.85, +0.70). **Below the coordinator's bar (≥ +0.5 mean or a significant pass / maj gain) → L9
+  stopped**: no L9 stage 2; mF2 already down (autostop). GPU-h: R_L9_fw 4.57 (final segment's 16,468 s; the mF1 segment before its
+  reclaim not in meta), lcrec 6.18, s1 10.14 (mF2), J+D s2 runs stopped 3.37 + 2.85 (H200), smokes 0.27 (H200) + 0.10; evals ORCD 1.29 /
+  1.32 / 2.23 (v8 attempts that failed: < 0.6 in all).
