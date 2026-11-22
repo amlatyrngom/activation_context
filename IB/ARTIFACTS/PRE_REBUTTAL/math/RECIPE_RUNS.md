@@ -753,7 +753,7 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   +4.25; p 0.134); vs s2hr −0.60 (−1.85, +0.70). **Below the coordinator's bar (≥ +0.5 mean or a significant pass / maj gain) → L9
   stopped**: no L9 stage 2; mF2 already down (autostop). GPU-h: R_L9_fw 4.57 (final segment's 16,468 s; the mF1 segment before its
   reclaim not in meta), lcrec 6.18, s1 10.14 (mF2), J+D s2 runs stopped 3.37 + 2.85 (H200), smokes 0.27 (H200) + 0.10; evals ORCD 1.29 /
-  1.32 / 2.23 (v8 attempts that failed: < 0.6 in all).
+  1.32 / 2.23 (v8 attempts that failed: 1.61 more, sacct; corrected 08:40Z from "< 0.6").
 - 05:03Z **`M_s2r_r10` done** (mR4): 437 / 437 updates, stop complete, 20,947 s (5.82 GPU-h); published `init/M_s2r_r10_final`. Its ac_r10 evals
   are on ORCD (dev / 400 seeds 0–4: 30034202 / 03 / 04, submitted 05:10Z). `M_L4_s2j` is at slot 250 / 398 at 05:27Z.
 - 08:05Z **R stage 2 scored, K = 5** (`M_s2r_r10`, ac_r10, ORCD 30034202 / 03 / 04, each preempted once and requeued): dev 82.60 / 85.00 /
@@ -764,3 +764,13 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   results-only +0.40, − results + summary −0.60 (all n.s.). **No gain over s2hr**: k = 0/1 move +1.0 / +1.8 points, k = 2 drops −4.6.
   GPU-h: generation 13.76, training 5.82, evals 1.21 / 1.28 / 1.92 = 4.41 including preempted attempts (3.51 completed attempts only):
   total 23.99.
+- 09:50Z **L4 stage 2 (J recipe) scored, K = 5** (`M_L4_s2j`, 4B joint, m_s2j_hard8rnd9_r10_v1, 398 updates, EC2 mL2 20,594 s = 5.72
+  GPU-h; ac_r10j, MATH_ENCODER 4B, ORCD 30047513 / 64 / 66, 1 encoder move each, 1.21 / 0.98 / 1.56 = 3.75 GPU-h, no requeues):
+  dev 82.50 / 86.50 / 83.25 (gen median 2,765); 400 at ≥ 9 75.15 / 82.00 / 75.75 (2,477); 400 by k 2.2 / 39.1 / 87.3 / 100.0 (dev 5.2 /
+  56.7 / 87.1 / 99.5). **Scale pair at stage 2, − 2B J s2: 400 mean +0.05 (−1.10, +1.20; 69/68), pass −0.50, maj +0.00; dev +0.20**.
+  400: − s2hr −0.75 (−1.90, +0.40; p 0.232); − results-only −0.70 (−2.60, +1.20); − results + summary −0.05, pass +1.75 (p 0.189);
+  − L4 s1 −0.15. No encoder-scale gain at stage 2 either. Last arm (coordinator): no new arms.
+- 09:55Z **Hill-climb summary** `math/HILL_CLIMB_K5.md` (`recipe/hill_summary.py`, from final_compare_report's K = 5 json, which now
+  pairs every arm against s2hr too): all 14 arms' dev / 400 mean / pass / maj@5, the 400 per-k table, paired mean@5 vs s2hr and vs
+  results-only, encoder-scale pairs, GPU-h per arm (ORCD sacct -D, all segments). No arm beats s2hr or results-only on the 400; the
+  only significant differences are losses (J + D −1.35, D + P −2.20 vs s2hr). EC2: no clusters (`sky ls`); CSAIL: no jobs.

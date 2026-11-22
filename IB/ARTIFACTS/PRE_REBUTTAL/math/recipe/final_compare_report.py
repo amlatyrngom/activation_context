@@ -187,7 +187,7 @@ def main() -> int:
                                 **{f"{m}@{K}": sum(r["per"][t][m] for t in tasks) / len(tasks) for m in ("mean", "pass", "maj")},
                                 f"mean@{K}_by_k": {str(k): sum(r["per"][t]["mean"] for t in tasks if meta[t]["k"] == k) / max(1, sum(meta[t]["k"] == k for t in tasks))
                                                    for k in range(4)},
-                                **{f"vs_{ref}": paired(r, res[ref], tasks, seeds) for ref in ("results", "sumres") if ref in res and ref != arm}}
+                                **{f"vs_{ref}": paired(r, res[ref], tasks, seeds) for ref in ("results", "sumres", "ac_r10_s2hr") if ref in res and ref != arm}}
         (OUT / f"{split}_k{K}.json").write_text(json.dumps(out, indent=1))
         name = "dev (200 problems)" if split == "dev" else "dev_hard 400 at ≥ 9"
         md += [f"## {name}", ""] + (["tg27 (27B full runs) was not run on dev.", ""] if split == "dev" else []) + ([f"Not yet available: {', '.join(absent)}.", ""] if absent else [])
@@ -198,7 +198,7 @@ def main() -> int:
         md += ["", f"mean@{K} by k (solver runs right of 3):", "", "| arm | " + " | ".join(f"k={k} (n {nk[k]})" for k in range(4)) + " |", "|---|---|---|---|---|"]
         for arm, v in out["arms"].items():
             md.append(f"| {LABEL[arm]} | " + " | ".join(f"{100 * v[f'mean@{K}_by_k'][str(k)]:.1f}" for k in range(4)) + " |")
-        for ref in ("results", "sumres"):
+        for ref in ("results", "sumres", "ac_r10_s2hr"):
             if ref not in res:
                 continue
             md += ["", f"Paired − {LABEL[ref]} (95 % CI; W/L, sign-test p):", "",
