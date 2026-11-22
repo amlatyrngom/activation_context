@@ -59,6 +59,7 @@ HILL = {"ac_r10j_s1": ("J stage 1 (joint)", "eval/{s}_s1j_r10/gen_ac_r10j.jsonl"
         "ac_r10_s2dp": ("D + P stage 2 (on-policy added)", "eval/{s}_s2dp_r10/gen_ac_r10.jsonl"),
         "ac_r10j_L4s1": ("L4 4B stage 1 (joint)", "eval/{s}_L4s1j_r10/gen_ac_r10j.jsonl"),
         "ac_r10j_L9s1": ("L9 9B stage 1 (joint, capped)", "eval/{s}_L9s1j_r10/gen_ac_r10j.jsonl"),
+        "ac_r10j_L4s2j": ("L4 4B stage 2 (J recipe)", "eval/{s}_L4s2j_r10/gen_ac_r10j.jsonl"),
         "ac_r10_s2r": ("R stage 2 (results-only re-solves added)", "{e}{s}_s2r_r10/gen_ac_r10.jsonl")}
 for _arm, (_label, _pat) in HILL.items():
     LABEL[_arm] = _label

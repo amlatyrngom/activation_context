@@ -737,3 +737,12 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   no scaling gain at stage 1. 400: − results-only −0.55 (−2.25, +1.20); − results + summary +0.10, pass +1.75 (+0.00, +3.75; p 0.118);
   − s2hr −0.60 (−1.85, +0.70); − per-run s1 +0.45. GPU-h (EC2 job wall): s1 ~11.7 (8.95 to the 17:08Z reclaim, 24 updates redone,
   + 2.77 resumed); R_L4_fw 4.85, lcrec 5.00; evals (ORCD sacct -D, preempted segments incl.) 1.49 / 1.31 / 2.37.
+- 01:19Z coordinator: **stop the J + D stage-2 runs of L4 / L9** (every D arm at 2B is below s2hr, from k = 2; the fair scale test is
+  the J analogue of s2hr, m_s2j_hard8rnd9_r10_v1 = M_s2j_r10's packet, 75.10 at 2B). Stopped (SIGTERM to the trainer; the node script
+  uploaded the run folder) / cancelled by id after squeue:
+  `M_L4_s2jd` mL2 at update 240 / 614 (slots 200, 225 on S3), 20:57:56 → 01:19:19Z = 4.36 GPU-h; `M_L9_s2jd` mF2 at 195 / 557 (slot
+  175 on S3), 21:58:11 → 01:20:07Z = 3.37 GPU-h; `M_L9_s2jdU` CSAIL 3147785 at 184 / 614 (slot 175; relayed CSAIL → host → S3
+  `cluster/csail/runs/M_L9_s2jdU/`), 2:50:55 = 2.85 GPU-h. 10.58 GPU-h in all. 01:21Z **`M_L4_s2j`** on mL2 (4B,
+  m_s2j_hard8rnd9_r10_v1, init M_L4_s1j_final, sft, LR / warmup / one pass, proxy off). L9 holds for its s1 evals: stage 2 on
+  m_s2j_hard8rnd9_r10_v1 only if L9 s1 − 2B J s1 on the 400 is ≥ +0.5 mean@5 or a significant pass / maj gain; that packet has 195
+  of 3,187 items over the 41k cap (m_s2j_hard8rnd9_r10_cap41k_v1), so it would run uncapped on one CSAIL H200 (training only).
