@@ -756,3 +756,11 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   1.32 / 2.23 (v8 attempts that failed: < 0.6 in all).
 - 05:03Z **`M_s2r_r10` done** (mR4): 437 / 437 updates, stop complete, 20,947 s (5.82 GPU-h); published `init/M_s2r_r10_final`. Its ac_r10 evals
   are on ORCD (dev / 400 seeds 0–4: 30034202 / 03 / 04, submitted 05:10Z). `M_L4_s2j` is at slot 250 / 398 at 05:27Z.
+- 08:05Z **R stage 2 scored, K = 5** (`M_s2r_r10`, ac_r10, ORCD 30034202 / 03 / 04, each preempted once and requeued): dev 82.60 / 85.00 /
+  82.50 (gen median 2,793); 400 at ≥ 9 75.40 / 83.50 / 75.50 (2,613). 400 mean@5 by k 3.8 / 42.2 / 85.7 / 99.9 (s2hr 2.8 / 40.4 / 90.3 /
+  99.9; results-only 5.9 / 46.2 / 88.1 / 98.4); dev 4.4 / 56.7 / 86.4 / 100.0. **Paired, 400:** − s2hr mean −0.50 (−1.60, +0.60; p 0.447),
+  pass +0.75, maj −0.62; − results-only mean −0.45 (−2.20, +1.25), pass +1.75 (p 0.210), maj −1.38 (p 0.281); − results + summary mean
+  +0.20, **pass +3.25 (+1.25, +5.50; 16/3, p 0.004)**, maj −0.50; − D+P mean +1.70 (+0.55, +2.90; p 0.006). Dev: − s2hr +0.30, −
+  results-only +0.40, − results + summary −0.60 (all n.s.). **No gain over s2hr**: k = 0/1 move +1.0 / +1.8 points, k = 2 drops −4.6.
+  GPU-h: generation 13.76, training 5.82, evals 1.21 / 1.28 / 1.92 = 4.41 including preempted attempts (3.51 completed attempts only):
+  total 23.99.
