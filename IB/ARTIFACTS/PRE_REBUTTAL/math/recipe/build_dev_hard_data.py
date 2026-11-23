@@ -12,6 +12,8 @@ are right (score >= 1), k; prompts "full" (the teacher test's, = the student's l
     .venv/bin/python -I build_dev_hard_data.py SAMPLE_JSON ROLLOUTS_JSONL SUFFIX [PROBLEMS_JSONL ...]
         (dev_hard v2, 2026-11-19: SUFFIX _v2 -> problems_devhard_v2.jsonl, prompts_devhard_v2.jsonl, devhard_v2_summary.json; every
         PROBLEMS_JSONL (v1's problems_devhard.jsonl) is asserted disjoint too, by task id and normalised question text)
+        (picker training draws, 2026-11-23: SUFFIX _pick_a / _pick_b -> split "pick_train"; PROBLEMS_JSONL = dev_hard v1, v2 and the
+        earlier pick draw, all asserted disjoint)
 """
 import hashlib
 import json
@@ -68,7 +70,7 @@ def main() -> int:
         task = runs[0]["agent_config"]["dataset_task"]
         results = [B.solver_result(r, B.CAP) for r in runs]
         right = [B.score(task, a) >= 1.0 for a in results]
-        record = {"task_id": task_id, "split": "devhard", "difficulty": task_id.split("-")[0][1:], "k": sum(right), "solver_right": right,
+        record = {"task_id": task_id, "split": "pick_train" if suffix.startswith("_pick") else "devhard", "difficulty": task_id.split("-")[0][1:], "k": sum(right), "solver_right": right,
                   "solver_results": results, "dataset_task": task, "task_body": B.task_text("deepmath", runs[0]["agent_config"]["user_prompt"]),
                   "runs": [B.render_run(r, B.CAP) for r in runs], "source": f"dev_hard{suffix or '_v1'}"}
         conditions = {"full": B.full_prompt(runs),

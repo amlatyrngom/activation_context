@@ -843,6 +843,6 @@ one pass, loss −log Σ p(correct labels).
   `tqa_math_pick_train_v1a` (seed 20261123; d8.5 1,350, d9 168, d9.5 3, d10 1; sha256 6fe741a9…) and `tqa_math_pick_train_v1b`
   (seed 20261124, `--used` v1a too; d8.5 1,350, d9 165, d9.5 7; sha256 bc80b66f…; 0 shared ids with v1a). Untouched before v1b's
   draw: ≥ 9 468, d8.5 1,453; about 300 at ≥ 9 stay unused as a reserve for any later dev set. Solver runs as dev_hard's
-  (`devhard_launch.sh`, untuned 9B, seeds 0..2, cap 40k): v1a on mP2 (sky job 4, 4,566 rows, started 21:22Z); v1b to follow on mP3
-  after P-AC's eval. Budget: dev_hard v2's 900 rows took 38.8 min on one GPU, so ≈ 0.65 GPU-h per 900 rows at ≥ 9; both draws
+  (`devhard_launch.sh`, untuned 9B, seeds 0..2, cap 40k): v1a on mP2 (sky job 4, 4,566 rows, started 21:22Z); v1b on mP4 (new spot
+  node, `sky ls` 3 → 4; sky job 2, started 21:35Z). Budget: dev_hard v2's 900 rows took 38.8 min on one GPU, so ≈ 0.65 GPU-h per 900 rows at ≥ 9; both draws
   (9,132 rows) are ≈ 6.6 GPU-h at that rate, under the 15 GPU-h sizing; stopped at 15 GPU-h whatever the row count.

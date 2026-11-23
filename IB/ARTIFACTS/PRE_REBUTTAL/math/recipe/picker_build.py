@@ -16,6 +16,8 @@ ANSWER  the Qwen3.5 template with enable_thinking=False (an empty thinking block
         -log sum p(correct labels) at the label slot, and its eval returns the full-vocab log-probs of the 3 labels.
 ORDERS  all 6 permutations of the runs, "p012" ... "p210" (position i holds original run perm[i]).
 SPLITS  train: the 343 training problems with k in {1, 2}; dev: 200; dh400: dev_hard v1 at difficulty >= 9 (100) + v2 (300).
+        train2 (hill-climb b, 2026-11-23): the fresh picker-training draws tqa_math_pick_train_v1a / v1b with k in {1, 2}; packet
+        m_pick_<arm>_v2 = v1's packet items (read back) + these (run with --splits train2; build_<arm>_v2.json).
 Every item goes through the trainer's own builder (build_packets.build_all: limits, the 72k guard, AC rows); failures are reported.
 
     .venv/bin/python -I IB/ARTIFACTS/PRE_REBUTTAL/math/recipe/picker_build.py --arms full,res,ac,acj --splits train,dev,dh400 [--limit N]
@@ -110,6 +112,11 @@ def item(problem: dict, perm: tuple, arm: str, split: str, ac_name: str, tok, la
 def split_problems(split: str) -> dict:
     if split == "train":
         return {t: p for t, p in B.load_problems("train").items() if p["k"] in (1, 2)}
+    if split == "train2":            # hill-climb b (2026-11-23): the fresh picker-training draws, k in {1, 2}
+        a, b = B.load_problems("devhard_pick_a"), B.load_problems("devhard_pick_b")
+        held = set(B.load_problems("train")) | set(B.load_problems("dev")) | set(B.load_problems("devhard")) | set(B.load_problems("devhard_v2"))
+        assert not set(a) & set(b) and not (set(a) | set(b)) & held
+        return {t: p for t, p in {**a, **b}.items() if p["k"] in (1, 2)}
     if split == "dev":
         return B.load_problems("dev")
     v1 = {t: p for t, p in B.load_problems("devhard").items() if float(p["difficulty"]) >= 9}
@@ -148,8 +155,20 @@ def main() -> int:
             report["splits"][split] = {"problems": len(problems), "items": len(items), "built": len(built), "dropped": len(items) - len(built),
                                        "problems_lost": lost, "failures": failures[:20], "k_items": {str(k): sum(i.info["k"] == k for i in built) for k in range(4)},
                                        "encoder_tokens_per_item": stats}
-            if split == "train":
-                folder = B.M / "packets" / f"m_pick_{arm}_v1"
+            if split in ("train", "train2"):
+                # train -> m_pick_<arm>_v1; train2 -> m_pick_<arm>_v2 = v1's packet items exactly (read back, sha256-checked) + the fresh
+                # draws' items. The v1 packet must exist and is never rewritten.
+                if split == "train2":
+                    import pickle
+                    v1 = B.M / "packets" / f"m_pick_{arm}_v1"
+                    sums = dict(line.split()[::-1] for line in open(v1 / "SHA256SUMS") if line.strip())
+                    assert hashlib.sha256((v1 / "items.pkl").read_bytes()).hexdigest() == sums["items.pkl"], "v1 packet sha256"
+                    old = pickle.load(open(v1 / "items.pkl", "rb"))["train"]
+                    assert not {i.info["task_id"] for i in old} & {i.info["task_id"] for i in built}
+                    report["splits"][split]["v1_items"] = len(old)
+                    built = old + built
+                folder = B.M / "packets" / f"m_pick_{arm}_{'v1' if split == 'train' else 'v2'}"
+                assert not (folder / "items.pkl").exists(), f"{folder} exists; a packet is never rewritten"
                 folder.mkdir(parents=True, exist_ok=True)
                 sha = B.dump(folder / "items.pkl", {"train": built, "held": []})
                 (folder / "prepared.json").write_text(json.dumps({"training_examples": len(built), "held_examples": 0, "items_sha256": sha,
@@ -161,7 +180,7 @@ def main() -> int:
             else:
                 report["splits"][split]["sha256"] = B.dump(OUT / f"{arm}_{split}.pkl", {"items": built})
             print(json.dumps({arm: {split: {k: v for k, v in report["splits"][split].items() if k != "failures"}}}), flush=True)
-        (OUT / f"build_{arm}.json").write_text(json.dumps(report, indent=1))
+        (OUT / (f"build_{arm}.json" if "train2" not in a.splits.split(",") else f"build_{arm}_v2.json")).write_text(json.dumps(report, indent=1))
     return 0
 
 
