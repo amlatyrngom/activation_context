@@ -827,3 +827,10 @@ one pass, loss −log Σ p(correct labels).
   **P-res-LoRA** `M_pk_res` ORCD 30240065 (m_pick_res_v1, reader LR 2e-5); **P-AC** `M_pk_ac` ORCD 30240067 (m_pick_ac_v1, encoder
   5e-5, reader frozen). Hypothesis: the zero-training gap is mostly position-1 bias, which the label loss removes first; P-res-LoRA
   should gain most, and P-full-LoRA − P-res-LoRA then measures what the runs add.
+- 21:15Z **P-res-LoRA scored** (`M_pk_res` mP2: 253 updates, 954 s, train picker loss → 0.0000 by update ~200; eval `pk_res` 330.7 s;
+  init/M_pk_res_final on S3). The 400 (397), k=1 / k=2 / k=1+2 / overall: **73.5 / 79.5 / 77.2 / 77.4** (P0-res 38.3 / 41.3 / 40.2 /
+  66.5; results-only 45.0 / 87.9 / 71.8 / 75.9; s2hr 39.1 / 90.1 / 70.9 / 76.0); picks at 1 / 2 / 3 61 / 25 / 14 %, k=1+2 accuracy
+  76.1–78.6 across orderings. Pairs, the 400, k=1+2: − P0-res +37.0 (+27.2, +46.7; p 0.000); − P0-full +20.8 (+10.8, +30.8; p 0.000);
+  − results-only +5.4 (−4.6, +15.1; 43/27, p 0.072); − s2hr +6.3 (−3.4, +15.8; 47/27, p 0.026); by k vs results-only: k=1 +28.5
+  (+10.1, +46.2; p 0.024), k=2 −8.5 (−19.1, +1.5). Overall − results-only +1.5 (−1.7, +4.6; p 0.066). Dev (196): 63.6 / 95.2 / 86.3 /
+  85.0; k=1+2 − results-only +7.9 (−5.1, +20.7; p 0.210).
