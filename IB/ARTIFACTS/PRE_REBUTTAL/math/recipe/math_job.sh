@@ -136,6 +136,31 @@ proxyref)
   "${PROXY[@]}" --pair $I/ac $I/reader --groups r10,r5 --references --out $W/runs/proxyref/$NAME.json --label ref_$NAME > $W/runs/proxyref/proxy.log 2>&1 \
     || "${PROXY[@]}" --pair $I/ac $I/reader --groups r10,r5 --references --out $W/runs/proxyref/$NAME.json --label ref_$NAME --no-deterministic > $W/runs/proxyref/proxy_nodet.log 2>&1
   RC=$?; [ $RC = 0 ] && cp $W/runs/proxyref/$NAME.json $REF; say ref "exit $RC"; exit $RC;;
+pick)
+  # pick NAME PAIR ITEMS (2026-11-23, math pickers): picker_score.py of the pair W/PAIR on data/picker_v1/<ITEMS>.pkl (comma list), every
+  # item's label log-probs -> eval/NAME/picks.jsonl (resumes). MATH_PICK_ZERO=1: assert the reader adapter is zero (the untuned arms).
+  NAME=${1:?NAME}; PAIR=$W/${2:?PAIR}; ITEMS=${3:?ITEMS}; O=$W/eval/$NAME; mkdir -p $O
+  exec > >(tee -a $O/job.log) 2>&1
+  (cd $W/data/picker_v1 && sha256sum -c SHA256SUMS) || { say $NAME "picker items checksum failed"; exit 2; }
+  FILES=$(for x in ${ITEMS//,/ }; do printf '%s,' $W/data/picker_v1/$x.pkl; done); FILES=${FILES%,}
+  say $NAME "start on $(hostname) job $JOB GPU '$GPU' pair $PAIR items $ITEMS"
+  ARGS=(--pair $PAIR/ac $PAIR/reader --items $FILES --out $O/picks.jsonl ${MATH_EVAL_LIMIT:+--limit $MATH_EVAL_LIMIT})
+  [ "${MATH_PICK_ZERO:-0}" = 1 ] && ARGS+=(--expect-zero-reader)
+  $PY $C/math/picker_score.py "${ARGS[@]}" > $O/score_$JOB.log 2>&1 || $PY $C/math/picker_score.py "${ARGS[@]}" --no-deterministic > $O/score_${JOB}_nodet.log 2>&1
+  RC=$?; say $NAME "exit $RC: $(tail -n 1 $O/score_$JOB*.log | cut -c1-400)"; exit $RC;;
+libcheck)
+  # libcheck NAME PAIR PACKET OLD NEW N (2026-11-23): picker_libcheck.py (from bundle NEW) on the first N items of data/packets/PACKET
+  # with bundle OLD's `activation` and then bundle NEW's; both outputs and whether they are identical -> eval/NAME/.
+  NAME=${1:?NAME}; PAIR=$W/${2:?PAIR}; PACKET=${3:?PACKET}; OLD=${4:?OLD}; NEW=${5:?NEW}; N=${6:-4}; O=$W/eval/$NAME; mkdir -p $O
+  exec > >(tee -a $O/job.log) 2>&1
+  for B in $OLD $NEW; do [ -f $W/code/$B/MANIFEST.json ] || { say $NAME "bundle $B not on this node"; exit 2; }; done
+  say $NAME "start on $(hostname) job $JOB GPU '$GPU' pair $PAIR packet $PACKET: $OLD vs $NEW, $N items"
+  for B in $OLD $NEW; do X=$W/code/$B
+    PYTHONPATH=$X:$X/kit:$X/rq_kit:$X/bench:$X/math CQA_BENCH=$X/bench SEC45_RQ_KIT=$X/rq_kit SEC45_KIT=$X/kit \
+      $PY $W/code/$NEW/math/picker_libcheck.py --pair $PAIR/ac $PAIR/reader --packet $W/data/packets/$PACKET --n $N --out $O/$B.json > $O/$B.log 2>&1 \
+      || { say $NAME "$B failed: $(tail -n 2 $O/$B.log | cut -c1-300)"; exit 1; }; done
+  $PY -I -c "import json,sys; a,b=(json.load(open(f))['items'] for f in sys.argv[1:3]); print('IDENTICAL' if a==b else 'DIFFERENT', json.dumps(a), json.dumps(b))" $O/$OLD.json $O/$NEW.json | tee $O/compare.txt
+  say $NAME "end: $(cut -c1-12 $O/compare.txt)"; exit 0;;
 eval)
   NAME=${1:?NAME}; PAIR=$W/${2:?PAIR}; ARMS=${3:?ARMS}; INPUTS=${4:?INPUTS}; SEEDS=${5:-0,1,2}; O=$W/eval/$NAME; mkdir -p $O
   exec > >(tee -a $O/job.log) 2>&1

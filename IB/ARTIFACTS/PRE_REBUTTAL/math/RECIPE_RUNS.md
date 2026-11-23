@@ -786,3 +786,24 @@ results-only prompt. **On hold** (coordinator): the user settles the training da
   packet builder already dropped the 33 items whose full text + target exceeded it (3,220 requested). Estimate (rough, scaled from
   s2hr): training T-full ~11–15, T-res ~2–3 GPU-h; evals K = 5 ~4–5 (T-full), ~3–4 (T-res; up to ~20 if it keeps results-only's
   20k-token outputs); ~21–27 GPU-h typical, ~40 worst case. T-full's > 60k items need a memory smoke at 96 GB first.
+
+## Math pickers at r = 0.1 (decision-model synthesis; separate study, outside the frozen-reader recipe)
+
+User spec (via coordinator, 2026-11-23): T-full / T-res dropped for now. The reader reads the 3 runs and names the right agent; scored
+by the full-vocab log-probs of "1" / "2" / "3" after a forced "Correct agent: " (empty thinking block), greedy, all 6 orderings, no
+sampling. Arms: P0-full, P0-res (untuned 9B), P0-AC (frozen 9B + s1 / s2hr encoders, ac_r10; J s1, ac_r10j); trained P-full-LoRA,
+P-res-LoRA (reader LoRA r128 / 256, LR 2e-5) and P-AC (encoder 5e-5 from M_s1_r10_final, frozen reader), warmup 50, cosine, batch 8,
+one pass, loss −log Σ p(correct labels).
+- 2026-11-23 **Code** (bundle `math_code_v10` 94721bea…; activation differs from v9 only by this change): `ac_model_training.py`
+  `_label_loss` for items with info `label_choices` / `label_correct` (SFT only; the last target token is the label slot; micro-batch
+  path refuses them); `recipe/picker_build.py` (items from each arm's own prompt builder on the permuted problem; the INSTRUCTION's
+  "No tools are available to you: …" sentence dropped and FINAL_RULE replaced by the picker text, each asserted once; template
+  enable_thinking=False; target "Correct agent: " = [31995, 8057, 25, 220] + label 16 / 17 / 18), `picker_score.py` (the trainer's eval,
+  resumable), `picker_libcheck.py` + math_job.sh modes `pick`, `libcheck`; `picker_report.py`.
+- **Items** (`data/picker_v1/`, `packets/m_pick_{full,res,ac,acj}_v1`, S3 packets/): train 343 problems (k 1: 106, k 2: 237) × 6 = 2,058
+  → 2,028 built; dev 1,200 → 1,176; the 400: 2,400 → 2,382. The 72k guard (on the full-text view, as every packet) drops whole
+  problems in every arm alike: train 5, dev 4, the 400 3 (all 6 orderings each), so all arms score the same problems. Full-text
+  student tokens (train): median 17,109, max 71,948, 72 items over 60k, 47.3M in all.
+- 14:3xZ **Zero-training scoring on ORCD** (v10): pk0_full 30199667, pk0_res 30199668, pk0_ac_s1 30199669, pk0_ac_s2hr 30199670,
+  pk0_acj_s1j 30199671 (text arms assert a zero reader adapter: M_s1_r10_final's 256 lora_B tensors are 0). EC2 `mP1` (sky ls 0 → 1)
+  for the libcheck (v9 vs v10 on stage-2 items) and the P-full-LoRA memory smoke (16 longest items, 69,710–71,948 tokens).

@@ -1701,7 +1701,11 @@ class ActivationContextTrainer:
         if torch.is_grad_enabled():
             self._harvest_row_rms([payload])
         student_states = student_hidden[example.student_positions]
-        if is_kl:
+        choices = example.item.info.get("label_choices")
+        if choices is not None and not is_kl:
+            loss, target_logp = self._label_loss(example, student_states, head, device)
+            agreement = None
+        elif is_kl:
             loss, agreement, target_logp = self._chunked_kl(None, student_states, head, cached=cached, target_ids=target_ids)
         else:
             loss, target_logp = self._chunked_sft(student_states, head, target_ids, weights=self._target_weights(example, device))
@@ -1744,6 +1748,8 @@ class ActivationContextTrainer:
         """
         config = self.config
         assert config.loss_kind in ("sft", "kl"), "_batch_loss is the SFT and KL path"
+        if any(example.item.info.get("label_choices") is not None for example in batch):
+            raise ValueError("picker items (label_choices) need micro_batch_examples=1 (the per-example label loss)")
         target = ac_model.target
         base = target.model
         base_dtype = next(base.parameters()).dtype
@@ -2009,6 +2015,26 @@ class ActivationContextTrainer:
         if len(weights) != example.num_completion or not all(math.isfinite(w) and w >= 0 for w in weights) or sum(weights) <= 0:
             raise ValueError(f"{example.item.item_id}: target_weights must be {example.num_completion} finite nonnegative values with a positive sum")
         return torch.tensor(weights, device=device, dtype=torch.float32)
+
+    def _label_loss(self, example: _Example, states: torch.Tensor, head: torch.nn.Module,
+                    device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
+        """Picker items (info['label_choices'], info['label_correct']; SFT only): the last target token is a label slot. Loss =
+        -log of the summed full-vocabulary probability of the correct labels at that position (the earlier target tokens, a fixed
+        prefix, carry no loss). Returns (loss, detached full-vocab log-probs of every choice [len(choices)]); _last_hits holds
+        whether the argmax over the choices is a correct one."""
+        info = example.item.info
+        choices, correct = list(info["label_choices"]), list(info.get("label_correct") or [])
+        if example.target_ids[-1] not in choices or any(c not in choices for c in correct):
+            raise ValueError(f"{example.item.item_id}: the last target token and label_correct must be among label_choices")
+        logp = F.log_softmax(head_logits(states[-1:], head, self.config.fp32_head_matmul), dim=-1)[0]
+        choice_logp = logp[torch.tensor(choices, device=device)]
+        if correct:
+            loss = -torch.logsumexp(logp[torch.tensor(correct, device=device)], dim=0)
+        else:                                       # nothing correct (k = 0, scoring only): no gradient signal
+            loss = logp.new_zeros(())
+        best = choices[int(choice_logp.argmax())]
+        self._last_hits = torch.tensor([best in correct], device=device)
+        return loss, choice_logp.detach().float()
 
     def _chunked_sft(self, states: torch.Tensor, head: torch.nn.Module, targets: torch.Tensor,
                      weights: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor]:
