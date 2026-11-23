@@ -807,3 +807,11 @@ one pass, loss −log Σ p(correct labels).
 - 14:3xZ **Zero-training scoring on ORCD** (v10): pk0_full 30199667, pk0_res 30199668, pk0_ac_s1 30199669, pk0_ac_s2hr 30199670,
   pk0_acj_s1j 30199671 (text arms assert a zero reader adapter: M_s1_r10_final's 256 lora_B tensors are 0). EC2 `mP1` (sky ls 0 → 1)
   for the libcheck (v9 vs v10 on stage-2 items) and the P-full-LoRA memory smoke (16 longest items, 69,710–71,948 tokens).
+- 19:50Z **Zero-training pickers scored** (ORCD, all COMPLETED: 5,666 / 524 / 4,334 / 4,269 / 3,164 s = 4.99 GPU-h; `math/PICKERS.md`).
+  The 400 (397 problems), greedy accuracy over 6 orderings, k=1 / k=2 / k=1+2 / overall: P0-full 34.5 / 69.6 / 56.4 / 71.3;
+  P0-res 38.3 / 41.3 / 40.2 / 66.5; P0-AC-s1 30.3 / 72.6 / 56.7 / 71.4; P0-AC-s2hr 35.2 / 74.2 / 59.5 / 72.2; P0-ACJ-s1j 36.4 / 67.6 /
+  55.8 / 71.1 (synthesis on the same problems: results-only 45.0 / 87.9 / 71.8 / 75.9, s2hr 39.1 / 90.1 / 70.9 / 76.0). Position 1 bias
+  everywhere: picks at position 1 = 66 % (full), 80 % (res), 56–60 % (AC) on the 400. Pairs on the 400, k=1+2: P0-res − P0-full
+  −16.2 (−26.1, −6.4; p 0.003); AC arms − P0-full +0.3 / +3.1 / −0.6 (n.s.). Untuned pickers trail both synthesis arms by 11–31 points
+  on k=1+2 (all p ≤ 0.006). Dev (196): P0-ACJ-s1j − P0-full +11.5 on k=1+2 (+3.8, +19.2; p 0.006), not seen on the 400.
+- 19:47Z EC2 mP1 had autostopped idle (`sky ls` 0); relaunched (`sky ls` 0 → 1) for the libcheck, the memory smoke and training.
