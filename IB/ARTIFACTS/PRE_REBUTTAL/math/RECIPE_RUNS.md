@@ -815,3 +815,15 @@ one pass, loss −log Σ p(correct labels).
   −16.2 (−26.1, −6.4; p 0.003); AC arms − P0-full +0.3 / +3.1 / −0.6 (n.s.). Untuned pickers trail both synthesis arms by 11–31 points
   on k=1+2 (all p ≤ 0.006). Dev (196): P0-ACJ-s1j − P0-full +11.5 on k=1+2 (+3.8, +19.2; p 0.006), not seen on the 400.
 - 19:47Z EC2 mP1 had autostopped idle (`sky ls` 0); relaunched (`sky ls` 0 → 1) for the libcheck, the memory smoke and training.
+- 20:30Z **libcheck: non-picker items bit-identical v9 vs v10** (mP1, `eval/pk_libcheck`, S3 cluster/ec2/eval/pk_libcheck/): 4 stage-2
+  items of m_s2_hard8rnd9_r10_v1 with M_s1_r10_final, SFT eval, deterministic; each bundle's own `activation` loaded (paths printed):
+  losses 0.7196786403656006 / 0.5826635956764221 / 0.71761155128479 / 0.5931491851806641 in both → IDENTICAL.
+- 20:25Z **P-full-LoRA memory smoke** (`M_pk_full_smoke`, mP1, the 16 longest full-text items, 69,710–71,948 tokens, reader LR 2e-5,
+  2 updates): exit 0, **peak 71.9 GB** of 95, 206.4 s / update (8 items ≈ 570k tokens). Fits on the RTX PRO 6000; no H200 needed.
+  (The first mP1 sat idle ~5 h and autostopped: the host's `pgrep -f "sky setup"` matched its own shell, so the setup's end was
+  missed. ORCD copies of the smoke / libcheck were cancelled by id while still pending: 30235294, 30235237.)
+- 20:31Z **Trained pickers launched** (v10, init M_s1_r10_final, sft + picker loss, warmup 50, cosine, batch 8, one pass, 253 updates,
+  recovery slot every 25): **P-full-LoRA** `M_pk_full` on mP1 (m_pick_full_v1, reader LR 2e-5; expected ~5 h at the smoke's rate);
+  **P-res-LoRA** `M_pk_res` ORCD 30240065 (m_pick_res_v1, reader LR 2e-5); **P-AC** `M_pk_ac` ORCD 30240067 (m_pick_ac_v1, encoder
+  5e-5, reader frozen). Hypothesis: the zero-training gap is mostly position-1 bias, which the label loss removes first; P-res-LoRA
+  should gain most, and P-full-LoRA − P-res-LoRA then measures what the runs add.
