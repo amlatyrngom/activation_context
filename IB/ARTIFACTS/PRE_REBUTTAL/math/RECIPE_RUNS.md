@@ -774,3 +774,15 @@ the paper's dmhard summary-prompt files (test-set data: not used even as a check
   pairs every arm against s2hr too): all 14 arms' dev / 400 mean / pass / maj@5, the 400 per-k table, paired mean@5 vs s2hr and vs
   results-only, encoder-scale pairs, GPU-h per arm (ORCD sacct -D, all segments). No arm beats s2hr or results-only on the 400; the
   only significant differences are losses (J + D −1.35, D + P −2.20 vs s2hr). EC2: no clusters (`sky ls`); CSAIL: no jobs.
+
+## Reader-LoRA upper bound at r = 0.1 (T-full / T-res; separate arms, not the frozen-reader recipe)
+
+User request (via coordinator, 2026-11-22): untuned Qwen3.5-9B + reader LoRA (r128, LR 2e-5, warmup 50, cosine, batch 8, one pass,
+CE on targets only), no encoder / AC; s2hr's stage-2 items and targets; T-full input = the 9B full-runs prompt, T-res = the
+results-only prompt. **On hold** (coordinator): the user settles the training data first; read-only checks only.
+- Read-only fit check (scratchpad `tlora/fit_stats.py`) on `m_s2_hard8rnd9_r10_v1` (3,187 items): the in-context user turn equals the
+  prompts_train.jsonl full prompt on all 3,187; prompt + target (9B tokenizer) T-full median 14,142 / p90 38,213 / max 69,744 (266 over
+  41k, 53 over 60k), 58.3M tokens; T-res median 2,788 / p90 5,886 / max 18,515, 10.3M tokens. **72k guard drops 0 in either arm**: the
+  packet builder already dropped the 33 items whose full text + target exceeded it (3,220 requested). Estimate (rough, scaled from
+  s2hr): training T-full ~11–15, T-res ~2–3 GPU-h; evals K = 5 ~4–5 (T-full), ~3–4 (T-res; up to ~20 if it keeps results-only's
+  20k-token outputs); ~21–27 GPU-h typical, ~40 worst case. T-full's > 60k items need a memory smoke at 96 GB first.
