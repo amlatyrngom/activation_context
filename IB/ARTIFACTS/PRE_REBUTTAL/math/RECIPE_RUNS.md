@@ -834,3 +834,15 @@ one pass, loss −log Σ p(correct labels).
   − results-only +5.4 (−4.6, +15.1; 43/27, p 0.072); − s2hr +6.3 (−3.4, +15.8; 47/27, p 0.026); by k vs results-only: k=1 +28.5
   (+10.1, +46.2; p 0.024), k=2 −8.5 (−19.1, +1.5). Overall − results-only +1.5 (−1.7, +4.6; p 0.066). Dev (196): 63.6 / 95.2 / 86.3 /
   85.0; k=1+2 − results-only +7.9 (−5.1, +20.7; p 0.210).
+- 21:20Z **hill-climb b: more picker data** (mandate candidate b). Why: P-res-LoRA's training loss reached 0.0000 (memorised its 343
+  problems × 6 orderings) while its held-out picker loss on k ∈ {1, 2} items rose above the untrained picker's (the 400: 2.0242 vs P0-res
+  1.0117; dev 1.4152 vs 0.5736; mean of the `loss` field of picks.jsonl): a large train/eval gap, so the arm looks data-limited.
+  Hypothesis: P-res-LoRA trained on ≈ 3× more problems (same recipe, one pass) raises the 400's k=1+2 accuracy above 77.2. Draw:
+  `make_dev_hard.py` (new `--role`; otherwise unchanged) with dev_hard v2's own `--used` / `--used-ids` list + v2's sample.json, and
+  `--protect` v1 and v2 (asserted 0 shared ids and texts with train / dev / dmext / dmhard / the teacher test / dev_hard v1 / v2):
+  `tqa_math_pick_train_v1a` (seed 20261123; d8.5 1,350, d9 168, d9.5 3, d10 1; sha256 6fe741a9…) and `tqa_math_pick_train_v1b`
+  (seed 20261124, `--used` v1a too; d8.5 1,350, d9 165, d9.5 7; sha256 bc80b66f…; 0 shared ids with v1a). Untouched before v1b's
+  draw: ≥ 9 468, d8.5 1,453; about 300 at ≥ 9 stay unused as a reserve for any later dev set. Solver runs as dev_hard's
+  (`devhard_launch.sh`, untuned 9B, seeds 0..2, cap 40k): v1a on mP2 (sky job 4, 4,566 rows, started 21:22Z); v1b to follow on mP3
+  after P-AC's eval. Budget: dev_hard v2's 900 rows took 38.8 min on one GPU, so ≈ 0.65 GPU-h per 900 rows at ≥ 9; both draws
+  (9,132 rows) are ≈ 6.6 GPU-h at that rate, under the 15 GPU-h sizing; stopped at 15 GPU-h whatever the row count.

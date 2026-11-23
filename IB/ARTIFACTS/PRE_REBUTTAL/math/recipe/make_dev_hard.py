@@ -11,6 +11,7 @@ Excluded, by task id AND by normalised question text (the draw rule of make_tqa_
   * every DeepMath sample.json of the trajectory-QA work (--used, repeatable) and tqa_at3_v1 (re-drawn as run_at3.py drew it);
   * every hard DeepMath id found anywhere in IB/TMP (--used-ids: one id per line).
   * --protect sample.json files (dev_hard v2: v1): excluded and asserted disjoint like the splits.
+  * --role (2026-11-23): the sample's stated role (default: development); the picker training draw passes its own.
 Draw: --count-9 problems at difficulty >= 9 and --count-85 at 8.5, each a seeded shuffle of its band, skipping repeated texts.
 Writes PAPER_TRAJ_QA/<id>/sample.json (make_tqa_samples.py's shape; the solver reads it) and refuses to redraw.
 
@@ -51,6 +52,7 @@ def main() -> int:
     p.add_argument("--count-85", type=int, default=80)
     p.add_argument("--at3-seed", type=int, default=20261014)
     p.add_argument("--seed", type=int, default=20261118)
+    p.add_argument("--role", default="development (math recipe dev_hard: DeepMath >= 8.5, weighted toward >= 9); never training, never test")
     p.add_argument("--out", type=Path, required=True, help="folder for <id>/sample.json")
     a = p.parse_args()
     from activation.dataset.loaders import DeepMathDataset
@@ -107,7 +109,7 @@ def main() -> int:
     out = folder / "sample.json"
     assert not out.exists(), f"{out} exists; a frozen sample is never redrawn"
     doc = {"args": {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(a).items()},
-           "role": "development (math recipe dev_hard: DeepMath >= 8.5, weighted toward >= 9); never training, never test",
+           "role": a.role,
            "sha256": {"deepmath": sha}, "difficulty": dict(sorted(Counter(t.split("-")[0] for t in chosen).items())), "overlap": overlap,
            "excluded": {name: len(ids) for name, ids in used.items()}, "sample": sample}
     out.write_text(json.dumps(doc, indent=1))
