@@ -7,14 +7,24 @@ The split is frozen in `IB/TMP/PRE_REBUTTAL/math_recipe/canonical/assignment.jso
 
 ## Paper rows
 
-| Group | Method | What the 9B reads | Trained to pick? |
-|---|---|---|---|
-| Free references | Majority vote of the 3 runs; random pick; any-of-3 ceiling | final answers | – |
-| Synthesis (untuned 9B thinks, then writes its answer; K = 5) | full runs / results only / results + summary | as named | no |
-| Untuned pickers (no-think forced label) | full runs / results only / compressed | as named | no |
-| Trained baseline | Picker, trained: full runs (reader LoRA) | full runs | yes (reader LoRA) |
-| Ours | Picker, trained: compressed (encoder only, reader frozen) | compressed runs | yes (encoder only) |
-| Appendix | Picker, trained: results only (reader LoRA) | results only | yes (reader LoRA) |
+**Claim (user, 2026-11-24).** "AC turns a frozen model into an effective decision model by training only its inputs, not the reader
+itself."
+
+**Headline comparison.** Ours (compressed runs, encoder only, reader frozen) against the untuned 9B rows: synthesis in all three
+views, and the untuned pickers. The trained reader-LoRA pickers are a reference, not the bar to beat: full runs in the main table,
+results only in the appendix.
+
+**Our recipe.** The canonical compressed-picker recipe is chosen by dev only (the 3× diagnosis, below). It is the best frozen-reader
+number we can get honestly.
+
+| Group | Method | What the 9B reads | Trained to pick? | Reader frozen? |
+|---|---|---|---|---|
+| Free references | Majority vote of the 3 runs; random pick; any-of-3 ceiling | final answers | – | – |
+| Synthesis (untuned 9B thinks, then writes its answer; K = 5) | full runs / results only / results + summary | as named | no | yes (untuned) |
+| Untuned pickers (no-think forced label) | full runs / results only / compressed | as named | no | yes (untuned) |
+| **Ours** | Picker, trained: compressed (encoder only, reader frozen) | compressed runs | yes (encoder only) | **yes** |
+| Reference (main table) | Picker, trained: full runs (reader LoRA) | full runs | yes (reader LoRA) | no |
+| Reference (appendix) | Picker, trained: results only (reader LoRA) | results only | yes (reader LoRA) | no |
 
 The encoder is the existing `M_s1_r10_final` (fast path). Only the pickers are retrained. If the user says "retrain everything",
 the encoder is retrained on the new train split as well.

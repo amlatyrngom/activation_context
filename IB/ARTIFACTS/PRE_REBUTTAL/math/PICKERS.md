@@ -6,21 +6,21 @@ Per problem: accuracy averaged over its 6 orderings (argmax per ordering). Overa
 
 Greedy accuracy (%; pickers: averaged over the 6 orderings; synthesis: mean@5).
 
-| Method | What the 9B reads | Trained to pick? | Lone right run (k=1, n 11) | 2 of 3 right (k=2, n 28) | Mixed (k=1+2, n 39) | Overall (n 196) |
-|---|---|---|---|---|---|---|
-| Picker, untrained: full runs | full runs | no | 53.0 | 71.4 | 66.2 | 81.0 |
-| Picker, untrained: results only | results only | no | 69.7 | 70.2 | 70.1 | 81.8 |
-| Picker, untrained: compressed, stage-1 encoder | compressed runs | no (encoder trained for synthesis) | 57.6 | 69.0 | 65.8 | 81.0 |
-| Picker, untrained: compressed, final-recipe encoder | compressed runs | no (encoder trained for synthesis) | 54.5 | 70.8 | 66.2 | 81.0 |
-| Picker, untrained: compressed, joint stage-1 encoder | compressed runs | no (encoder trained for synthesis) | 57.6 | 85.7 | 77.8 | 83.3 |
-| Picker, trained: results only (reader LoRA) | results only | yes (reader LoRA) | 63.6 | 95.2 | 86.3 | 85.0 |
-| Picker, trained: full runs (reader LoRA) | full runs | yes (reader LoRA) | 74.2 | 94.0 | 88.5 | 85.5 |
-| Picker, trained: compressed (encoder only, reader frozen) | compressed runs | yes (encoder only) | 53.0 | 95.2 | 83.3 | 84.4 |
-| Picker, trained on 3× data: results only | results only | yes (reader LoRA, 3× data) | 69.7 | 98.8 | 90.6 | 85.9 |
-| Picker, trained on 3× data: compressed (encoder only, reader frozen) | compressed runs | yes (encoder only, 3× data) | 75.8 | 97.0 | 91.0 | 86.0 |
-| Picker, trained on 3× data: results only (training seed 1) | results only | yes (reader LoRA, 3× data) | 62.1 | 100.0 | 89.3 | 85.6 |
-| Synthesis: results only, untrained 9B writes its own answer | results only | no | 52.7 | 88.6 | 78.5 | 83.4 |
-| Synthesis: compressed, our AC recipe | compressed runs | no (encoder trained for synthesis) | 56.4 | 86.4 | 77.9 | 83.3 |
+| Method | What the 9B reads | Trained to pick? | Reader frozen? | Lone right run (k=1, n 11) | 2 of 3 right (k=2, n 28) | Mixed (k=1+2, n 39) | Overall (n 196) |
+|---|---|---|---|---|---|---|---|
+| Picker, untrained: full runs | full runs | no | yes | 53.0 | 71.4 | 66.2 | 81.0 |
+| Picker, untrained: results only | results only | no | yes | 69.7 | 70.2 | 70.1 | 81.8 |
+| Picker, untrained: compressed, stage-1 encoder | compressed runs | no (encoder trained for synthesis) | yes | 57.6 | 69.0 | 65.8 | 81.0 |
+| Picker, untrained: compressed, final-recipe encoder | compressed runs | no (encoder trained for synthesis) | yes | 54.5 | 70.8 | 66.2 | 81.0 |
+| Picker, untrained: compressed, joint stage-1 encoder | compressed runs | no (encoder trained for synthesis) | yes | 57.6 | 85.7 | 77.8 | 83.3 |
+| Picker, trained: results only (reader LoRA) | results only | yes (reader LoRA) | no | 63.6 | 95.2 | 86.3 | 85.0 |
+| Picker, trained: full runs (reader LoRA) | full runs | yes (reader LoRA) | no | 74.2 | 94.0 | 88.5 | 85.5 |
+| Picker, trained: compressed (encoder only, reader frozen) | compressed runs | yes (encoder only) | yes | 53.0 | 95.2 | 83.3 | 84.4 |
+| Picker, trained on 3× data: results only | results only | yes (reader LoRA, 3× data) | no | 69.7 | 98.8 | 90.6 | 85.9 |
+| Picker, trained on 3× data: compressed (encoder only, reader frozen) | compressed runs | yes (encoder only, 3× data) | yes | 75.8 | 97.0 | 91.0 | 86.0 |
+| Picker, trained on 3× data: results only (training seed 1) | results only | yes (reader LoRA, 3× data) | no | 62.1 | 100.0 | 89.3 | 85.6 |
+| Synthesis: results only, untrained 9B writes its own answer | results only | no | yes | 52.7 | 88.6 | 78.5 | 83.4 |
+| Synthesis: compressed, our AC recipe | compressed runs | no (encoder trained for synthesis) | yes | 56.4 | 86.4 | 77.9 | 83.3 |
 
 Run IDs: Picker, untrained: full runs = `P0-full`; Picker, untrained: results only = `P0-res`; Picker, untrained: compressed, stage-1 encoder = `P0-AC-s1`; Picker, untrained: compressed, final-recipe encoder = `P0-AC-s2hr`; Picker, untrained: compressed, joint stage-1 encoder = `P0-ACJ-s1j`; Picker, trained: results only (reader LoRA) = `P-res-LoRA`; Picker, trained: full runs (reader LoRA) = `P-full-LoRA`; Picker, trained: compressed (encoder only, reader frozen) = `P-AC`; Picker, trained on 3× data: results only = `P-res-LoRA-3x`; Picker, trained on 3× data: compressed (encoder only, reader frozen) = `P-AC-3x`; Picker, trained on 3× data: results only (training seed 1) = `P-res-LoRA-3x-s1`; Synthesis: results only, untrained 9B writes its own answer = `results`; Synthesis: compressed, our AC recipe = `ac_r10_s2hr`.
 
@@ -97,21 +97,21 @@ Pickers − synthesis (per-problem picker accuracy − synthesis mean@5), same p
 
 Greedy accuracy (%; pickers: averaged over the 6 orderings; synthesis: mean@5).
 
-| Method | What the 9B reads | Trained to pick? | Lone right run (k=1, n 44) | 2 of 3 right (k=2, n 73) | Mixed (k=1+2, n 117) | Overall (n 397) |
-|---|---|---|---|---|---|---|
-| Picker, untrained: full runs | full runs | no | 34.5 | 69.6 | 56.4 | 71.3 |
-| Picker, untrained: results only | results only | no | 38.3 | 41.3 | 40.2 | 66.5 |
-| Picker, untrained: compressed, stage-1 encoder | compressed runs | no (encoder trained for synthesis) | 30.3 | 72.6 | 56.7 | 71.4 |
-| Picker, untrained: compressed, final-recipe encoder | compressed runs | no (encoder trained for synthesis) | 35.2 | 74.2 | 59.5 | 72.2 |
-| Picker, untrained: compressed, joint stage-1 encoder | compressed runs | no (encoder trained for synthesis) | 36.4 | 67.6 | 55.8 | 71.1 |
-| Picker, trained: results only (reader LoRA) | results only | yes (reader LoRA) | 73.5 | 79.5 | 77.2 | 77.4 |
-| Picker, trained: full runs (reader LoRA) | full runs | yes (reader LoRA) | 64.0 | 82.9 | 75.8 | 77.0 |
-| Picker, trained: compressed (encoder only, reader frozen) | compressed runs | yes (encoder only) | 74.2 | 86.5 | 81.9 | 78.8 |
-| Picker, trained on 3× data: results only | results only | yes (reader LoRA, 3× data) | 84.5 | 84.5 | 84.5 | 79.6 |
-| Picker, trained on 3× data: compressed (encoder only, reader frozen) | compressed runs | yes (encoder only, 3× data) | 62.9 | 79.5 | 73.2 | 76.2 |
-| Picker, trained on 3× data: results only (training seed 1) | results only | yes (reader LoRA, 3× data) | 83.3 | 85.4 | 84.6 | 79.6 |
-| Synthesis: results only, untrained 9B writes its own answer | results only | no | 45.0 | 87.9 | 71.8 | 75.9 |
-| Synthesis: compressed, our AC recipe | compressed runs | no (encoder trained for synthesis) | 39.1 | 90.1 | 70.9 | 76.0 |
+| Method | What the 9B reads | Trained to pick? | Reader frozen? | Lone right run (k=1, n 44) | 2 of 3 right (k=2, n 73) | Mixed (k=1+2, n 117) | Overall (n 397) |
+|---|---|---|---|---|---|---|---|
+| Picker, untrained: full runs | full runs | no | yes | 34.5 | 69.6 | 56.4 | 71.3 |
+| Picker, untrained: results only | results only | no | yes | 38.3 | 41.3 | 40.2 | 66.5 |
+| Picker, untrained: compressed, stage-1 encoder | compressed runs | no (encoder trained for synthesis) | yes | 30.3 | 72.6 | 56.7 | 71.4 |
+| Picker, untrained: compressed, final-recipe encoder | compressed runs | no (encoder trained for synthesis) | yes | 35.2 | 74.2 | 59.5 | 72.2 |
+| Picker, untrained: compressed, joint stage-1 encoder | compressed runs | no (encoder trained for synthesis) | yes | 36.4 | 67.6 | 55.8 | 71.1 |
+| Picker, trained: results only (reader LoRA) | results only | yes (reader LoRA) | no | 73.5 | 79.5 | 77.2 | 77.4 |
+| Picker, trained: full runs (reader LoRA) | full runs | yes (reader LoRA) | no | 64.0 | 82.9 | 75.8 | 77.0 |
+| Picker, trained: compressed (encoder only, reader frozen) | compressed runs | yes (encoder only) | yes | 74.2 | 86.5 | 81.9 | 78.8 |
+| Picker, trained on 3× data: results only | results only | yes (reader LoRA, 3× data) | no | 84.5 | 84.5 | 84.5 | 79.6 |
+| Picker, trained on 3× data: compressed (encoder only, reader frozen) | compressed runs | yes (encoder only, 3× data) | yes | 62.9 | 79.5 | 73.2 | 76.2 |
+| Picker, trained on 3× data: results only (training seed 1) | results only | yes (reader LoRA, 3× data) | no | 83.3 | 85.4 | 84.6 | 79.6 |
+| Synthesis: results only, untrained 9B writes its own answer | results only | no | yes | 45.0 | 87.9 | 71.8 | 75.9 |
+| Synthesis: compressed, our AC recipe | compressed runs | no (encoder trained for synthesis) | yes | 39.1 | 90.1 | 70.9 | 76.0 |
 
 Run IDs: Picker, untrained: full runs = `P0-full`; Picker, untrained: results only = `P0-res`; Picker, untrained: compressed, stage-1 encoder = `P0-AC-s1`; Picker, untrained: compressed, final-recipe encoder = `P0-AC-s2hr`; Picker, untrained: compressed, joint stage-1 encoder = `P0-ACJ-s1j`; Picker, trained: results only (reader LoRA) = `P-res-LoRA`; Picker, trained: full runs (reader LoRA) = `P-full-LoRA`; Picker, trained: compressed (encoder only, reader frozen) = `P-AC`; Picker, trained on 3× data: results only = `P-res-LoRA-3x`; Picker, trained on 3× data: compressed (encoder only, reader frozen) = `P-AC-3x`; Picker, trained on 3× data: results only (training seed 1) = `P-res-LoRA-3x-s1`; Synthesis: results only, untrained 9B writes its own answer = `results`; Synthesis: compressed, our AC recipe = `ac_r10_s2hr`.
 

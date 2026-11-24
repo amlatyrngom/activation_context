@@ -46,6 +46,8 @@ NAMES = {
     "ac_r10_s2hr": ("Synthesis: compressed, our AC recipe", "compressed runs", "no (encoder trained for synthesis)", "Synthesis (compressed, AC recipe)"),
 }
 short = lambda n: NAMES[n][3] if n in NAMES else n
+# "Reader frozen?" (user's paper claim, 2026-11-24: AC trains only the reader's inputs): no only where the reader LoRA is trained
+frozen = lambda n: "no" if "reader LoRA" in NAMES.get(n, ("", "", "?"))[2] else "yes" if n in NAMES else "?"
 
 
 def load(folder: Path) -> dict:
@@ -141,13 +143,13 @@ def main() -> int:
         n = {g: len(v) for g, v in groups.items()}
         md += [f"## {label}: {len(common)} problems in every arm", "",
                "Greedy accuracy (%; pickers: averaged over the 6 orderings; synthesis: mean@5).", "",
-               f"| Method | What the 9B reads | Trained to pick? | Lone right run (k=1, n {n['k=1']}) | 2 of 3 right (k=2, n {n['k=2']}) | "
-               f"Mixed (k=1+2, n {n['k=1+2']}) | Overall (n {n['overall']}) |", "|---|---|---|---|---|---|---|"]
+               f"| Method | What the 9B reads | Trained to pick? | Reader frozen? | Lone right run (k=1, n {n['k=1']}) | 2 of 3 right (k=2, n {n['k=2']}) | "
+               f"Mixed (k=1+2, n {n['k=1+2']}) | Overall (n {n['overall']}) |", "|---|---|---|---|---|---|---|---|"]
         cols = ("k=1", "k=2", "k=1+2", "overall")
         for name in [x for x in NAMES if x in per or x in synth] + [x for x in per if x not in NAMES]:
             vals = ({t: per[name][t]["acc"] for t in common} if name in per else synth[name])
             m, reads, trained, _ = NAMES.get(name, (name, "?", "?", name))
-            md.append(f"| {m} | {reads} | {trained} | " + " | ".join(f"{100 * sum(vals[t] for t in groups[g]) / len(groups[g]):.1f}" for g in cols) + " |")
+            md.append(f"| {m} | {reads} | {trained} | {frozen(name)} | " + " | ".join(f"{100 * sum(vals[t] for t in groups[g]) / len(groups[g]):.1f}" for g in cols) + " |")
         md += ["", "Run IDs: " + "; ".join(f"{NAMES[x][0]} = `{x}`" for x in NAMES if x in per or x in synth) + ".", "",
                "Diagnostics (pickers):", "", "| Method | k=0 | k=3 | p(correct) k=1 / k=2 | AUROC max-p (k=1+2) | picks at 1 / 2 / 3 | "
                "k=1+2 acc over orderings min-max |", "|---|---|---|---|---|---|---|"]
