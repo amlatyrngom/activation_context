@@ -1097,3 +1097,16 @@ one pass, loss −log Σ p(correct labels).
       not the XQA kernel, as on 11-20.
   - The summary text generation is unchanged: same script, same untuned 9B, fp8 KV; only the attention kernel differs.
 - **Compressed canonical picker speed**: ≈ 80 s per update of 24 on 2 GPUs, so ≈ 6.5 h; ends ≈ 23:45Z.
+- 18:14Z **Summaries done** (`summ_canon_dev` 30365247: 1,734 rows; on S3 recipe/sumres/canon_dev/).
+  - `build_sumres_inputs.py canon_dev` → `eval_inputs_canon_dev_sumres.jsonl` (sha256 ec97f526…):
+    - 20 runs have no summary and get the paper's no-summary text;
+    - 79 runs were resampled; median 488 generated tokens;
+    - prompt tokens median 1,192.5, max 1,977;
+    - the paper builder's check passed on the first 5 problems.
+  - Inputs on S3 recipe/data/ and ORCD data/.
+  - Synthesis on results + summary is queued on EC2, split by seed: `cd_syn_sumres_a` (seeds 0,1) on mP3 behind test shard 3,
+    `_b` (2,3) on mC4 behind `cd_syn_res_c`, `_c` (4) on mC3 behind `cd_syn_res_a`.
+- 18:14Z **Synthesis on full runs done** (`cd_syn_full` 30345210: 2,890 generations, K = 5 × 578; S3 cluster/orcd/eval/cd_syn_full).
+- 18:18Z **"Picker, trained: full runs (reader LoRA)" `M_pk_full_canon` started** (ORCD node5101, 2 GPUs; 292 updates of 24).
+  - ORCD now runs only the two canonical training jobs, 4 of 4 GPUs.
+  - Test shard 2 is DONE (mC3, 17:53Z); test shard 3 is still running on mP3.
