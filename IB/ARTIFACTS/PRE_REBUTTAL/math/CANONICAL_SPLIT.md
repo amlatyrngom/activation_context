@@ -21,10 +21,12 @@ number we can get honestly.
 |---|---|---|---|---|
 | Free references | Majority vote of the 3 runs; random pick; any-of-3 ceiling | final answers | – | – |
 | Synthesis (untuned 9B thinks, then writes its answer; K = 5) | full runs / results only / results + summary | as named | no | yes (untuned) |
-| Untuned pickers (no-think forced label) | full runs / results only / compressed | as named | no | yes (untuned) |
+| Untuned pickers (no-think forced label) | full runs / results only / compressed (stage-1 encoder, not trained to pick) | as named | no (compressed: encoder = M_s1_r10_final, trained only to mimic full runs) | yes (untuned) |
 | **Ours** | Picker, trained: compressed (encoder only, reader frozen) | compressed runs | yes (encoder only) | **yes** |
 | Reference (main table) | Picker, trained: full runs (reader LoRA) | full runs | yes (reader LoRA) | no |
 | Reference (appendix) | Picker, trained: results only (reader LoRA) | results only | yes (reader LoRA) | no |
+
+The untuned compressed picker is the same init as the trained one (encoder `M_s1_r10_final`, reader frozen): our method before picker training.
 
 The encoder is the existing `M_s1_r10_final` (fast path). Only the pickers are retrained. If the user says "retrain everything",
 the encoder is retrained on the new train split as well.
