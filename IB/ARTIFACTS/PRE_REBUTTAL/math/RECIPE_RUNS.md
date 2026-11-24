@@ -1194,3 +1194,9 @@ one pass, loss −log Σ p(correct labels).
   - Requeued (FIFO, each resumes from S3): mC5 `cd_syn_res_c` (571 / 578) → `cd_syn_sumres_b` → `cd_syn_res_b` (718 / 1,156);
     mC3 `cd_syn_res_a` (868 / 1,156 at 20:43Z) → `cd_syn_sumres_c` (already queued; resumes at 389) → `cd_pk0_ac_lc` →
     `speed_full` → `speed_results` → `speed_sumres`.
+- 21:31Z **`M_pk_ac_lc_canon` started** on mA1 (sky job 2): "x2 packet m_pick_ac_canon (7008 items -> 292 updates of 24) init
+  R_math_lcrec_final loss sft reader_lr 0". Updates 1–2: 95.0 s, 61.8 s (loss 0.5736, 0.7708); both GPUs at 100 %, 60.6 / 56.0 GB.
+  - A host watcher publishes each slot (step 73 / 146 / 219) as init/M_pk_ac_lc_canon_uN once its three weight files are on S3 at
+    full size, and queues its scoring: u73 → mC5, u146 → mC3, u219 → mC5 (behind their synthesis jobs). The final is published
+    at exit 0 and scored on mA1.
+  - ETA: final ≈ 03:50Z at the stage-1-init arm's ≈ 77 s per update; final scoring ≈ 1.6 h → dev report ≈ 06Z (+1 day).

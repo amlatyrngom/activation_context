@@ -162,7 +162,8 @@ at once, a single shared key could be overwritten before an earlier node's job s
   - Update-1 loss is bit-identical; update-1 grad norm agrees within 0.1 %.
   - At 24 per update the work per update triples. That gives about 270 × 3 × 37 s ≈ 8.4 h (full runs) and ≈ 7 h (compressed) on
     2 GPUs; results only ≈ 0.5 h.
-- Placement: ORCD, 2 GPUs on one node (`--exclude=node5004`, which grants 1 GPU to 2-GPU requests); NCCL P2P off. ORCD's QoS
+- Placement: ORCD, 2 GPUs on one node (`--exclude=node5004`, which grants 1 GPU to 2-GPU requests); NCCL P2P off. The main
+  compressed arm (`M_pk_ac_lc_canon`, added after the pipeline change) runs on a 2× RTX PRO 6000 EC2 node instead. ORCD's QoS
   caps us at 4 GPUs at once. Fallbacks: CSAIL H200s (fully allocated on 2026-11-24), or a 2× RTX PRO 6000 EC2 node, but only after
   the single-GPU nodes are downed, keeping ≤ 4 RTX GPUs in all.
 
@@ -189,3 +190,10 @@ plus picker scoring.
 - dev was frozen at 14:45Z.
 - The test solver shards are deferred until after the dev phase, so the EC2 GPUs can take dev evals once the train shards finish.
 - ORCD has been at our 4-GPU cap since about 14:40Z.
+- ≈21:00Z the main pipeline changed (stage 1 dropped; see Paper rows). The main compressed arm `M_pk_ac_lc_canon` (init
+  `R_math_lcrec_final`) runs on EC2 `mA1` (2× RTX PRO 6000 spot, g7e.12xlarge; mC6 and mC7 were torn down for it), started
+  21:31Z. The stage-1-init arm `M_pk_ac_canon` (ORCD) continues as the appendix ablation.
+- **New ETA (2026-11-24 21:40Z).** Main compressed arm: 292 updates at about 77 s each (the stage-1-init arm's pace on ORCD) → final
+  ≈ 03:50Z. Its final scoring takes ≈ 1.6 h on one GPU (1.72 s per pick on the untuned compressed scoring) → ≈ 05:30Z. Slots 73 / 146
+  / 219 are scored on mC3 / mC5 as they land. **Dev report ≈ 06Z (+1 day).** A spot preemption of `mA1` costs up to 73 updates
+  (≈ 1.5 h, back to the last recovery slot) plus a new node.
