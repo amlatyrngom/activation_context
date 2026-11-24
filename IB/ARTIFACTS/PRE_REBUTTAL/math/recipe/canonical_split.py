@@ -5,7 +5,8 @@ stratified, by a seeded rule that never looks at k or any eval), disjoint by tas
     draw      (CPU, once; refuses to redraw) -> canonical/assignment.json + the fresh draws' sample.json files, one per split x shard
               (PAPER_TRAJ_QA-shaped, for devhard_launch.sh). Pool = the recipe's re-splittable triples at >= 7 (dev, dev_hard v1 / v2,
               picker draws v1a / v1b) + fresh untouched draws (bands 7 / 7.5 / 8: DRAW_LOW each; 8.5 and >= 9: every untouched one).
-              Per band: seeded shuffle of the sorted ids, first TEST_FRAC -> test, next DEV_FRAC -> dev, rest -> train.
+              Per band: seeded shuffle of the sorted ids, first TEST_FRAC -> test, next DEV_FRAC -> dev, rest -> train; the
+              problems we hill-climbed on (HILL: old dev 200, dev_hard v1 / v2) go to dev or train only (dev : train = 15 : 35).
     finalize  (CPU, after every fresh triple is built into problems_devhard_canon_*.jsonl) -> data/canonical_splits.json: per split
               the eval lists (dev / test: every k in {1, 2} + a seeded sample of K0 / K3 problems at k = 0 / 3), the natural k mix
               (all problems assigned to the split, by band) for reweighting Overall, and train = the 1,500 locked problems + the train
@@ -32,6 +33,8 @@ TEST_FRAC, DEV_FRAC = 0.50, 0.15
 SHARDS = 4                                               # solver shards per split (one per EC2 GPU)
 K0 = {"dev": 100, "test": 300}
 K3 = {"dev": 100, "test": 300}
+HILL = ("dev", "devhard", "devhard_v2")                # old dev 200 + the 400 (dev_hard v1 / v2): hill-climbed on, never test
+VERSION = 2                                              # v1 (sha 1dc0552f...) let them into test; superseded before any run
 ROLE = "math canonical split (2026-11-24): fresh triples for the canonical dev / test / train; split = canonical/assignment.json"
 
 
@@ -59,14 +62,22 @@ def draw() -> int:
         assert not set(pool_ids) & ids and not set(texts) & {text(t) for t in ids if t in tasks}, name
     assert not set(fresh) & used
     assignment = {}
+    hill = lambda t: t in probs and probs[t][0] in HILL
     for b in CP.BANDS:
-        ids = sorted(t for t in pool_ids if CP.band(t) == b)
+        # problems we hill-climbed on (recipe / arm choices made on their scores) never go to test: dev or train only, at the
+        # dev : train ratio of the rest; every other problem of the band: TEST_FRAC / DEV_FRAC / rest
+        ids = sorted(t for t in pool_ids if CP.band(t) == b and not hill(t))
         order = random.Random(f"{SEED}-split-{b}").sample(ids, len(ids))
         n_test, n_dev = round(TEST_FRAC * len(ids)), round(DEV_FRAC * len(ids))
-        for i, t in enumerate(order):
-            split = "test" if i < n_test else "dev" if i < n_test + n_dev else "train"
+        split_of = {t: "test" if i < n_test else "dev" if i < n_test + n_dev else "train" for i, t in enumerate(order)}
+        ids = sorted(t for t in pool_ids if CP.band(t) == b and hill(t))
+        order = random.Random(f"{SEED}-split-hill-{b}").sample(ids, len(ids))
+        n_dev = round(DEV_FRAC / (1 - TEST_FRAC) * len(ids))
+        split_of |= {t: "dev" if i < n_dev else "train" for i, t in enumerate(order)}
+        for t, split in split_of.items():
             assignment[t] = {"split": split, "band": b, "source": probs[t][0] if t in probs else "fresh",
                              "k": probs[t][1] if t in probs else None}
+    assert not any(hill(t) and a["split"] == "test" for t, a in assignment.items())
     samples = {}
     for split in ("dev", "train", "test"):
         ids = sorted(t for t in fresh if assignment[t]["split"] == split)
@@ -87,7 +98,7 @@ def draw() -> int:
             samples[sid] = {"problems": len(chunk), "rows": 3 * len(chunk), "sha256": doc["sha256"]["deepmath"]}
     OUT.mkdir(parents=True, exist_ok=True)
     body = json.dumps(assignment, sort_keys=True)
-    doc = {"seed": SEED, "test_frac": TEST_FRAC, "dev_frac": DEV_FRAC, "draw_low": DRAW_LOW, "k0": K0, "k3": K3,
+    doc = {"version": VERSION, "hill_sources": HILL, "seed": SEED, "test_frac": TEST_FRAC, "dev_frac": DEV_FRAC, "draw_low": DRAW_LOW, "k0": K0, "k3": K3,
            "sha256": hashlib.sha256(body.encode()).hexdigest(), "samples": samples, "assignment": assignment}
     (OUT / "assignment.json").write_text(json.dumps(doc, indent=1))
     summ = defaultdict(lambda: defaultdict(Counter))

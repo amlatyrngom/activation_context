@@ -1,7 +1,7 @@
 # Math canonical split and picker run (2026-11-24)
 
 The user approved this design and asked for it to be posted, not reviewed first; the encoder choice is the coordinator's default.
-The split is frozen in `IB/TMP/PRE_REBUTTAL/math_recipe/canonical/assignment.json` (sha256 `1dc0552f…`), drawn by
+The split is frozen in `IB/TMP/PRE_REBUTTAL/math_recipe/canonical/assignment.json` (version 2, assignment sha256 `34545b76…`; it replaced version 1, `1dc0552f…`, before any run used it), drawn by
 `recipe/canonical_split.py draw`. The pool counts come from `recipe/canonical_pool.py`, in `canonical/pool_counts.json`.
 **No test evals until the user has reviewed dev.**
 
@@ -54,7 +54,12 @@ about 31 % at ≥ 9.
 
 **Assignment.** Within each band: a seeded shuffle of the sorted ids (seed 20261124). The first 50 % go to **test**, the next 15 % to
 **dev**, and the rest to **train**.
-- The rule never looks at k or any eval, so dev and test are i.i.d. and band-stratified.
+- **No problem we hill-climbed on goes to test.** These are the old dev 200 and the 400 (dev_hard v1 / v2): 595 problems at ≥ 7.
+  - We chose recipes and arms (3× data, the picker arms) by their scores, so putting them in test would be a selection effect.
+  - They are split separately within each band, dev : train = 15 : 35 (178 to dev, 417 to train). Every other problem keeps the
+    50 / 15 / 35 rule.
+  - The picker draws v1a / v1b stay eligible for test: they were only training data, and every picker is retrained.
+- The rule never looks at k or any eval, so test is i.i.d. and band-stratified among the problems that were never hill-climbed on.
 - It is disjoint by task id and normalised question text, asserted against: locked train, dmext / dmhard, the teacher test, every
   excluded set, and repeats inside the pool.
 
@@ -75,11 +80,14 @@ Re-splittable k is known; fresh problems use the mixed rates above.
 
 | Split | Problems assigned | Mixed (known + expected fresh) | Eval set |
 |---|---|---|---|
-| test | 5,018 | 503 + ≈ 475 ≈ **980** | ≈ 980 + 300 + 300 |
-| dev | 1,507 | 160 + ≈ 146 ≈ **305** | ≈ 305 + 100 + 100 |
-| train (pool share) | 3,511 + 1,500 locked | 330 + ≈ 330, + 343 locked ≈ **1,000** | – |
+| test | 4,720 | 426 + ≈ 480 ≈ **906** | ≈ 906 + 300 + 300 |
+| dev | 1,594 | 176 + ≈ 144 ≈ **320** | ≈ 320 + 100 + 100 |
+| train (pool share) | 3,722 + 1,500 locked | 391 + ≈ 333, + 343 locked ≈ **1,067** | – |
 
-Train Mixed ≈ 1,000 problems. That is about 2.9× the original picker data: the 3× results-only picker had 1,174 problems.
+Train Mixed ≈ 1,067 problems. The 3× results-only picker had 1,174.
+
+Test Mixed (≈ 906) is a little under the ~1,000 target, because the hill-climbed Mixed problems left test. If ~1,000 is wanted, add
+≈ 700 fresh test-only draws at 7–8, where untouched problems are plentiful. That is about 2,100 more solver rows, ≈ 1.5 GPU-h.
 
 ## Solver runs (fresh draws)
 
@@ -87,9 +95,9 @@ Train Mixed ≈ 1,000 problems. That is about 2.9× the original picker data: th
 Only EC2 has Podman.
 
 **Shards.** 12 samples, `dev_hard/tqa_math_canon_{dev,train,test}_{0..3}`, 19,191 rows in all:
-- dev: 2,910 rows;
-- train: 6,690 rows;
-- test: 9,591 rows.
+- dev: 2,886 rows;
+- train: 6,693 rows;
+- test: 9,612 rows.
 
 **Order.** One EC2 GPU per shard index runs dev → train → test, so dev lands first.
 
@@ -105,13 +113,13 @@ at once, a single shared key could be overwritten before an earlier node's job s
 ## Evals, training, scoring
 
 **Untuned dev evals.**
-- Synthesis K = 5: full / results / results + summary on ≈ 505 dev problems. Uses vLLM, on ORCD and EC2. About 6 GPU-h per
+- Synthesis K = 5: full / results / results + summary on ≈ 520 dev problems. Uses vLLM, on ORCD and EC2. About 6 GPU-h per
   1,000 problems per arm (from the seeds 3–4 cost), so ≈ 9 GPU-h, plus summaries ≈ 0.5.
-- Untuned pickers on 3,030 dev items each (HF forward). Full ≈ 1.3, results ≈ 0.15, compressed ≈ 1.0 GPU-h.
+- Untuned pickers on ≈ 3,100 dev items each (HF forward). Full ≈ 1.3, results ≈ 0.15, compressed ≈ 1.0 GPU-h.
 
-**Trained pickers.** ≈ 6,000 items, about 750 updates; same recipe, one pass, no tuning:
-- full runs (reader LoRA): 61 s / update on one RTX PRO 6000 ≈ 12.7 GPU-h;
-- compressed (encoder only): 42 s / update ≈ 8.8 GPU-h;
+**Trained pickers.** ≈ 6,400 items, about 800 updates; same recipe, one pass, no tuning:
+- full runs (reader LoRA): 61 s / update on one RTX PRO 6000 ≈ 13.6 GPU-h;
+- compressed (encoder only): 42 s / update ≈ 9.3 GPU-h;
 - results only: ≈ 0.7 GPU-h.
 - Each picker trains data-parallel on one node: the trainer's `distributed=True` under torchrun. Same global batch of 8, gradients
   summed once per update.
@@ -124,7 +132,7 @@ at once, a single shared key could be overwritten before an earlier node's job s
 
 **Speed pass.** Same GPU and stack, a fixed sample of dev problems per row; ≈ 1 GPU-h.
 
-**Dev phase total ≈ 55 GPU-h.** The test phase, after the user's review, is ≈ 35 GPU-h: synthesis on ≈ 1,580 problems × 3 arms,
+**Dev phase total ≈ 55 GPU-h.** The test phase, after the user's review, is ≈ 35 GPU-h: synthesis on ≈ 1,500 problems × 3 arms,
 plus picker scoring.
 
 ## Timeline (wall clock, from 12:45Z 2026-11-24)
