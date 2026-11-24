@@ -14,10 +14,11 @@ Greedy accuracy (%; pickers: averaged over the 6 orderings; synthesis: mean@5).
 | Picker, untrained: compressed, final-recipe encoder | compressed runs | no (encoder trained for synthesis) | 54.5 | 70.8 | 66.2 | 81.0 |
 | Picker, untrained: compressed, joint stage-1 encoder | compressed runs | no (encoder trained for synthesis) | 57.6 | 85.7 | 77.8 | 83.3 |
 | Picker, trained: results only (reader LoRA) | results only | yes (reader LoRA) | 63.6 | 95.2 | 86.3 | 85.0 |
+| Picker, trained: compressed (encoder only, reader frozen) | compressed runs | yes (encoder only) | 53.0 | 95.2 | 83.3 | 84.4 |
 | Synthesis: results only, untrained 9B writes its own answer | results only | no | 52.7 | 88.6 | 78.5 | 83.4 |
 | Synthesis: compressed, our AC recipe | compressed runs | no (encoder trained for synthesis) | 56.4 | 86.4 | 77.9 | 83.3 |
 
-Run IDs: Picker, untrained: full runs = `P0-full`; Picker, untrained: results only = `P0-res`; Picker, untrained: compressed, stage-1 encoder = `P0-AC-s1`; Picker, untrained: compressed, final-recipe encoder = `P0-AC-s2hr`; Picker, untrained: compressed, joint stage-1 encoder = `P0-ACJ-s1j`; Picker, trained: results only (reader LoRA) = `P-res-LoRA`; Synthesis: results only, untrained 9B writes its own answer = `results`; Synthesis: compressed, our AC recipe = `ac_r10_s2hr`.
+Run IDs: Picker, untrained: full runs = `P0-full`; Picker, untrained: results only = `P0-res`; Picker, untrained: compressed, stage-1 encoder = `P0-AC-s1`; Picker, untrained: compressed, final-recipe encoder = `P0-AC-s2hr`; Picker, untrained: compressed, joint stage-1 encoder = `P0-ACJ-s1j`; Picker, trained: results only (reader LoRA) = `P-res-LoRA`; Picker, trained: compressed (encoder only, reader frozen) = `P-AC`; Synthesis: results only, untrained 9B writes its own answer = `results`; Synthesis: compressed, our AC recipe = `ac_r10_s2hr`.
 
 Diagnostics (pickers):
 
@@ -29,6 +30,7 @@ Diagnostics (pickers):
 | Untrained picker (compressed, final-recipe encoder) | 0.0 | 100.0 | 47.8 / 72.5 | 0.627 | 75 / 8 / 17 | 56.4-82.1 |
 | Untrained picker (compressed, joint stage-1 encoder) | 0.0 | 100.0 | 48.6 / 79.3 | 0.533 | 74 / 11 / 15 | 66.7-87.2 |
 | Trained picker (results only) | 0.0 | 100.0 | 63.4 / 95.2 | 0.565 | 47 / 39 / 14 | 84.6-89.7 |
+| Trained picker (compressed) | 0.0 | 100.0 | 51.7 / 95.4 | 0.637 | 32 / 41 / 27 | 79.5-87.2 |
 
 Pairs (accuracy averaged over orderings, per problem):
 
@@ -41,6 +43,9 @@ Pairs (accuracy averaged over orderings, per problem):
 | Untrained picker (compressed, final-recipe encoder) − Untrained picker (compressed, stage-1 encoder) | +0.4 (-4.3, +5.1; 7/7, p 1.000) | +0.1 (-0.9, +1.0; 7/7, p 1.000) |
 | Trained picker (results only) − Untrained picker (full runs) | +20.1 (+6.4, +32.9; 27/6, p 0.000) | +4.0 (+1.1, +6.9; 27/6, p 0.000) |
 | Trained picker (results only) − Untrained picker (results only) | +16.2 (+3.4, +29.9; 14/2, p 0.004) | +3.2 (+0.5, +6.1; 14/2, p 0.004) |
+| Trained picker (compressed) − Untrained picker (full runs) | +17.1 (+3.4, +30.3; 27/6, p 0.000) | +3.4 (+0.6, +6.1; 27/6, p 0.000) |
+| Trained picker (compressed) − Untrained picker (compressed, stage-1 encoder) | +17.5 (+3.0, +31.2; 27/6, p 0.000) | +3.5 (+0.5, +6.4; 27/6, p 0.000) |
+| Trained picker (results only) − Trained picker (compressed) | +3.0 (-4.3, +11.1; 5/3, p 0.727) | +0.6 (-0.9, +2.2; 5/3, p 0.727) |
 
 Pickers − synthesis (per-problem picker accuracy − synthesis mean@5), same problems:
 
@@ -52,12 +57,14 @@ Pickers − synthesis (per-problem picker accuracy − synthesis mean@5), same p
 | Untrained picker (compressed, final-recipe encoder) − Synthesis (results only) | +1.8 (-21.2, +24.5; 6/3, p 0.508) | -17.7 (-28.2, -6.1; 3/20, p 0.001) | -12.2 (-22.6, -1.0; 9/23, p 0.020) | -2.3 (-4.6, -0.1; 10/23, p 0.035) |
 | Untrained picker (compressed, joint stage-1 encoder) − Synthesis (results only) | +4.8 (-13.3, +22.1; 4/2, p 0.688) | -2.9 (-13.2, +6.4; 3/7, p 0.344) | -0.7 (-9.6, +7.7; 7/9, p 0.804) | -0.0 (-1.8, +1.6; 8/9, p 1.000) |
 | Trained picker (results only) − Synthesis (results only) | +10.9 (-29.7, +49.1; 5/3, p 0.727) | +6.7 (-1.4, +16.2; 6/2, p 0.289) | +7.9 (-5.1, +20.7; 11/5, p 0.210) | +1.7 (-0.9, +4.3; 12/5, p 0.143) |
+| Trained picker (compressed) − Synthesis (results only) | +0.3 (-37.0, +36.7; 4/4, p 1.000) | +6.7 (-5.0, +19.3; 5/2, p 0.453) | +4.9 (-8.7, +19.0; 9/6, p 0.607) | +1.1 (-1.6, +3.8; 10/6, p 0.455) |
 | Untrained picker (full runs) − Synthesis (compressed, AC recipe) | -3.3 (-29.4, +22.7; 5/4, p 1.000) | -15.0 (-22.3, -7.1; 4/20, p 0.002) | -11.7 (-20.8, -1.9; 9/24, p 0.013) | -2.2 (-4.3, -0.2; 10/24, p 0.024) |
 | Untrained picker (results only) − Synthesis (compressed, AC recipe) | +13.3 (+3.0, +26.7; 5/0, p 0.062) | -16.2 (-26.0, -7.1; 2/12, p 0.013) | -7.9 (-16.6, +0.7; 7/12, p 0.359) | -1.5 (-3.3, +0.2; 8/12, p 0.503) |
 | Untrained picker (compressed, stage-1 encoder) − Synthesis (compressed, AC recipe) | +1.2 (-21.2, +23.9; 5/4, p 1.000) | -17.4 (-24.6, -9.5; 4/20, p 0.002) | -12.1 (-20.8, -2.7; 9/24, p 0.013) | -2.3 (-4.2, -0.4; 10/24, p 0.024) |
 | Untrained picker (compressed, final-recipe encoder) − Synthesis (compressed, AC recipe) | -1.8 (-23.6, +18.5; 6/3, p 0.508) | -15.6 (-23.1, -7.7; 6/18, p 0.023) | -11.7 (-20.1, -3.2; 12/21, p 0.163) | -2.2 (-4.1, -0.5; 13/21, p 0.230) |
 | Untrained picker (compressed, joint stage-1 encoder) − Synthesis (compressed, AC recipe) | +1.2 (-14.5, +13.0; 5/1, p 0.219) | -0.7 (-6.3, +4.4; 7/5, p 0.774) | -0.2 (-6.1, +5.1; 12/6, p 0.238) | +0.1 (-1.1, +1.1; 13/6, p 0.167) |
 | Trained picker (results only) − Synthesis (compressed, AC recipe) | +7.3 (-29.1, +41.8; 5/2, p 0.453) | +8.8 (+0.2, +18.3; 8/3, p 0.227) | +8.4 (-3.6, +20.5; 13/5, p 0.096) | +1.8 (-0.6, +4.2; 14/5, p 0.064) |
+| Trained picker (compressed) − Synthesis (compressed, AC recipe) | -3.3 (-37.9, +31.2; 4/3, p 1.000) | +8.8 (+0.5, +17.9; 7/2, p 0.180) | +5.4 (-6.6, +17.2; 11/5, p 0.210) | +1.2 (-1.2, +3.5; 12/5, p 0.143) |
 
 ## dev_hard 400 at ≥ 9: 397 problems in every arm
 
@@ -71,10 +78,11 @@ Greedy accuracy (%; pickers: averaged over the 6 orderings; synthesis: mean@5).
 | Picker, untrained: compressed, final-recipe encoder | compressed runs | no (encoder trained for synthesis) | 35.2 | 74.2 | 59.5 | 72.2 |
 | Picker, untrained: compressed, joint stage-1 encoder | compressed runs | no (encoder trained for synthesis) | 36.4 | 67.6 | 55.8 | 71.1 |
 | Picker, trained: results only (reader LoRA) | results only | yes (reader LoRA) | 73.5 | 79.5 | 77.2 | 77.4 |
+| Picker, trained: compressed (encoder only, reader frozen) | compressed runs | yes (encoder only) | 74.2 | 86.5 | 81.9 | 78.8 |
 | Synthesis: results only, untrained 9B writes its own answer | results only | no | 45.0 | 87.9 | 71.8 | 75.9 |
 | Synthesis: compressed, our AC recipe | compressed runs | no (encoder trained for synthesis) | 39.1 | 90.1 | 70.9 | 76.0 |
 
-Run IDs: Picker, untrained: full runs = `P0-full`; Picker, untrained: results only = `P0-res`; Picker, untrained: compressed, stage-1 encoder = `P0-AC-s1`; Picker, untrained: compressed, final-recipe encoder = `P0-AC-s2hr`; Picker, untrained: compressed, joint stage-1 encoder = `P0-ACJ-s1j`; Picker, trained: results only (reader LoRA) = `P-res-LoRA`; Synthesis: results only, untrained 9B writes its own answer = `results`; Synthesis: compressed, our AC recipe = `ac_r10_s2hr`.
+Run IDs: Picker, untrained: full runs = `P0-full`; Picker, untrained: results only = `P0-res`; Picker, untrained: compressed, stage-1 encoder = `P0-AC-s1`; Picker, untrained: compressed, final-recipe encoder = `P0-AC-s2hr`; Picker, untrained: compressed, joint stage-1 encoder = `P0-ACJ-s1j`; Picker, trained: results only (reader LoRA) = `P-res-LoRA`; Picker, trained: compressed (encoder only, reader frozen) = `P-AC`; Synthesis: results only, untrained 9B writes its own answer = `results`; Synthesis: compressed, our AC recipe = `ac_r10_s2hr`.
 
 Diagnostics (pickers):
 
@@ -86,6 +94,7 @@ Diagnostics (pickers):
 | Untrained picker (compressed, final-recipe encoder) | 0.0 | 100.0 | 33.4 / 73.9 | 0.512 | 60 / 15 / 26 | 56.4-64.1 |
 | Untrained picker (compressed, joint stage-1 encoder) | 0.0 | 100.0 | 31.9 / 72.4 | 0.521 | 56 / 19 / 25 | 53.8-60.7 |
 | Trained picker (results only) | 0.0 | 100.0 | 73.9 / 79.7 | 0.438 | 61 / 25 / 14 | 76.1-78.6 |
+| Trained picker (compressed) | 0.0 | 100.0 | 73.6 / 86.4 | 0.468 | 32 / 38 / 30 | 78.6-84.6 |
 
 Pairs (accuracy averaged over orderings, per problem):
 
@@ -98,6 +107,9 @@ Pairs (accuracy averaged over orderings, per problem):
 | Untrained picker (compressed, final-recipe encoder) − Untrained picker (compressed, stage-1 encoder) | +2.8 (-0.6, +6.3; 35/21, p 0.081) | +0.8 (-0.2, +1.8; 35/21, p 0.081) |
 | Trained picker (results only) − Untrained picker (full runs) | +20.8 (+10.8, +30.8; 64/20, p 0.000) | +6.1 (+3.0, +9.3; 64/20, p 0.000) |
 | Trained picker (results only) − Untrained picker (results only) | +37.0 (+27.2, +46.7; 67/11, p 0.000) | +10.9 (+7.7, +14.3; 67/11, p 0.000) |
+| Trained picker (compressed) − Untrained picker (full runs) | +25.5 (+16.4, +34.5; 69/14, p 0.000) | +7.5 (+4.6, +10.5; 69/14, p 0.000) |
+| Trained picker (compressed) − Untrained picker (compressed, stage-1 encoder) | +25.2 (+16.0, +34.6; 67/17, p 0.000) | +7.4 (+4.5, +10.5; 67/17, p 0.000) |
+| Trained picker (results only) − Trained picker (compressed) | -4.7 (-11.3, +1.4; 13/17, p 0.585) | -1.4 (-3.4, +0.5; 13/17, p 0.585) |
 
 Pickers − synthesis (per-problem picker accuracy − synthesis mean@5), same problems:
 
@@ -109,9 +121,11 @@ Pickers − synthesis (per-problem picker accuracy − synthesis mean@5), same p
 | Untrained picker (compressed, final-recipe encoder) − Synthesis (results only) | -9.8 (-24.5, +5.4; 16/24, p 0.268) | -13.7 (-22.3, -5.5; 16/35, p 0.011) | -12.3 (-20.1, -4.7; 32/59, p 0.006) | -3.7 (-6.3, -1.2; 41/66, p 0.020) |
 | Untrained picker (compressed, joint stage-1 encoder) − Synthesis (results only) | -8.6 (-23.0, +5.6; 15/24, p 0.200) | -20.4 (-28.9, -12.2; 14/39, p 0.001) | -16.0 (-23.4, -8.5; 29/63, p 0.001) | -4.8 (-7.3, -2.3; 38/70, p 0.003) |
 | Trained picker (results only) − Synthesis (results only) | +28.5 (+10.1, +46.2; 27/12, p 0.024) | -8.5 (-19.1, +1.5; 16/15, p 1.000) | +5.4 (-4.6, +15.1; 43/27, p 0.072) | +1.5 (-1.7, +4.6; 52/34, p 0.066) |
+| Trained picker (compressed) − Synthesis (results only) | +29.2 (+11.4, +46.7; 30/9, p 0.001) | -1.4 (-11.3, +7.8; 20/13, p 0.296) | +10.1 (+0.7, +19.3; 50/22, p 0.001) | +2.9 (-0.1, +5.8; 59/29, p 0.002) |
 | Untrained picker (full runs) − Synthesis (compressed, AC recipe) | -4.6 (-14.9, +5.9; 14/24, p 0.143) | -20.5 (-27.8, -13.5; 12/38, p 0.000) | -14.5 (-20.7, -8.3; 26/62, p 0.000) | -4.7 (-6.7, -2.8; 27/66, p 0.000) |
 | Untrained picker (results only) − Synthesis (compressed, AC recipe) | -0.8 (-17.2, +15.4; 18/21, p 0.749) | -48.8 (-58.7, -38.7; 3/55, p 0.000) | -30.8 (-40.3, -21.1; 21/76, p 0.000) | -9.5 (-12.7, -6.3; 22/80, p 0.000) |
 | Untrained picker (compressed, stage-1 encoder) − Synthesis (compressed, AC recipe) | -8.8 (-18.8, +1.1; 13/24, p 0.099) | -17.5 (-24.3, -10.6; 9/37, p 0.000) | -14.2 (-20.0, -8.5; 22/61, p 0.000) | -4.6 (-6.5, -2.8; 23/65, p 0.000) |
 | Untrained picker (compressed, final-recipe encoder) − Synthesis (compressed, AC recipe) | -3.9 (-15.2, +7.2; 19/20, p 1.000) | -15.9 (-22.5, -9.5; 12/38, p 0.000) | -11.4 (-17.3, -5.5; 31/58, p 0.005) | -3.8 (-5.6, -1.9; 32/62, p 0.003) |
 | Untrained picker (compressed, joint stage-1 encoder) − Synthesis (compressed, AC recipe) | -2.7 (-13.3, +7.4; 19/20, p 1.000) | -22.6 (-29.7, -15.7; 6/45, p 0.000) | -15.1 (-21.2, -9.1; 25/65, p 0.000) | -4.9 (-6.8, -3.0; 26/69, p 0.000) |
 | Trained picker (results only) − Synthesis (compressed, AC recipe) | +34.4 (+17.4, +50.6; 31/11, p 0.003) | -10.7 (-21.0, -0.9; 16/16, p 1.000) | +6.3 (-3.4, +15.8; 47/27, p 0.026) | +1.4 (-1.5, +4.3; 48/31, p 0.071) |
+| Trained picker (compressed) − Synthesis (compressed, AC recipe) | +35.2 (+18.6, +50.7; 31/11, p 0.003) | -3.6 (-12.5, +4.6; 18/13, p 0.473) | +11.0 (+2.1, +19.8; 49/24, p 0.005) | +2.8 (+0.2, +5.5; 50/28, p 0.017) |

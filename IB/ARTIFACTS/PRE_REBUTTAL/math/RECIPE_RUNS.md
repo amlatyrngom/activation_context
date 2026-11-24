@@ -846,3 +846,20 @@ one pass, loss −log Σ p(correct labels).
   (`devhard_launch.sh`, untuned 9B, seeds 0..2, cap 40k): v1a on mP2 (sky job 4, 4,566 rows, started 21:22Z); v1b on mP4 (new spot
   node, `sky ls` 3 → 4; sky job 2, started 21:35Z). Budget: dev_hard v2's 900 rows took 38.8 min on one GPU, so ≈ 0.65 GPU-h per 900 rows at ≥ 9; both draws
   (9,132 rows) are ≈ 6.6 GPU-h at that rate, under the 15 GPU-h sizing; stopped at 15 GPU-h whatever the row count.
+- 01:27Z (2026-11-24) **fresh draws solved; 3×-data picker launched.** Solver runs: v1a 4,566/4,566 rows on mP2 (21:22–01:13Z; rollouts
+  sha256 431cea8b…), v1b 4,566/4,566 on mP4 (21:35–01:21Z; 4910d56f…); both on S3 `dev_hard/ROLLOUTS/<id>/`; ≈ 7.6 GPU-h of solver
+  wall time. `build_dev_hard_data.py … _pick_a` / `_pick_b` (split label `pick_train`; v1a checked disjoint from dev_hard v1 / v2, v1b
+  also from v1a; train / dev / dmext / dmhard / the teacher test as always): v1a k = 0/1/2/3 232 / 145 / 270 / 875 (single solver
+  72.5 %, any of 3 84.8 %), v1b 222 / 150 / 266 / 884 (73.0 %, 85.4 %). `picker_build.py --arms res --splits train2`: 831 new problems
+  with k ∈ {1, 2} × 6 = 4,986 items, 4,920 built (66 items / 11 problems over the 72k guard), plus v1's 2,028 items read back
+  sha-checked → packet `m_pick_res_v2` 6,948 items (items sha256 78c58c5c…; 868 updates per pass; S3 recipe/packets/). Training
+  **"Picker, trained on 3× data: results only"** `M_pk_res3x` on mP2 (sky job 5; same recipe as P-res-LoRA: v10, init M_s1_r10_final,
+  reader LoRA LR 2e-5, warmup 50, cosine, batch 8, one pass); scoring chained (eval `pk_res3x`, res_dev + res_dh400).
+- 01:35Z **"Picker, trained: compressed (encoder only, reader frozen)" scored** (`M_pk_ac` mP3: 253 updates, 12,166 s, peak 56.0 GB,
+  train picker loss 0.0001 at the end; eval `pk_ac` 4,114.7 s, reader zero asserted; init/M_pk_ac_final and the eval on S3). The 400
+  (397), k=1 / k=2 / k=1+2 / overall: **74.2 / 86.5 / 81.9 / 78.8**; picks at 1 / 2 / 3 32 / 38 / 30 %; k=1+2 78.6–84.6 across
+  orderings. Pairs, the 400: − Synthesis (results only) k=1+2 **+10.1 (+0.7, +19.3; 50/22, p 0.001)**, overall +2.9 (−0.1, +5.8;
+  59/29, p 0.002); − Synthesis (compressed, AC recipe) k=1+2 +11.0 (+2.1, +19.8; p 0.005), overall +2.8 (+0.2, +5.5; p 0.017); −
+  untrained compressed stage-1 picker k=1+2 +25.2 (p 0.000); Trained picker (results only) − this −4.7 (−11.3, +1.4; p 0.585). Dev
+  (196): 53.0 / 95.2 / 83.3 / 84.4; − Synthesis (results only) k=1+2 +4.9 (p 0.607). Held-out picker loss on k ∈ {1, 2} rose here
+  too (the 400 1.2825 vs untrained 0.8246; dev 1.1801 vs 0.5953): the same train/eval gap as the results-only picker.
