@@ -1142,3 +1142,14 @@ one pass, loss −log Σ p(correct labels).
   - `pk_ac_canon_{u73,u146,u219,final}` 30369232–35;
   - `pk_full_canon_{u73,u146,u219,final}` 30369237–41;
   - pair `runs/<RUN>/sync/ckpt/{step_000NN,final}`.
+- 18:50Z **Speed pass set up.**
+  - Sample: `canon_speed_inputs.py dev 30` draws a seeded 30 of the 567 common dev problems (`data/speed_dev.json`; inputs
+    `eval_inputs_canon_dev_speed.jsonl` sha256 88bd518f…, `_sumres_speed` 69b6b82e…; on S3 recipe/data/).
+  - Synthesis rows: `speed_{full,results,sumres}` are queued on mC2 behind `cd_syn_res_b`. One request at a time
+    (MATH_EVAL_CONC=1), seed 0, pair R_res_rq9fr_final, so each generation's `seconds` is its real latency.
+  - Picker rows use each scoring run's own wall time per pick (now in the report).
+  - The summary writing for results + summary is batched in `gen_summaries_vllm.py`, so its cost is the summaries job's
+    wall time over the problems, labeled as amortized.
+  - The coordinator's renaming is applied in the report and CANONICAL_SPLIT.md: "Picker, untuned: compressed (stage-1 encoder,
+    not trained to pick)". The majority-vote k=1 footnote reports 40 of the 137 k=1 problems with 3 distinct answers.
+  - Test shard 3 is DONE (mP3, 18:46Z). Test shards 0 and 1 remain; they run after the dev phase.
