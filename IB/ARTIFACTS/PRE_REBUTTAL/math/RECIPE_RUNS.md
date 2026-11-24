@@ -894,3 +894,36 @@ one pass, loss −log Σ p(correct labels).
   (−1.1, +1.2); dev Mixed −1.3 (−7.7, +3.0; 2/1, p 1.000), Overall −0.3 (−1.5, +0.6). Position bias does not carry over between seeds
   (picks at 1 / 2 / 3 on the 400: seed 0 66 / 22 / 12 %, seed 1 20 / 11 / 68 %) while accuracy matches. Seed 1 − Synthesis (results
   only) on the 400: Mixed +12.8 (+4.3, +21.4; p 0.002), Overall +3.7 (+0.9, +6.4; p 0.003).
+- 13:05Z **"Picker, trained on 3× data: compressed (encoder only, reader frozen)" scored** (`M_pk_ac3x` mP3: 868 updates, 36,829 s;
+  eval `pk_ac3x` 4,063.6 s, peak 35.3 GB; init/M_pk_ac3x_final and the eval on S3). The 400 (397): **62.9 / 79.5 / 73.2 / 76.2**.
+  Pairs, the 400, Mixed (k=1+2) / Overall:
+  - − Trained picker (compressed, 1×): −8.7 (−15.1, −2.4; 11/31, p 0.003) / −2.6;
+  - − Trained picker on 3× data (results only): −11.3 (−19.1, −3.4; 12/35, p 0.001) / −3.3;
+  - − Synthesis (results only): +1.4 (−7.6, +10.4; p 0.160) / +0.3.
+  Both drops are beyond the seed-to-seed noise floor (±4 Mixed, ±1 Overall). Dev (196): 75.8 / 97.0 / 91.0 / 86.0; − 1×
+  compressed +7.7 (p 0.146); − 3× results only +0.4 (p 1.000). So 3× data helped the results-only picker on both splits, while the
+  compressed picker gained on dev but lost on the 400.
+- **Canonical split and run** (`CANONICAL_SPLIT.md`, user-approved design):
+  - 12:30Z v1 drawn (sha 1dc0552f).
+  - 12:34Z v2, coordinator: no hill-climbed problem in test. The old dev 200 and dev_hard v1 / v2 at ≥ 7 (595) go to dev / train
+    only, at 15 : 35. v1 was superseded before any run used it, and is archived in canonical/superseded_v1.
+    Assignment sha 34545b76 (S3 recipe/canonical/). Sizes: test 4,720 / dev 1,594 / train 3,722 + 1,500 locked.
+  - The coordinator decided against extra test-only draws (they would break the i.i.d. match with dev).
+  - 12:36Z solver chains launched (dev → train → test per shard; `devhard_launch.sh`, per-ID S3 sample keys): shards 0 / 1 / 2 on new
+    spot nodes mC1 / mC2 (eu-west-2c) and mC3 (ap-south-1b); shard 3 queued on mP3 behind `pk_ac3x`. EC2 total: 4 GPUs.
+- **Data-parallel picker training** (user):
+  - `sec45_train.py --distributed`: each rank sets its GPU before the harness, the trainer runs with distributed=True, and rank 0
+    writes run.json, ckpt/final, meta and stats.
+  - `math_job.sh` MATH_NPROC=N launches it under torchrun. Bundle `math_code_v11` (d3ba3506…); the `activation` package is
+    identical to v10.
+  - CSAIL quanta-h200: all 7 GPUs allocated and 7 jobs pending (4-day limits), so fallback 1: ORCD.
+  - ORCD findings:
+    - node5004 grants 1 GPU to a 2-GPU request (3 jobs, and a probe with --requeue --export=NIL); another node granted 2. 2-GPU jobs
+      now use --exclude=node5004.
+    - NCCL peer-to-peer hangs at the first collective on the RTX PRO 6000 nodes (PIX topology). Probe 30335231: the default timed
+      out after 150 s; NCCL_P2P_DISABLE=1 took 0.4 s. `math_job.sh` sets NCCL_P2P_DISABLE=1 for MATH_NPROC > 1 (MATH_NCCL_P2P=1
+      turns P2P back on).
+  - 1-GPU smoke references (3 updates, seed 0, packets m_pick_ac_v1 / m_pick_full_v1, ORCD node5004):
+    - compressed (`SM_ac_g1`): loss 0.5927 / 0.5340 / 0.5016, 58.0 / 50.5 / 62.0 s;
+    - full runs (`SM_full_g1`): loss 0.4732 / 0.7116 / 0.4564, 78.0 / 69.3 / 73.9 s.
+  - The 2-GPU runs (`SM_ac_g2d`, `SM_full_g2d`) are queued.

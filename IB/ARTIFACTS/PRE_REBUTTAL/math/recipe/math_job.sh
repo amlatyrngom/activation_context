@@ -108,7 +108,10 @@ train)
   if [ ! -f $D/sync/ckpt/final/meta.json ]; then
     # MATH_NPROC=N (2026-11-24): data-parallel on N GPUs of this node (torchrun; sec45_train --distributed): the same global batch of 8
     LAUNCH=($PY); DIST=(); NPROC=${MATH_NPROC:-1}
-    [ "$NPROC" -gt 1 ] && { LAUNCH=($PY -m torch.distributed.run --standalone --nproc_per_node $NPROC); DIST=(--distributed); }
+    # NCCL peer-to-peer hangs at the first collective on ORCD's RTX PRO 6000 nodes (PCIe, probe 30335231: default timed out, P2P off
+    # 0.4 s): P2P off unless MATH_NCCL_P2P=1
+    [ "$NPROC" -gt 1 ] && { LAUNCH=($PY -m torch.distributed.run --standalone --nproc_per_node $NPROC); DIST=(--distributed)
+      [ "${MATH_NCCL_P2P:-0}" = 1 ] || export NCCL_P2P_DISABLE=1; }
     ACTIVATION_SYNC_ROOT=$D/sync "${LAUNCH[@]}" $C/kit/sec45_train.py "${KINDARGS[@]}" --mode res "${START[@]}" --name $RUN \
       --steps $STEPS --epu 8 --encoder-lr 5e-5 --reader-lr $READER_LR --warmup 50 --seed ${MATH_SEED:-0} "${DIST[@]}" \
       --resume-if-possible --report-every $REPORT --ckpt-every $CKPT --keep-steps $KEEP "${HELD[@]}" > $D/logs/train_$JOB.log 2>&1
