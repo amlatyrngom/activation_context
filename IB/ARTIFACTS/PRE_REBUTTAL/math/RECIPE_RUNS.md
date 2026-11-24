@@ -1200,3 +1200,10 @@ one pass, loss −log Σ p(correct labels).
     full size, and queues its scoring: u73 → mC5, u146 → mC3, u219 → mC5 (behind their synthesis jobs). The final is published
     at exit 0 and scored on mA1.
   - ETA: final ≈ 03:50Z at the stage-1-init arm's ≈ 77 s per update; final scoring ≈ 1.6 h → dev report ≈ 06Z (+1 day).
+- 22:33–23:00Z **EC2 synthesis parts done:** `cd_syn_res_a` (mC3, 22:33Z, 1,156), `cd_syn_sumres_b` (mC5, 22:38Z, 1,156),
+  `cd_syn_sumres_c` (mC3, 23:00Z, 578); `cd_syn_res_c` had finished at 21:09Z (578). Pulled to cluster/ec2/eval/.
+  - **Synthesis: results + summary (K = 5)** is complete (parts a + b + c), interim canonical dev: k=1 56.5, k=2 89.8, Mixed 77.5,
+    Overall 80.6 (n 137 / 233 / 370 / 567). vs synthesis on full runs, Mixed: +1.8 (bootstrap CI −0.9, +4.4; W/L 74/46, sign p
+    0.013). As run: median 7,283 generated tokens, median 300 s per generation.
+  - Synthesis on results only waits for `cd_syn_res_b` (mC5; 2,453 of 2,835 generations in the report's merge at 23:0xZ).
+  - `M_pk_ac_lc_canon` at update 69 of 292 at 23:00Z.
