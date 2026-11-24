@@ -36,7 +36,7 @@ CAP = 40_000
 
 def main() -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("split", choices=("dev", "devhard", "devhard_v2"))
+    p.add_argument("split", choices=("dev", "devhard", "devhard_v2", "canon_dev", "canon_test"))
     p.add_argument("--check", type=int, default=5)
     a = p.parse_args()
     sync = M / "sumres" / a.split / "SYNC"

@@ -18,6 +18,8 @@ ORDERS  all 6 permutations of the runs, "p012" ... "p210" (position i holds orig
 SPLITS  train: the 343 training problems with k in {1, 2}; dev: 200; dh400: dev_hard v1 at difficulty >= 9 (100) + v2 (300).
         train2 (hill-climb b, 2026-11-23): the fresh picker-training draws tqa_math_pick_train_v1a / v1b with k in {1, 2}; packet
         m_pick_<arm>_v2 = v1's packet items (read back) + these (run with --splits train2; build_<arm>_v2.json).
+        canon_dev / canon_train / canon_test (2026-11-24, CANONICAL_SPLIT.md): the frozen data/canonical_<split>.json; dev / test = its
+        eval list (every k), train = its problems with k in {1, 2} -> packet m_pick_<arm>_canon (build_<arm>_canon_<splits>.json).
 Every item goes through the trainer's own builder (build_packets.build_all: limits, the 72k guard, AC rows); failures are reported.
 
     .venv/bin/python -I IB/ARTIFACTS/PRE_REBUTTAL/math/recipe/picker_build.py --arms full,res,ac,acj --splits train,dev,dh400 [--limit N]
@@ -119,6 +121,16 @@ def split_problems(split: str) -> dict:
         return {t: p for t, p in {**a, **b}.items() if p["k"] in (1, 2)}
     if split == "dev":
         return B.load_problems("dev")
+    if split.startswith("canon_"):   # canonical split (2026-11-24, CANONICAL_SPLIT.md): data/canonical_<dev|train|test>.json, frozen
+        which = split[len("canon_"):]
+        doc = json.loads((B.DATA / f"canonical_{which}.json").read_text())
+        every = {}
+        for path in sorted(B.DATA.glob("problems_*.jsonl")):
+            for r in map(json.loads, open(path)):
+                assert every.setdefault(r["task_id"], r)["k"] == r["k"]
+        ids = doc["problems"] if which == "train" else doc["eval"]
+        chosen = {t: every[t] for t in ids}
+        return {t: p for t, p in chosen.items() if p["k"] in (1, 2)} if which == "train" else chosen
     v1 = {t: p for t, p in B.load_problems("devhard").items() if float(p["difficulty"]) >= 9}
     v2 = B.load_problems("devhard_v2")
     assert len(v1) == 100 and len(v2) == 300 and not set(v1) & set(v2)
@@ -155,7 +167,7 @@ def main() -> int:
             report["splits"][split] = {"problems": len(problems), "items": len(items), "built": len(built), "dropped": len(items) - len(built),
                                        "problems_lost": lost, "failures": failures[:20], "k_items": {str(k): sum(i.info["k"] == k for i in built) for k in range(4)},
                                        "encoder_tokens_per_item": stats}
-            if split in ("train", "train2"):
+            if split in ("train", "train2", "canon_train"):
                 # train -> m_pick_<arm>_v1; train2 -> m_pick_<arm>_v2 = v1's packet items exactly (read back, sha256-checked) + the fresh
                 # draws' items. The v1 packet must exist and is never rewritten.
                 if split == "train2":
@@ -167,7 +179,7 @@ def main() -> int:
                     assert not {i.info["task_id"] for i in old} & {i.info["task_id"] for i in built}
                     report["splits"][split]["v1_items"] = len(old)
                     built = old + built
-                folder = B.M / "packets" / f"m_pick_{arm}_{'v1' if split == 'train' else 'v2'}"
+                folder = B.M / "packets" / f"m_pick_{arm}_{ {'train': 'v1', 'train2': 'v2', 'canon_train': 'canon'}[split] }"
                 assert not (folder / "items.pkl").exists(), f"{folder} exists; a packet is never rewritten"
                 folder.mkdir(parents=True, exist_ok=True)
                 sha = B.dump(folder / "items.pkl", {"train": built, "held": []})
@@ -180,7 +192,9 @@ def main() -> int:
             else:
                 report["splits"][split]["sha256"] = B.dump(OUT / f"{arm}_{split}.pkl", {"items": built})
             print(json.dumps({arm: {split: {k: v for k, v in report["splits"][split].items() if k != "failures"}}}), flush=True)
-        (OUT / (f"build_{arm}.json" if "train2" not in a.splits.split(",") else f"build_{arm}_v2.json")).write_text(json.dumps(report, indent=1))
+        canon = [x[len("canon_"):] for x in a.splits.split(",") if x.startswith("canon_")]
+        tag = "_v2" if "train2" in a.splits.split(",") else "_canon_" + "_".join(canon) if canon else ""
+        (OUT / f"build_{arm}{tag}.json").write_text(json.dumps(report, indent=1))
     return 0
 
 

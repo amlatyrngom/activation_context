@@ -7,13 +7,13 @@ stratified, by a seeded rule that never looks at k or any eval), disjoint by tas
               picker draws v1a / v1b) + fresh untouched draws (bands 7 / 7.5 / 8: DRAW_LOW each; 8.5 and >= 9: every untouched one).
               Per band: seeded shuffle of the sorted ids, first TEST_FRAC -> test, next DEV_FRAC -> dev, rest -> train; the
               problems we hill-climbed on (HILL: old dev 200, dev_hard v1 / v2) go to dev or train only (dev : train = 15 : 35).
-    finalize  (CPU, after every fresh triple is built into problems_devhard_canon_*.jsonl) -> data/canonical_splits.json: per split
+    finalize  (CPU, per split, once its fresh triples are built into problems_devhard_canon_<split>_*.jsonl) -> data/canonical_<split>.json:
               the eval lists (dev / test: every k in {1, 2} + a seeded sample of K0 / K3 problems at k = 0 / 3), the natural k mix
               (all problems assigned to the split, by band) for reweighting Overall, and train = the 1,500 locked problems + the train
               share of the pool (pickers use its k in {1, 2}).
 
     .venv/bin/python -I canonical_split.py draw
-    .venv/bin/python -I canonical_split.py finalize
+    .venv/bin/python -I canonical_split.py finalize dev|train|test
 """
 import hashlib
 import json
@@ -110,39 +110,45 @@ def draw() -> int:
     return 0
 
 
-def finalize() -> int:
+def finalize(split: str) -> int:
+    """One split at a time (dev first, so dev freezes while the train / test shards still run): needs every problem assigned to the
+    split to have triples (problems_*.jsonl); writes data/canonical_<split>.json once (never rewritten)."""
     doc = json.loads((OUT / "assignment.json").read_text())
     assert hashlib.sha256(json.dumps(doc["assignment"], sort_keys=True).encode()).hexdigest() == doc["sha256"]
+    assert doc.get("version") == VERSION, doc.get("version")
     k_of = {}
     for path in sorted((CP.T / "data").glob("problems_*.jsonl")):
         for line in open(path):
             r = json.loads(line)
-            k_of.setdefault(r["task_id"], (r["k"], path.name))
-    missing = [t for t in doc["assignment"] if t not in k_of]
-    assert not missing, f"{len(missing)} pool problems without triples"
-    splits = json.loads((CP.T / "data/splits.json").read_text())
-    out = {"assignment_sha256": doc["sha256"], "splits": {}}
-    for split in ("dev", "test"):
-        ids = sorted(t for t, a in doc["assignment"].items() if a["split"] == split)
-        mixed = [t for t in ids if k_of[t][0] in (1, 2)]
+            assert k_of.setdefault(r["task_id"], r["k"]) == r["k"], f"{r['task_id']}: two different k"
+    ids = sorted(t for t, a in doc["assignment"].items() if a["split"] == split)
+    missing = [t for t in ids if t not in k_of]
+    assert not missing, f"{len(missing)} {split} problems without triples (e.g. {missing[:3]})"
+    natural = defaultdict(Counter)
+    for t in ids:
+        natural[doc["assignment"][t]["band"]][k_of[t]] += 1
+    out = {"assignment_sha256": doc["sha256"], "version": VERSION, "split": split, "assigned": len(ids),
+           "natural_k": {b: dict(sorted(v.items())) for b, v in natural.items()},
+           "natural_k_all": dict(sorted(Counter(k_of[t] for t in ids).items()))}
+    if split in ("dev", "test"):
+        mixed = [t for t in ids if k_of[t] in (1, 2)]
         pick = {}
         for k, n in ((0, doc["k0"][split]), (3, doc["k3"][split])):
-            pool = sorted(t for t in ids if k_of[t][0] == k)
+            pool = sorted(t for t in ids if k_of[t] == k)
             pick[k] = sorted(random.Random(f"{SEED}-{split}-k{k}").sample(pool, min(n, len(pool))))
-        natural = defaultdict(Counter)
-        for t in ids:
-            natural[doc["assignment"][t]["band"]][k_of[t][0]] += 1
-        out["splits"][split] = {"eval": sorted(mixed + pick[0] + pick[3]), "mixed": len(mixed), "k0": len(pick[0]), "k3": len(pick[3]),
-                                "assigned": len(ids), "natural_k": {b: dict(sorted(v.items())) for b, v in natural.items()},
-                                "natural_k_all": dict(sorted(Counter(k_of[t][0] for t in ids).items()))}
-    train = sorted(set(splits["train"]) | {t for t, a in doc["assignment"].items() if a["split"] == "train"})
-    out["splits"]["train"] = {"problems": train, "mixed": sum(k_of[t][0] in (1, 2) for t in train if t in k_of), "n": len(train)}
-    path = CP.T / "data/canonical_splits.json"
-    assert not path.exists(), f"{path} exists; the canonical split is frozen"
+        out |= {"mixed": len(mixed), "k0": len(pick[0]), "k3": len(pick[3]), "eval": sorted(mixed + pick[0] + pick[3])}
+    else:                                                   # train = the 1,500 locked problems + the train share of the pool
+        locked = json.loads((CP.T / "data/splits.json").read_text())["train"]
+        train = sorted(set(locked) | set(ids))
+        assert all(t in k_of for t in train)
+        out |= {"locked": len(locked), "n": len(train), "mixed": sum(k_of[t] in (1, 2) for t in train),
+                "mixed_pool_share": sum(k_of[t] in (1, 2) for t in ids), "problems": train}
+    path = CP.T / f"data/canonical_{split}.json"
+    assert not path.exists(), f"{path} exists; the canonical {split} split is frozen"
     path.write_text(json.dumps(out, indent=1))
-    print(json.dumps({s: {k: v for k, v in d.items() if k not in ("eval", "problems")} for s, d in out["splits"].items()}, indent=1))
+    print(json.dumps({k: v for k, v in out.items() if k not in ("eval", "problems")}, indent=1))
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit({"draw": draw, "finalize": finalize}[sys.argv[1]]())
+    raise SystemExit(draw() if sys.argv[1] == "draw" else finalize(sys.argv[2]) if sys.argv[1] == "finalize" and sys.argv[2] in ("dev", "train", "test") else 2)

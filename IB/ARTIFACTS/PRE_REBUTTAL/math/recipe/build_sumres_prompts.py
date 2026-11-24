@@ -6,7 +6,7 @@ The builder reads an at3-style sync root; this makes one under IB/TMP/PRE_REBUTT
 full solver rows the full-runs arm renders (build_data.py's sources: a later row of a (task, seed) wins, as both loaders do), with a
 sample.json of the split's problems, and asserts that every run's render_run text equals the full-runs arm's run text.
 
-    .venv/bin/python build_sumres_prompts.py SPLIT [--limit N]     SPLIT = dev | devhard | devhard_v2
+    .venv/bin/python build_sumres_prompts.py SPLIT [--limit N]     SPLIT = dev | devhard | devhard_v2 | canon_dev | canon_test
       -> sumres/<split>/prompts/math_sum_<split>_summary_prompts.jsonl (gen_summaries_vllm.py's input)
 """
 import argparse
@@ -21,6 +21,9 @@ M = ROOT / "IB/TMP/PRE_REBUTTAL/math_recipe"
 KIT = ROOT / "IB/TMP/PAPER_TRAJ_QA/kit"
 ROLL = {"dev": M / "dl_dev/rollouts.jsonl", "devhard": M / "dev_hard/dl_solver/rollouts.jsonl", "devhard_v2": M / "dev_hard/dl_solver_v2/rollouts.jsonl"}
 PROBLEMS = {"dev": M / "data/problems_dev.jsonl", "devhard": M / "data/problems_devhard.jsonl", "devhard_v2": M / "data/problems_devhard_v2.jsonl"}
+# canonical split (2026-11-24): canonical_evalset.py's per-split files
+ROLL |= {f"canon_{s}": M / f"dev_hard/dl_canon_{s}/rollouts.jsonl" for s in ("dev", "test")}
+PROBLEMS |= {f"canon_{s}": M / f"data/problems_canon_{s}.jsonl" for s in ("dev", "test")}
 
 
 def main() -> int:
