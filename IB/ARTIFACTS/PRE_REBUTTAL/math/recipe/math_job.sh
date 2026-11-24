@@ -107,7 +107,7 @@ train)
   say $RUN "start on $(hostname) job $JOB GPU '$GPU' packet $PACKET ($N items -> $STEPS updates) init $INIT${MATH_FRESH:+ (fresh: $QA4B_SIDE)} loss $LOSS reader_lr $READER_LR held ${MATH_HELD:-none}"
   if [ ! -f $D/sync/ckpt/final/meta.json ]; then
     ACTIVATION_SYNC_ROOT=$D/sync $PY $C/kit/sec45_train.py "${KINDARGS[@]}" --mode res "${START[@]}" --name $RUN \
-      --steps $STEPS --epu 8 --encoder-lr 5e-5 --reader-lr $READER_LR --warmup 50 --seed 0 \
+      --steps $STEPS --epu 8 --encoder-lr 5e-5 --reader-lr $READER_LR --warmup 50 --seed ${MATH_SEED:-0} \
       --resume-if-possible --report-every $REPORT --ckpt-every $CKPT --keep-steps $KEEP "${HELD[@]}" > $D/logs/train_$JOB.log 2>&1
     RC=$?; say $RUN "training exit $RC: $(tail -n 1 $D/logs/train_$JOB.log | cut -c1-500)"; [ $RC = 0 ] || exit $RC
   fi

@@ -884,3 +884,7 @@ one pass, loss −log Σ p(correct labels).
   +4.0 (−5.7, +13.5; p 0.207). Dev (196): 74.2 / 94.0 / 88.5 / 85.5; − Trained picker (results only) +2.1 (p 1.000). **Candidate a
   not taken**: its condition (full-runs picker > results-only picker) fails on both splits, so no compressed picker with reader LoRA.
   Candidate c not taken: trained no-think pickers already beat synthesis on k=1+2; no-think picking is not clearly the limit.
+- 02:43Z **seed check** (coordinator: the noise floor before comparing the two 3× pickers). `math_job.sh` train takes `MATH_SEED`
+  (default 0, so every earlier run is unchanged; it sets sec45_train's `--seed`: pool shuffle, the trainer's epoch order and torch
+  seed; the LoRA is loaded from init, not drawn). `M_pk_res3x_s1` on mP2 (sky job 7): "Picker, trained on 3× data: results only" with
+  MATH_SEED=1, everything else as `M_pk_res3x`; scoring chained (`pk_res3x_s1`).
