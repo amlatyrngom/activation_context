@@ -855,7 +855,7 @@ one pass, loss −log Σ p(correct labels).
   sha-checked → packet `m_pick_res_v2` 6,948 items (items sha256 78c58c5c…; 868 updates per pass; S3 recipe/packets/). Training
   **"Picker, trained on 3× data: results only"** `M_pk_res3x` on mP2 (sky job 5; same recipe as P-res-LoRA: v10, init M_s1_r10_final,
   reader LoRA LR 2e-5, warmup 50, cosine, batch 8, one pass); scoring chained (eval `pk_res3x`, res_dev + res_dh400).
-- 01:35Z **"Picker, trained: compressed (encoder only, reader frozen)" scored** (`M_pk_ac` mP3: 253 updates, 12,166 s, peak 56.0 GB,
+- 01:29Z **"Picker, trained: compressed (encoder only, reader frozen)" scored** (`M_pk_ac` mP3: 253 updates, 12,166 s, peak 56.0 GB,
   train picker loss 0.0001 at the end; eval `pk_ac` 4,114.7 s, reader zero asserted; init/M_pk_ac_final and the eval on S3). The 400
   (397), k=1 / k=2 / k=1+2 / overall: **74.2 / 86.5 / 81.9 / 78.8**; picks at 1 / 2 / 3 32 / 38 / 30 %; k=1+2 78.6–84.6 across
   orderings. Pairs, the 400: − Synthesis (results only) k=1+2 **+10.1 (+0.7, +19.3; 50/22, p 0.001)**, overall +2.9 (−0.1, +5.8;
@@ -863,3 +863,8 @@ one pass, loss −log Σ p(correct labels).
   untrained compressed stage-1 picker k=1+2 +25.2 (p 0.000); Trained picker (results only) − this −4.7 (−11.3, +1.4; p 0.585). Dev
   (196): 53.0 / 95.2 / 83.3 / 84.4; − Synthesis (results only) k=1+2 +4.9 (p 0.607). Held-out picker loss on k ∈ {1, 2} rose here
   too (the 400 1.2825 vs untrained 0.8246; dev 1.1801 vs 0.5953): the same train/eval gap as the results-only picker.
+- 01:35Z **"Picker, trained on 3× data: compressed"** `M_pk_ac3x` on mP3 (sky job 4). Hypothesis: the trained compressed picker is
+  data-limited too (train loss → 0.0001, held-out loss up), so 3× problems raise its k=1+2 above 81.9 on the 400. Packet
+  `m_pick_ac_v2` (`picker_build.py --arms ac --splits train2`: 4,920 of 4,986 new items built, the same 11 problems over the guard;
+  encoder tokens per item median 13,844, max 69,919; + v1's 2,028 → 6,948 items, sha256 4b1b1801…; 868 updates). Same recipe as
+  P-AC (encoder LR 5e-5, reader frozen, init M_s1_r10_final). Expected ≈ 11.6 GPU-h at P-AC's 48 s/update; scoring chained (`pk_ac3x`).
