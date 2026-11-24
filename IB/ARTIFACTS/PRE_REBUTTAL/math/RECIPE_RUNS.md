@@ -1165,3 +1165,11 @@ one pass, loss −log Σ p(correct labels).
     - mP3: `cd_syn_sumres_c`, just started, with test shard 0 queued.
   - Everything resumes from the S3 snapshots.
   - 20:30Z: new spot nodes mC5 and mC6 being set up (EC2 back to 4 GPUs: mC2, mC3, mC5, mC6).
+- 20:45Z **mC2 also lost to spot preemption** (eu-west-2c, like mC4 and mP3).
+  - Running then: `cd_syn_res_b`, at 718 / 1,156 on S3, with the three speed jobs queued.
+  - 20:47Z: mC7 being set up.
+  - Requeued, all resuming from S3:
+    - mC5 (ap-south-1b): `cd_syn_res_c` (seed 4), then `cd_syn_sumres_b` (seeds 2,3);
+    - mC6: `cd_syn_sumres_c` (seed 4), then test shard 0;
+    - mC7: `cd_syn_res_b`, then the speed jobs.
+  - EC2 total: 4 GPUs (mC3, mC5, mC6, mC7).
