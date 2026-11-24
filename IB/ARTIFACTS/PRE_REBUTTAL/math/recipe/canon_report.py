@@ -74,13 +74,23 @@ def main() -> int:
     meta = {r["task_id"]: r for r in map(json.loads, open(M / f"data/problems_canon_{split}.jsonl"))}
     assert set(meta) == set(doc["eval"]), "problems_canon file != the frozen eval list"
     band = {t: r["difficulty"] for t, r in meta.items()}
-    picks, synth, incomplete = {}, {}, {}
+    picks, synth, incomplete, pick_speed = {}, {}, {}, {}
     for spec in specs:
         name, rest = spec.split("=", 1)
         kind, path = rest.split(":", 1)
         if kind == "pick":
-            per = P.per_problem(P.load(Path(path)), f"canon_{split}")
+            rows = P.load(Path(path))
+            per = P.per_problem(rows, f"canon_{split}")
             picks[name] = {t: d["acc"] for t, d in per.items()}
+            done = []                                       # picker_score.py's closing line: wall seconds over the items it scored
+            for log in sorted(Path(path).glob("score*.log")):
+                for line in open(log):
+                    if line.startswith("{") and '"done": true' in line:
+                        done.append(json.loads(line))
+            toks = sorted(r["student_tokens"] for r in rows.values() if r.get("student_tokens") is not None)
+            if done and done[-1]["scored_now"]:
+                pick_speed[name] = {"s_per_item": done[-1]["wall_seconds"] / done[-1]["scored_now"], "items": done[-1]["scored_now"],
+                                    "device": done[-1].get("device"), "reader_tokens_median": toks[len(toks) // 2] if toks else None}
         else:
             synth[name] = [Path(p) for p in path.split("+")]
     common = sorted(set(meta).intersection(*(set(v) for v in picks.values())) if picks else set(meta))
@@ -148,6 +158,16 @@ def main() -> int:
                + "; ".join(f"{NAMES[n][4]}: median {e['gen_tokens_median']} generated tokens, median {e['seconds_median']:.0f} s per "
                            f"generation, {e['length_capped']} length-capped" for n, e in extra.items()) + ". Speed per problem on a fixed "
                "sample (wall-clock, input and generated tokens, encoder and summary included) comes from the speed pass, not yet run."]
+    if pick_speed:
+        md += ["", "Picker cost, from each scoring run (HF forward on one RTX PRO 6000; wall seconds over the items scored, one item = one "
+               "ordering of one problem, so one pick; includes the encoder pass for the compressed view): "
+               + "; ".join(f"{NAMES.get(n, (n,) * 5)[4]}: {v['s_per_item']:.2f} s per pick, median {v['reader_tokens_median']:,} reader input "
+                           f"tokens, 1 label token" for n, v in pick_speed.items()) + "."]
+        build = M / f"data/picker_v1/build_ac_canon_{split}.json"
+        if any("compressed" in NAMES.get(n, ("",))[0] for n in pick_speed) and build.exists():
+            enc = json.loads(build.read_text())["splits"][f"canon_{split}"]["encoder_tokens_per_item"]
+            md[-1] = md[-1][:-1] + f". The compressed view's encoder reads a median {enc['median']:,.0f} tokens per pick (p90 {enc['p90']:,})."
+        rep["pick_speed"] = pick_speed
     md += ["", "Mixed by band (k=1+2; n per band in the header):", "",
            "| Method | " + " | ".join(f"{g} (n {sum(band[t] in bs for t in groups['Mixed'])})" for g, bs in GROUPS.items()) + " |",
            "|---|" + "---|" * len(GROUPS)]
