@@ -101,10 +101,10 @@ train)
   else
   for f in $P/items.pkl $P/prepared.json "${NEED[@]}"; do [ -f $f ] || { say $RUN "missing $f"; exit 2; }; done
   (cd $P && sha256sum -c SHA256SUMS) || { say $RUN "packet checksum failed"; exit 2; }
-  N=$($PY -c "import json,sys; print(json.load(open(sys.argv[1]))['training_examples'])" $P/prepared.json); STEPS=${MATH_STEPS:-$((N / 8))}
+  N=$($PY -c "import json,sys; print(json.load(open(sys.argv[1]))['training_examples'])" $P/prepared.json); EPU=${MATH_EPU:-8}; STEPS=${MATH_STEPS:-$((N / EPU))}   # MATH_EPU (2026-11-24): examples per update (default 8)
   HELD=(); [ -n "${MATH_HELD:-}" ] && HELD=(--held-items $W/data/$MATH_HELD)
   fi
-  say $RUN "start on $(hostname) job $JOB GPU '$GPU' x${MATH_NPROC:-1} packet $PACKET ($N items -> $STEPS updates) init $INIT${MATH_FRESH:+ (fresh: $QA4B_SIDE)} loss $LOSS reader_lr $READER_LR held ${MATH_HELD:-none}"
+  say $RUN "start on $(hostname) job $JOB GPU '$GPU' x${MATH_NPROC:-1} packet $PACKET ($N items -> $STEPS updates of ${EPU:-8}) init $INIT${MATH_FRESH:+ (fresh: $QA4B_SIDE)} loss $LOSS reader_lr $READER_LR held ${MATH_HELD:-none}"
   if [ ! -f $D/sync/ckpt/final/meta.json ]; then
     # MATH_NPROC=N (2026-11-24): data-parallel on N GPUs of this node (torchrun; sec45_train --distributed): the same global batch of 8
     LAUNCH=($PY); DIST=(); NPROC=${MATH_NPROC:-1}
@@ -113,7 +113,7 @@ train)
     [ "$NPROC" -gt 1 ] && { LAUNCH=($PY -m torch.distributed.run --standalone --nproc_per_node $NPROC); DIST=(--distributed)
       [ "${MATH_NCCL_P2P:-0}" = 1 ] || export NCCL_P2P_DISABLE=1; }
     ACTIVATION_SYNC_ROOT=$D/sync "${LAUNCH[@]}" $C/kit/sec45_train.py "${KINDARGS[@]}" --mode res "${START[@]}" --name $RUN \
-      --steps $STEPS --epu 8 --encoder-lr 5e-5 --reader-lr $READER_LR --warmup 50 --seed ${MATH_SEED:-0} "${DIST[@]}" \
+      --steps $STEPS --epu ${EPU:-8} --encoder-lr 5e-5 --reader-lr $READER_LR --warmup 50 --seed ${MATH_SEED:-0} "${DIST[@]}" \
       --resume-if-possible --report-every $REPORT --ckpt-every $CKPT --keep-steps $KEEP "${HELD[@]}" > $D/logs/train_$JOB.log 2>&1
     RC=$?; say $RUN "training exit $RC: $(tail -n 1 $D/logs/train_$JOB.log | cut -c1-500)"; [ $RC = 0 ] || exit $RC
   fi
