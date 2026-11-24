@@ -1,0 +1,179 @@
+"""
+Math canonical split (2026-11-24, CANONICAL_SPLIT.md): the canonical dev (or, after the user's review, test) report over whatever rows
+exist so far: interim tables are posted as rows complete. Run with python -I (it reads downloaded picks / generations).
+
+Rows:
+  * free references, from the frozen solver triples: majority vote of the 3 runs' final answers (ties split evenly, as
+    final_compare_report.vote), random pick (k / 3), any-of-3 ceiling (k > 0);
+  * synthesis arms (gen_<arm>.jsonl, K = 5 seeds 0..4; mean@5 per problem; a length-capped generation counts wrong), scored with
+    final_compare_report's scorer; an arm is shown only when every common problem has all 5 seeds (else it is listed as incomplete);
+  * pickers (picker_score.py picks.jsonl): per problem, greedy accuracy averaged over its 6 orderings.
+Columns: Lone right run (k=1), 2 of 3 right (k=2), Mixed (k=1+2; every Mixed problem of the split is in the eval set, so this is the
+natural 1 : 2 ratio), Overall = the split's natural k mix by band: sum over (band, k) of N_bk / N x mean accuracy of the eval problems
+in that cell (N from canonical_<split>.json natural_k over every problem assigned to the split; a cell without eval problems takes
+the k's pooled mean). All rows use the same common problems (eval list minus problems absent from any picker arm: the 72k guard).
+Pairs (--pairs A:B,...) on Mixed: per-problem difference, problem bootstrap 95 % CI (10,000), W/L problems, sign-test p.
+
+    python -I canon_report.py --split dev [--interim] [--pairs A:B,...] NAME=KIND:PATH ...
+      KIND = pick (folder with picks.jsonl) | synth (one or more gen_*.jsonl, '+'-joined)
+      -> math/CANONICAL_<SPLIT>.md, scores/canonical/<split>.json
+"""
+import json
+import random
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import final_compare_report as F  # noqa: E402
+import picker_report as P  # noqa: E402
+
+M = F.M
+SEEDS = [0, 1, 2, 3, 4]
+GROUPS = {"7–8": ("7", "7.5", "8"), "8.5": ("8.5",), "≥ 9": ("9", "9.5", "10")}
+# run name -> (Method, what the 9B reads, trained to pick?, reader frozen?, short name for pair lines)
+NAMES = {
+    "majority": ("Majority vote of the 3 runs", "final answers", "–", "–", "Majority vote"),
+    "random": ("Random pick", "–", "–", "–", "Random pick"),
+    "any3": ("Any-of-3 ceiling", "–", "–", "–", "Any-of-3"),
+    "syn_full": ("Synthesis: full runs (K = 5)", "full runs", "no", "yes (untuned)", "Synthesis (full runs)"),
+    "syn_res": ("Synthesis: results only (K = 5)", "results only", "no", "yes (untuned)", "Synthesis (results only)"),
+    "syn_sumres": ("Synthesis: results + summary (K = 5)", "results + summary", "no", "yes (untuned)", "Synthesis (results + summary)"),
+    "pk0_full": ("Picker, untuned: full runs", "full runs", "no", "yes (untuned)", "Untuned picker (full runs)"),
+    "pk0_res": ("Picker, untuned: results only", "results only", "no", "yes (untuned)", "Untuned picker (results only)"),
+    "pk0_ac": ("Picker, untuned: compressed", "compressed runs", "no (encoder trained for synthesis)", "yes (untuned)",
+               "Untuned picker (compressed)"),
+}
+for arm, reads, how, frz, short in (("ac", "compressed runs", "yes (encoder only)", "**yes**", "Trained picker (compressed)"),
+                                    ("full", "full runs", "yes (reader LoRA)", "no", "Trained picker (full runs)"),
+                                    ("res", "results only", "yes (reader LoRA)", "no", "Trained picker (results only)")):
+    label = {"ac": "compressed (encoder only, reader frozen)", "full": "full runs (reader LoRA)", "res": "results only (reader LoRA)"}[arm]
+    for tag, when in (("u73", "update 73 of 292"), ("u146", "update 146 of 292"), ("u219", "update 219 of 292"), ("final", "final, update 292")):
+        NAMES[f"pk_{arm}_{tag}"] = (f"Picker, trained: {label}, {when}", reads, how, frz, f"{short}, {when}")
+
+
+def load_synth(paths: list, tasks: set) -> dict:
+    rows = {}
+    for path in paths:
+        for line in open(path):
+            if line.strip():
+                r = json.loads(line)
+                if r["task_id"] in tasks and r["seed"] in SEEDS:
+                    rows[(r["task_id"], r["seed"])] = r          # a later row of a (task, seed) wins, as every loader reads them
+    return rows
+
+
+def main() -> int:
+    argv = sys.argv[1:]
+    split = argv[argv.index("--split") + 1]
+    pairs = argv[argv.index("--pairs") + 1].split(",") if "--pairs" in argv else []
+    interim = "--interim" in argv
+    specs = [x for x in argv if "=" in x and not x.startswith("--")]
+    doc = json.loads((M / f"data/canonical_{split}.json").read_text())
+    meta = {r["task_id"]: r for r in map(json.loads, open(M / f"data/problems_canon_{split}.jsonl"))}
+    assert set(meta) == set(doc["eval"]), "problems_canon file != the frozen eval list"
+    band = {t: r["difficulty"] for t, r in meta.items()}
+    picks, synth, incomplete = {}, {}, {}
+    for spec in specs:
+        name, rest = spec.split("=", 1)
+        kind, path = rest.split(":", 1)
+        if kind == "pick":
+            per = P.per_problem(P.load(Path(path)), f"canon_{split}")
+            picks[name] = {t: d["acc"] for t, d in per.items()}
+        else:
+            synth[name] = [Path(p) for p in path.split("+")]
+    common = sorted(set(meta).intersection(*(set(v) for v in picks.values())) if picks else set(meta))
+    acc, extra = {}, {}
+    for name, paths in synth.items():
+        sub = {t: meta[t] for t in common}
+        rows = load_synth(paths, set(common))
+        if len(rows) < len(common) * len(SEEDS):
+            incomplete[name] = f"{len(rows)} of {len(common) * len(SEEDS)} generations"
+            continue
+        ev = F.evaluate(sub, rows, SEEDS)
+        acc[name] = {t: ev["per"][t]["mean"] for t in common}
+        secs = sorted(r["seconds"] for r in rows.values() if r.get("seconds") is not None)
+        extra[name] = {"gen_tokens_median": ev["gen_median"], "seconds_median": secs[len(secs) // 2] if secs else None,
+                       "length_capped": sum(r["finish"] == "length" for r in rows.values())}
+    acc |= {n: {t: v[t] for t in common} for n, v in picks.items()}
+    k_of = {t: meta[t]["k"] for t in common}
+    free = {"majority": {t: F.vote(meta[t]["dataset_task"], meta[t]["solver_results"]) for t in common},
+            "random": {t: k_of[t] / 3 for t in common}, "any3": {t: float(k_of[t] > 0) for t in common}}
+    acc = free | acc
+    groups = {"k=1": [t for t in common if k_of[t] == 1], "k=2": [t for t in common if k_of[t] == 2]}
+    groups["Mixed"] = groups["k=1"] + groups["k=2"]
+    natural = {b: {int(k): n for k, n in v.items()} for b, v in doc["natural_k"].items()}
+    total = sum(sum(v.values()) for v in natural.values())
+
+    def overall(vals: dict) -> float:
+        cell, pooled = defaultdict(list), defaultdict(list)
+        for t in common:
+            cell[(band[t], k_of[t])].append(vals[t]); pooled[k_of[t]].append(vals[t])
+        out = 0.0
+        for b, v in natural.items():
+            for k, n in v.items():
+                xs = cell.get((b, k)) or pooled[k]
+                out += n / total * sum(xs) / len(xs)
+        return out
+
+    n_by_k = {k: sum(k_of[t] == k for t in common) for k in range(4)}
+    head = "Interim" if interim else "Final"
+    md = [f"# Math canonical {split}: {head.lower()} report", "",
+          f"{head} rows on the frozen canonical {split} (`data/canonical_{split}.json`, assignment sha256 "
+          f"`{doc['assignment_sha256'][:8]}…`). {len(common)} problems in every row (eval set {len(meta)}; "
+          f"{len(meta) - len(common)} are out of every picker arm by the 72k-token guard): k = 0 / 1 / 2 / 3 = "
+          f"{n_by_k[0]} / {n_by_k[1]} / {n_by_k[2]} / {n_by_k[3]}.",
+          "Accuracy in %. Pickers: greedy pick, averaged over the 6 orderings. Synthesis: mean@5. "
+          f"Overall: reweighted to the natural {split} k mix by band, over all {total:,} problems assigned to {split} "
+          f"(k = 0 / 1 / 2 / 3 = " + " / ".join(f"{doc['natural_k_all'][str(k)]:,}" for k in range(4)) + ").", ""]
+    if interim:
+        md += ["**Interim:** rows are added as they complete. No checkpoint is selected for any trained arm until all of its slots "
+               "are scored; selection will use dev Mixed only, by the same rule for every arm.", ""]
+    md += [f"| Method | What the 9B reads | Trained to pick? | Reader frozen? | Lone right run (k=1, n {len(groups['k=1'])}) | "
+           f"2 of 3 right (k=2, n {len(groups['k=2'])}) | Mixed (k=1+2, n {len(groups['Mixed'])}) | Overall (n {len(common)}, reweighted) |",
+           "|---|---|---|---|---|---|---|---|"]
+    rep = {"split": split, "interim": interim, "problems": len(common), "rows": {}, "incomplete": incomplete, "speed": extra}
+    for name in [x for x in NAMES if x in acc] + [x for x in acc if x not in NAMES]:
+        v = acc[name]
+        cols = {g: sum(v[t] for t in ts) / len(ts) for g, ts in groups.items()} | {"Overall": overall(v)}
+        rep["rows"][name] = cols
+        m, reads, how, frz, _ = NAMES.get(name, (name, "?", "?", "?", name))
+        md.append(f"| {m} | {reads} | {how} | {frz} | " + " | ".join(f"{100 * cols[g]:.1f}" for g in ("k=1", "k=2", "Mixed", "Overall")) + " |")
+    md += ["", "Run IDs: " + "; ".join(f"{NAMES.get(n, (n,))[0]} = `{n}`" for n in acc if n not in free) + "."]
+    if incomplete:
+        md += ["", "Still running (not shown): " + "; ".join(f"{NAMES.get(n, (n,))[0]} ({v})" for n, v in incomplete.items()) + "."]
+    if extra:
+        md += ["", "Synthesis generation, as run (batched vLLM on one RTX PRO 6000; not the speed pass): "
+               + "; ".join(f"{NAMES[n][4]}: median {e['gen_tokens_median']} generated tokens, median {e['seconds_median']:.0f} s per "
+                           f"generation, {e['length_capped']} length-capped" for n, e in extra.items()) + ". Speed per problem on a fixed "
+               "sample (wall-clock, input and generated tokens, encoder and summary included) comes from the speed pass, not yet run."]
+    md += ["", "Mixed by band (k=1+2; n per band in the header):", "",
+           "| Method | " + " | ".join(f"{g} (n {sum(band[t] in bs for t in groups['Mixed'])})" for g, bs in GROUPS.items()) + " |",
+           "|---|" + "---|" * len(GROUPS)]
+    for name in [x for x in NAMES if x in acc] + [x for x in acc if x not in NAMES]:
+        cells = []
+        for g, bs in GROUPS.items():
+            ts = [t for t in groups["Mixed"] if band[t] in bs]
+            cells.append(f"{100 * sum(acc[name][t] for t in ts) / len(ts):.1f}" if ts else "–")
+        md.append(f"| {NAMES.get(name, (name,))[0]} | " + " | ".join(cells) + " |")
+    if pairs:
+        md += ["", "Pairs on Mixed (per-problem difference; problem bootstrap 95 % CI; W/L problems; sign-test p):", "",
+               "| pair | Mixed |", "|---|---|"]
+        rep["pairs"] = {}
+        for pr in pairs:
+            a, b = pr.split(":")
+            if a in acc and b in acc:
+                x = P.pair(acc[a], acc[b], groups["Mixed"])
+                rep["pairs"][pr] = x
+                md.append(f"| {NAMES.get(a, (a,) * 5)[4]} − {NAMES.get(b, (b,) * 5)[4]} | {P.fmt(x)} |")
+    out = M / "scores/canonical"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"{split}.json").write_text(json.dumps(rep, indent=1))
+    (HERE.parent / f"CANONICAL_{split.upper()}.md").write_text("\n".join(md) + "\n")
+    print("\n".join(md))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

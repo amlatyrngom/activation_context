@@ -1,0 +1,56 @@
+# Math canonical dev: interim report
+
+Interim rows on the frozen canonical dev (`data/canonical_dev.json`, assignment sha256 `34545b76…`). 567 problems in every row (eval set 578; 11 are out of every picker arm by the 72k-token guard): k = 0 / 1 / 2 / 3 = 97 / 137 / 233 / 100.
+Accuracy in %. Pickers: greedy pick, averaged over the 6 orderings. Synthesis: mean@5. Overall: reweighted to the natural dev k mix by band, over all 1,594 problems assigned to dev (k = 0 / 1 / 2 / 3 = 238 / 141 / 237 / 978).
+
+**Interim:** rows are added as they complete. No checkpoint is selected for any trained arm until all of its slots are scored; selection will use dev Mixed only, by the same rule for every arm.
+
+| Method | What the 9B reads | Trained to pick? | Reader frozen? | Lone right run (k=1, n 137) | 2 of 3 right (k=2, n 233) | Mixed (k=1+2, n 370) | Overall (n 567, reweighted) |
+|---|---|---|---|---|---|---|---|
+| Majority vote of the 3 runs | final answers | – | – | 10.5 | 98.4 | 65.9 | 76.9 |
+| Random pick | – | – | – | 33.3 | 66.7 | 54.3 | 74.2 |
+| Any-of-3 ceiling | – | – | – | 100.0 | 100.0 | 100.0 | 85.1 |
+| Synthesis: full runs (K = 5) | full runs | no | yes (untuned) | 53.6 | 88.7 | 75.7 | 80.1 |
+| Picker, untuned: full runs | full runs | no | yes (untuned) | 46.8 | 72.5 | 63.0 | 76.3 |
+| Picker, untuned: results only | results only | no | yes (untuned) | 54.6 | 65.5 | 61.5 | 75.9 |
+| Picker, untuned: compressed | compressed runs | no (encoder trained for synthesis) | yes (untuned) | 45.7 | 73.3 | 63.1 | 76.3 |
+| Picker, trained: results only (reader LoRA), update 73 of 292 | results only | yes (reader LoRA) | no | 70.3 | 89.2 | 82.2 | 80.8 |
+| Picker, trained: results only (reader LoRA), update 146 of 292 | results only | yes (reader LoRA) | no | 75.9 | 83.8 | 80.9 | 80.5 |
+| Picker, trained: results only (reader LoRA), update 219 of 292 | results only | yes (reader LoRA) | no | 73.2 | 83.3 | 79.6 | 80.2 |
+| Picker, trained: results only (reader LoRA), final, update 292 | results only | yes (reader LoRA) | no | 73.7 | 83.6 | 80.0 | 80.3 |
+
+Run IDs: Synthesis: full runs (K = 5) = `syn_full`; Picker, untuned: full runs = `pk0_full`; Picker, untuned: results only = `pk0_res`; Picker, untuned: compressed = `pk0_ac`; Picker, trained: results only (reader LoRA), update 73 of 292 = `pk_res_u73`; Picker, trained: results only (reader LoRA), update 146 of 292 = `pk_res_u146`; Picker, trained: results only (reader LoRA), update 219 of 292 = `pk_res_u219`; Picker, trained: results only (reader LoRA), final, update 292 = `pk_res_final`.
+
+Still running (not shown): Synthesis: results only (K = 5) (681 of 2835 generations).
+
+Synthesis generation, as run (batched vLLM on one RTX PRO 6000; not the speed pass): Synthesis (full runs): median 4182 generated tokens, median 347 s per generation, 2 length-capped. Speed per problem on a fixed sample (wall-clock, input and generated tokens, encoder and summary included) comes from the speed pass, not yet run.
+
+Mixed by band (k=1+2; n per band in the header):
+
+| Method | 7–8 (n 184) | 8.5 (n 112) | ≥ 9 (n 74) |
+|---|---|---|---|
+| Majority vote of the 3 runs | 66.7 | 64.0 | 66.7 |
+| Random pick | 54.9 | 53.3 | 54.5 |
+| Any-of-3 ceiling | 100.0 | 100.0 | 100.0 |
+| Synthesis: full runs (K = 5) | 80.7 | 71.6 | 69.5 |
+| Picker, untuned: full runs | 67.8 | 61.0 | 54.1 |
+| Picker, untuned: results only | 68.3 | 60.3 | 46.4 |
+| Picker, untuned: compressed | 68.1 | 60.4 | 54.7 |
+| Picker, trained: results only (reader LoRA), update 73 of 292 | 85.6 | 76.2 | 82.9 |
+| Picker, trained: results only (reader LoRA), update 146 of 292 | 82.6 | 76.6 | 83.1 |
+| Picker, trained: results only (reader LoRA), update 219 of 292 | 81.3 | 75.4 | 81.5 |
+| Picker, trained: results only (reader LoRA), final, update 292 | 82.5 | 75.1 | 80.9 |
+
+Pairs on Mixed (per-problem difference; problem bootstrap 95 % CI; W/L problems; sign-test p):
+
+| pair | Mixed |
+|---|---|
+| Untuned picker (full runs) − Synthesis (full runs) | -12.7 (-16.4, -9.0; 77/190, p 0.000) |
+| Untuned picker (results only) − Synthesis (full runs) | -14.2 (-19.4, -8.7; 88/147, p 0.000) |
+| Untuned picker (compressed) − Synthesis (full runs) | -12.6 (-16.2, -8.8; 79/203, p 0.000) |
+| Untuned picker (compressed) − Untuned picker (full runs) | +0.1 (-2.2, +2.4; 98/97, p 1.000) |
+| Trained picker (results only), update 73 of 292 − Synthesis (full runs) | +6.5 (+2.0, +11.0; 111/63, p 0.000) |
+| Trained picker (results only), update 146 of 292 − Synthesis (full runs) | +5.2 (+0.2, +10.3; 120/74, p 0.001) |
+| Trained picker (results only), update 219 of 292 − Synthesis (full runs) | +3.9 (-1.1, +9.0; 118/83, p 0.016) |
+| Trained picker (results only), final, update 292 − Synthesis (full runs) | +4.3 (-0.8, +9.4; 116/81, p 0.015) |
+| Synthesis (full runs) − Majority vote | +9.8 (+5.4, +14.2; 101/68, p 0.014) |
