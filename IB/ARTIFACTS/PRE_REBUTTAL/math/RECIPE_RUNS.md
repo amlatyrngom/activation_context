@@ -953,3 +953,52 @@ one pass, loss −log Σ p(correct labels).
   - Recovery slots 250 and 500 of `M_pk_ac3x` (S3 → host → ORCD, sha-checked) are being scored on ORCD: `pk_ac3x_u250` 30336704,
     `pk_ac3x_u500` 30336723. Seed-1 rerun of "Picker, trained: compressed (1× data)": `M_pk_ac_s1` 30336047 (v10, MATH_SEED=1,
     everything else as `M_pk_ac`), scoring `pk_ac_s1` chained (30336056).
+- 14:50Z **Diagnosis: recovery slots of the 3× compressed picker scored** (ORCD `pk_ac3x_u250` 4,313 s, `pk_ac3x_u500`; S3
+  cluster/orcd/eval/).
+  - The 400 (397), k=1 / k=2 / Mixed / Overall:
+    | Checkpoint | k=1 | k=2 | Mixed | Overall | Held-out loss |
+    |---|---|---|---|---|---|
+    | 1× final (update 253) | 74.2 | 86.5 | 81.9 | 78.8 | 1.28 |
+    | 3×, update 250 | 76.5 | 81.1 | 79.3 | 78.0 | 0.50 |
+    | 3×, update 500 | 77.3 | 81.5 | 79.9 | 78.2 | 0.53 |
+    | 3× final (update 868) | 62.9 | 79.5 | 73.2 | 76.2 | 1.87 |
+  - Pairs, the 400, Mixed:
+    - update 250 − 1× −2.6 (p 0.720); update 500 − 1× −2.0 (p 0.345);
+    - update 500 − 3× final +6.7 (+0.4, +13.0; p 0.011); update 250 − 3× final +6.1 (p 0.024).
+  - Dev (old 200, 39 Mixed problems), Mixed: 1× 83.3; update 250 85.0; update 500 88.5; final 91.0. Held-out loss: 0.40 / 0.45 /
+    0.62.
+  - So the 400's drop happens after update 500, in the low-LR tail where the training picker loss goes to 0 (zero-ish losses
+    10 % → 89 % of updates from window 600 to 850). The held-out loss on the 400 then rises from 0.53 to 1.87: confident wrong
+    picks. Updates 250 and 500 are within noise of the 1× run, despite the early grad-norm spikes. This looks like over-training of
+    the 3×-data run's tail, not instability.
+  - Gradient clipping was already on: the trainer clips at max_grad_norm = 1.0 (default; sec45_train does not change it), and the
+    logged norms are pre-clip. Pre-clip norm > 1 in 68 % (1×) / 81 % (3×) of updates. So fix (b) is in place in every run.
+- **2-GPU vs 1-GPU smoke passed** (ORCD, `math_code_v11`, NCCL P2P off, 3 updates of m_pick_*_v1, seed 0):
+  - full runs (reader LoRA), `SM_full_g2d` vs `SM_full_g1`:
+    - update 1 loss identical (0.473174499347806); grad norm 14.7336 vs 14.7470 (0.09 %);
+    - updates 2–3 loss 0.7023 / 0.4532 vs 0.7116 / 0.4564;
+    - 37.2 vs 73.9 s per update median: **1.99×**; peak 70.4 GB both.
+  - compressed (encoder only), `SM_ac_g2d` vs `SM_ac_g1`:
+    - update 1 loss identical (0.592718280851841); grad norm 14.3249 vs 14.3227 (0.02 %);
+    - update 2 loss 0.5410 vs 0.5340;
+    - 31.35 vs 58.0 s per update: **1.85×**.
+  - After the first optimizer step, runs on the same GPU count also diverge: a repeat 1-GPU compressed run (`SM_ac_g1b`) gave update
+    2 loss 0.5223 and grad norm 29.93, against 0.5340 and 21.68 the first time. Training is not deterministic (deterministic=False).
+    So the 2-GPU differences after update 1 are within run-to-run noise.
+  - No refused path was hit. The picker loss runs with micro-batch 1, the trainer partitions each update by cost, and rank 0 wrote
+    every file.
+- 14:45Z **Canonical dev frozen** (`canonical_split.py finalize dev` → data/canonical_dev.json):
+  - 1,594 problems assigned; natural k 0 / 1 / 2 / 3 = 238 / 141 / 237 / 978.
+  - Eval set 578 = Mixed 378 (k=1 141, k=2 237) + 100 at k=0 + 100 at k=3. Sources: fresh shards 318, picker draws 188, dev_hard
+    v1 / v2 55, old dev 17.
+  - Eval inputs (`eval_inputs_canon_dev.jsonl`, sha 9d6530ab…), summary prompts (1,734), picker items for full / res / ac
+    (3,402 items each). 11 problems are dropped from every picker arm by the 72k-token guard, as in v1; reports use the common
+    problems.
+  - All on S3 recipe/data/ and packets/picker_v1/, and on ORCD.
+- ORCD dev evals submitted:
+  - synthesis K = 5 results (`cd_syn_res`) and full (`cd_syn_full`), pair R_res_rq9fr_final;
+  - untuned pickers `cd_pk0_{res,full,ac}`, init M_s1_r10_final, reader zero asserted;
+  - summaries `summ_canon_dev`. The first summaries job (30345204) failed: FlashInfer could not load a cached .so from the shared
+    $HOME/.cache/flashinfer. `math_job.sh` now sets FLASHINFER_WORKSPACE_BASE per job; resubmitted as 30346043.
+- 14:31Z **Test solver shards deferred** (dev first). The chains were stopped after the train jobs were queued, so each EC2 node
+  frees up after its train shard for dev evals. The test shards run after the dev phase; their samples are frozen and unchanged.

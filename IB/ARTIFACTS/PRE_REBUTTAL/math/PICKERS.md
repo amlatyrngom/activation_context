@@ -19,11 +19,12 @@ Greedy accuracy (%; pickers: averaged over the 6 orderings; synthesis: mean@5).
 | Picker, trained on 3× data: results only | results only | yes (reader LoRA, 3× data) | no | 69.7 | 98.8 | 90.6 | 85.9 |
 | Picker, trained on 3× data: compressed (encoder only, reader frozen) | compressed runs | yes (encoder only, 3× data) | yes | 75.8 | 97.0 | 91.0 | 86.0 |
 | Picker, trained on 3× data: compressed, at update 250 of 868 | compressed runs | yes (encoder only, 3× data) | yes | 54.5 | 97.0 | 85.0 | 84.8 |
+| Picker, trained on 3× data: compressed, at update 500 of 868 | compressed runs | yes (encoder only, 3× data) | yes | 62.1 | 98.8 | 88.5 | 85.5 |
 | Picker, trained on 3× data: results only (training seed 1) | results only | yes (reader LoRA, 3× data) | no | 62.1 | 100.0 | 89.3 | 85.6 |
 | Synthesis: results only, untrained 9B writes its own answer | results only | no | yes | 52.7 | 88.6 | 78.5 | 83.4 |
 | Synthesis: compressed, our AC recipe | compressed runs | no (encoder trained for synthesis) | yes | 56.4 | 86.4 | 77.9 | 83.3 |
 
-Run IDs: Picker, untrained: full runs = `P0-full`; Picker, untrained: results only = `P0-res`; Picker, untrained: compressed, stage-1 encoder = `P0-AC-s1`; Picker, untrained: compressed, final-recipe encoder = `P0-AC-s2hr`; Picker, untrained: compressed, joint stage-1 encoder = `P0-ACJ-s1j`; Picker, trained: results only (reader LoRA) = `P-res-LoRA`; Picker, trained: full runs (reader LoRA) = `P-full-LoRA`; Picker, trained: compressed (encoder only, reader frozen) = `P-AC`; Picker, trained on 3× data: results only = `P-res-LoRA-3x`; Picker, trained on 3× data: compressed (encoder only, reader frozen) = `P-AC-3x`; Picker, trained on 3× data: compressed, at update 250 of 868 = `P-AC-3x-u250`; Picker, trained on 3× data: results only (training seed 1) = `P-res-LoRA-3x-s1`; Synthesis: results only, untrained 9B writes its own answer = `results`; Synthesis: compressed, our AC recipe = `ac_r10_s2hr`.
+Run IDs: Picker, untrained: full runs = `P0-full`; Picker, untrained: results only = `P0-res`; Picker, untrained: compressed, stage-1 encoder = `P0-AC-s1`; Picker, untrained: compressed, final-recipe encoder = `P0-AC-s2hr`; Picker, untrained: compressed, joint stage-1 encoder = `P0-ACJ-s1j`; Picker, trained: results only (reader LoRA) = `P-res-LoRA`; Picker, trained: full runs (reader LoRA) = `P-full-LoRA`; Picker, trained: compressed (encoder only, reader frozen) = `P-AC`; Picker, trained on 3× data: results only = `P-res-LoRA-3x`; Picker, trained on 3× data: compressed (encoder only, reader frozen) = `P-AC-3x`; Picker, trained on 3× data: compressed, at update 250 of 868 = `P-AC-3x-u250`; Picker, trained on 3× data: compressed, at update 500 of 868 = `P-AC-3x-u500`; Picker, trained on 3× data: results only (training seed 1) = `P-res-LoRA-3x-s1`; Synthesis: results only, untrained 9B writes its own answer = `results`; Synthesis: compressed, our AC recipe = `ac_r10_s2hr`.
 
 Diagnostics (pickers):
 
@@ -41,6 +42,7 @@ Diagnostics (pickers):
 | Trained picker on 3× data (results only, seed 1) | 0.0 | 100.0 | 62.5 / 100.0 | 0.680 | 10 / 9 / 82 | 87.2-92.3 |
 | Trained picker on 3× data (compressed) | 0.0 | 100.0 | 73.2 / 96.9 | 0.609 | 22 / 37 / 41 | 87.2-94.9 |
 | Trained picker on 3× data (compressed, update 250) | 0.0 | 100.0 | 47.9 / 93.1 | 0.754 | 43 / 16 / 41 | 79.5-89.7 |
+| Trained picker on 3× data (compressed, update 500) | 0.0 | 100.0 | 54.1 / 97.9 | 0.690 | 45 / 25 / 30 | 84.6-92.3 |
 
 Pairs (accuracy averaged over orderings, per problem):
 
@@ -69,6 +71,9 @@ Pairs (accuracy averaged over orderings, per problem):
 | Trained picker on 3× data (compressed) − Untrained picker (full runs) | +24.8 (+15.8, +33.3; 28/1, p 0.000) | +4.9 (+2.8, +7.2; 28/1, p 0.000) |
 | Trained picker on 3× data (compressed, update 250) − Trained picker (compressed) | +1.7 (-6.0, +9.8; 5/5, p 1.000) | +0.3 (-1.2, +2.0; 5/5, p 1.000) |
 | Trained picker on 3× data (compressed, update 250) − Trained picker on 3× data (compressed) | -6.0 (-13.7, +0.9; 3/8, p 0.227) | -1.2 (-2.8, +0.2; 3/8, p 0.227) |
+| Trained picker on 3× data (compressed, update 500) − Trained picker (compressed) | +5.1 (-1.7, +13.2; 5/3, p 0.727) | +1.0 (-0.3, +2.7; 5/3, p 0.727) |
+| Trained picker on 3× data (compressed, update 500) − Trained picker on 3× data (compressed) | -2.6 (-8.1, +3.0; 2/6, p 0.289) | -0.5 (-1.7, +0.6; 2/6, p 0.289) |
+| Trained picker on 3× data (compressed, update 500) − Trained picker on 3× data (compressed, update 250) | +3.4 (-3.0, +9.8; 6/2, p 0.289) | +0.7 (-0.5, +2.0; 6/2, p 0.289) |
 
 Pickers − synthesis (per-problem picker accuracy − synthesis mean@5), same problems:
 
@@ -86,6 +91,7 @@ Pickers − synthesis (per-problem picker accuracy − synthesis mean@5), same p
 | Trained picker on 3× data (results only, seed 1) − Synthesis (results only) | +9.4 (-30.3, +46.4; 5/3, p 0.727) | +11.4 (+2.1, +22.1; 6/0, p 0.031) | +10.9 (-2.5, +24.0; 11/3, p 0.057) | +2.3 (-0.3, +5.0; 12/3, p 0.035) |
 | Trained picker on 3× data (compressed) − Synthesis (results only) | +23.0 (-13.6, +58.5; 5/4, p 1.000) | +8.5 (+0.2, +18.8; 6/1, p 0.125) | +12.6 (+0.5, +25.4; 11/5, p 0.210) | +2.6 (+0.2, +5.3; 12/5, p 0.143) |
 | Trained picker on 3× data (compressed, update 250) − Synthesis (results only) | +1.8 (-26.1, +31.5; 4/5, p 1.000) | +8.5 (+0.8, +18.5; 5/1, p 0.219) | +6.6 (-3.5, +17.4; 9/6, p 0.607) | +1.4 (-0.6, +3.6; 10/6, p 0.455) |
+| Trained picker on 3× data (compressed, update 500) − Synthesis (results only) | +9.4 (-26.7, +44.8; 5/5, p 1.000) | +10.2 (+1.0, +21.4; 6/1, p 0.125) | +10.0 (-2.5, +23.0; 11/6, p 0.332) | +2.1 (-0.4, +4.8; 12/6, p 0.238) |
 | Untrained picker (full runs) − Synthesis (compressed, AC recipe) | -3.3 (-29.4, +22.7; 5/4, p 1.000) | -15.0 (-22.3, -7.1; 4/20, p 0.002) | -11.7 (-20.8, -1.9; 9/24, p 0.013) | -2.2 (-4.3, -0.2; 10/24, p 0.024) |
 | Untrained picker (results only) − Synthesis (compressed, AC recipe) | +13.3 (+3.0, +26.7; 5/0, p 0.062) | -16.2 (-26.0, -7.1; 2/12, p 0.013) | -7.9 (-16.6, +0.7; 7/12, p 0.359) | -1.5 (-3.3, +0.2; 8/12, p 0.503) |
 | Untrained picker (compressed, stage-1 encoder) − Synthesis (compressed, AC recipe) | +1.2 (-21.2, +23.9; 5/4, p 1.000) | -17.4 (-24.6, -9.5; 4/20, p 0.002) | -12.1 (-20.8, -2.7; 9/24, p 0.013) | -2.3 (-4.2, -0.4; 10/24, p 0.024) |
@@ -98,6 +104,7 @@ Pickers − synthesis (per-problem picker accuracy − synthesis mean@5), same p
 | Trained picker on 3× data (results only, seed 1) − Synthesis (compressed, AC recipe) | +5.8 (-30.6, +39.1; 5/2, p 0.453) | +13.6 (+5.7, +22.9; 9/0, p 0.004) | +11.4 (-0.4, +22.8; 14/2, p 0.004) | +2.4 (-0.0, +4.8; 15/2, p 0.002) |
 | Trained picker on 3× data (compressed) − Synthesis (compressed, AC recipe) | +19.4 (-13.0, +51.5; 6/3, p 0.508) | +10.6 (+2.7, +19.6; 9/1, p 0.021) | +13.1 (+2.1, +24.1; 15/4, p 0.019) | +2.7 (+0.5, +5.1; 16/4, p 0.012) |
 | Trained picker on 3× data (compressed, update 250) − Synthesis (compressed, AC recipe) | -1.8 (-25.2, +22.1; 4/4, p 1.000) | +10.6 (+4.2, +18.3; 9/0, p 0.004) | +7.1 (-1.8, +15.7; 13/4, p 0.049) | +1.5 (-0.2, +3.3; 14/4, p 0.031) |
+| Trained picker on 3× data (compressed, update 500) − Synthesis (compressed, AC recipe) | +5.8 (-26.1, +37.6; 5/4, p 1.000) | +12.4 (+3.8, +21.7; 9/1, p 0.021) | +10.5 (-1.1, +21.6; 14/5, p 0.064) | +2.2 (-0.0, +4.5; 15/5, p 0.041) |
 
 ## dev_hard 400 at ≥ 9: 397 problems in every arm
 
@@ -116,11 +123,12 @@ Greedy accuracy (%; pickers: averaged over the 6 orderings; synthesis: mean@5).
 | Picker, trained on 3× data: results only | results only | yes (reader LoRA, 3× data) | no | 84.5 | 84.5 | 84.5 | 79.6 |
 | Picker, trained on 3× data: compressed (encoder only, reader frozen) | compressed runs | yes (encoder only, 3× data) | yes | 62.9 | 79.5 | 73.2 | 76.2 |
 | Picker, trained on 3× data: compressed, at update 250 of 868 | compressed runs | yes (encoder only, 3× data) | yes | 76.5 | 81.1 | 79.3 | 78.0 |
+| Picker, trained on 3× data: compressed, at update 500 of 868 | compressed runs | yes (encoder only, 3× data) | yes | 77.3 | 81.5 | 79.9 | 78.2 |
 | Picker, trained on 3× data: results only (training seed 1) | results only | yes (reader LoRA, 3× data) | no | 83.3 | 85.4 | 84.6 | 79.6 |
 | Synthesis: results only, untrained 9B writes its own answer | results only | no | yes | 45.0 | 87.9 | 71.8 | 75.9 |
 | Synthesis: compressed, our AC recipe | compressed runs | no (encoder trained for synthesis) | yes | 39.1 | 90.1 | 70.9 | 76.0 |
 
-Run IDs: Picker, untrained: full runs = `P0-full`; Picker, untrained: results only = `P0-res`; Picker, untrained: compressed, stage-1 encoder = `P0-AC-s1`; Picker, untrained: compressed, final-recipe encoder = `P0-AC-s2hr`; Picker, untrained: compressed, joint stage-1 encoder = `P0-ACJ-s1j`; Picker, trained: results only (reader LoRA) = `P-res-LoRA`; Picker, trained: full runs (reader LoRA) = `P-full-LoRA`; Picker, trained: compressed (encoder only, reader frozen) = `P-AC`; Picker, trained on 3× data: results only = `P-res-LoRA-3x`; Picker, trained on 3× data: compressed (encoder only, reader frozen) = `P-AC-3x`; Picker, trained on 3× data: compressed, at update 250 of 868 = `P-AC-3x-u250`; Picker, trained on 3× data: results only (training seed 1) = `P-res-LoRA-3x-s1`; Synthesis: results only, untrained 9B writes its own answer = `results`; Synthesis: compressed, our AC recipe = `ac_r10_s2hr`.
+Run IDs: Picker, untrained: full runs = `P0-full`; Picker, untrained: results only = `P0-res`; Picker, untrained: compressed, stage-1 encoder = `P0-AC-s1`; Picker, untrained: compressed, final-recipe encoder = `P0-AC-s2hr`; Picker, untrained: compressed, joint stage-1 encoder = `P0-ACJ-s1j`; Picker, trained: results only (reader LoRA) = `P-res-LoRA`; Picker, trained: full runs (reader LoRA) = `P-full-LoRA`; Picker, trained: compressed (encoder only, reader frozen) = `P-AC`; Picker, trained on 3× data: results only = `P-res-LoRA-3x`; Picker, trained on 3× data: compressed (encoder only, reader frozen) = `P-AC-3x`; Picker, trained on 3× data: compressed, at update 250 of 868 = `P-AC-3x-u250`; Picker, trained on 3× data: compressed, at update 500 of 868 = `P-AC-3x-u500`; Picker, trained on 3× data: results only (training seed 1) = `P-res-LoRA-3x-s1`; Synthesis: results only, untrained 9B writes its own answer = `results`; Synthesis: compressed, our AC recipe = `ac_r10_s2hr`.
 
 Diagnostics (pickers):
 
@@ -138,6 +146,7 @@ Diagnostics (pickers):
 | Trained picker on 3× data (results only, seed 1) | 0.0 | 100.0 | 84.0 / 85.0 | 0.480 | 20 / 11 / 68 | 83.8-86.3 |
 | Trained picker on 3× data (compressed) | 0.0 | 100.0 | 63.3 / 79.7 | 0.542 | 27 / 34 / 39 | 70.1-75.2 |
 | Trained picker on 3× data (compressed, update 250) | 0.0 | 100.0 | 67.2 / 78.5 | 0.531 | 44 / 16 / 40 | 75.2-82.1 |
+| Trained picker on 3× data (compressed, update 500) | 0.0 | 100.0 | 67.0 / 82.2 | 0.521 | 40 / 24 / 36 | 78.6-82.1 |
 
 Pairs (accuracy averaged over orderings, per problem):
 
@@ -166,6 +175,9 @@ Pairs (accuracy averaged over orderings, per problem):
 | Trained picker on 3× data (compressed) − Untrained picker (full runs) | +16.8 (+7.8, +25.6; 61/24, p 0.000) | +5.0 (+2.4, +7.7; 61/24, p 0.000) |
 | Trained picker on 3× data (compressed, update 250) − Trained picker (compressed) | -2.6 (-8.7, +3.4; 14/17, p 0.720) | -0.8 (-2.6, +1.0; 14/17, p 0.720) |
 | Trained picker on 3× data (compressed, update 250) − Trained picker on 3× data (compressed) | +6.1 (-0.0, +12.5; 27/12, p 0.024) | +1.8 (-0.1, +3.8; 27/12, p 0.024) |
+| Trained picker on 3× data (compressed, update 500) − Trained picker (compressed) | -2.0 (-6.6, +2.4; 11/17, p 0.345) | -0.6 (-1.9, +0.8; 11/17, p 0.345) |
+| Trained picker on 3× data (compressed, update 500) − Trained picker on 3× data (compressed) | +6.7 (+0.4, +13.0; 29/12, p 0.011) | +2.0 (+0.1, +3.9; 29/12, p 0.011) |
+| Trained picker on 3× data (compressed, update 500) − Trained picker on 3× data (compressed, update 250) | +0.6 (-5.0, +6.3; 16/12, p 0.572) | +0.2 (-1.5, +1.8; 16/12, p 0.572) |
 
 Pickers − synthesis (per-problem picker accuracy − synthesis mean@5), same problems:
 
@@ -183,6 +195,7 @@ Pickers − synthesis (per-problem picker accuracy − synthesis mean@5), same p
 | Trained picker on 3× data (results only, seed 1) − Synthesis (results only) | +38.3 (+23.6, +52.4; 29/7, p 0.000) | -2.6 (-12.1, +5.9; 20/15, p 0.500) | +12.8 (+4.3, +21.4; 49/22, p 0.002) | +3.7 (+0.9, +6.4; 58/29, p 0.003) |
 | Trained picker on 3× data (compressed) − Synthesis (results only) | +17.9 (-0.2, +35.0; 26/11, p 0.020) | -8.5 (-18.2, +0.6; 17/19, p 0.868) | +1.4 (-7.6, +10.4; 43/30, p 0.160) | +0.3 (-2.6, +3.2; 52/37, p 0.137) |
 | Trained picker on 3× data (compressed, update 250) − Synthesis (results only) | +31.5 (+15.1, +47.3; 29/9, p 0.002) | -6.9 (-17.0, +2.6; 18/15, p 0.728) | +7.5 (-1.9, +16.7; 47/24, p 0.009) | +2.1 (-0.8, +5.1; 56/31, p 0.010) |
+| Trained picker on 3× data (compressed, update 500) − Synthesis (results only) | +32.3 (+14.0, +49.9; 29/9, p 0.002) | -6.4 (-17.1, +3.5; 19/16, p 0.736) | +8.1 (-1.9, +17.9; 48/25, p 0.009) | +2.3 (-0.9, +5.3; 57/32, p 0.011) |
 | Untrained picker (full runs) − Synthesis (compressed, AC recipe) | -4.6 (-14.9, +5.9; 14/24, p 0.143) | -20.5 (-27.8, -13.5; 12/38, p 0.000) | -14.5 (-20.7, -8.3; 26/62, p 0.000) | -4.7 (-6.7, -2.8; 27/66, p 0.000) |
 | Untrained picker (results only) − Synthesis (compressed, AC recipe) | -0.8 (-17.2, +15.4; 18/21, p 0.749) | -48.8 (-58.7, -38.7; 3/55, p 0.000) | -30.8 (-40.3, -21.1; 21/76, p 0.000) | -9.5 (-12.7, -6.3; 22/80, p 0.000) |
 | Untrained picker (compressed, stage-1 encoder) − Synthesis (compressed, AC recipe) | -8.8 (-18.8, +1.1; 13/24, p 0.099) | -17.5 (-24.3, -10.6; 9/37, p 0.000) | -14.2 (-20.0, -8.5; 22/61, p 0.000) | -4.6 (-6.5, -2.8; 23/65, p 0.000) |
@@ -195,3 +208,4 @@ Pickers − synthesis (per-problem picker accuracy − synthesis mean@5), same p
 | Trained picker on 3× data (results only, seed 1) − Synthesis (compressed, AC recipe) | +44.2 (+29.1, +58.5; 35/7, p 0.000) | -4.7 (-13.5, +3.4; 18/16, p 0.864) | +13.7 (+4.8, +22.5; 53/23, p 0.001) | +3.6 (+1.0, +6.3; 54/27, p 0.004) |
 | Trained picker on 3× data (compressed) − Synthesis (compressed, AC recipe) | +23.8 (+7.7, +38.9; 27/13, p 0.038) | -10.7 (-19.5, -2.4; 14/21, p 0.310) | +2.3 (-6.3, +10.8; 41/34, p 0.489) | +0.3 (-2.3, +2.9; 42/38, p 0.738) |
 | Trained picker on 3× data (compressed, update 250) − Synthesis (compressed, AC recipe) | +37.4 (+23.8, +50.8; 32/7, p 0.000) | -9.1 (-18.2, -0.5; 15/16, p 1.000) | +8.4 (-0.1, +17.1; 47/23, p 0.006) | +2.1 (-0.5, +4.7; 48/27, p 0.020) |
+| Trained picker on 3× data (compressed, update 500) − Synthesis (compressed, AC recipe) | +38.2 (+22.8, +53.1; 31/9, p 0.001) | -8.6 (-18.2, +0.3; 18/15, p 0.728) | +9.0 (-0.2, +17.9; 49/24, p 0.005) | +2.2 (-0.5, +5.0; 50/28, p 0.017) |
