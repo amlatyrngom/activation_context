@@ -13,13 +13,17 @@ Accuracy in %. Pickers: greedy pick, averaged over the 6 orderings. Synthesis: m
 | Synthesis: full runs (K = 5) | full runs | no | yes (untuned) | 53.6 | 88.7 | 75.7 | 80.1 |
 | Picker, untuned: full runs | full runs | no | yes (untuned) | 46.8 | 72.5 | 63.0 | 76.3 |
 | Picker, untuned: results only | results only | no | yes (untuned) | 54.6 | 65.5 | 61.5 | 75.9 |
-| Picker, untuned: compressed | compressed runs | no (encoder trained for synthesis) | yes (untuned) | 45.7 | 73.3 | 63.1 | 76.3 |
+| Picker, untuned: compressed (stage-1 encoder, not trained to pick) | compressed runs | no (encoder = M_s1_r10_final, trained only to mimic full runs) | yes (untuned) | 45.7 | 73.3 | 63.1 | 76.3 |
 | Picker, trained: results only (reader LoRA), update 73 of 292 | results only | yes (reader LoRA) | no | 70.3 | 89.2 | 82.2 | 80.8 |
 | Picker, trained: results only (reader LoRA), update 146 of 292 | results only | yes (reader LoRA) | no | 75.9 | 83.8 | 80.9 | 80.5 |
 | Picker, trained: results only (reader LoRA), update 219 of 292 | results only | yes (reader LoRA) | no | 73.2 | 83.3 | 79.6 | 80.2 |
 | Picker, trained: results only (reader LoRA), final, update 292 | results only | yes (reader LoRA) | no | 73.7 | 83.6 | 80.0 | 80.3 |
 
-Run IDs: Synthesis: full runs (K = 5) = `syn_full`; Picker, untuned: full runs = `pk0_full`; Picker, untuned: results only = `pk0_res`; Picker, untuned: compressed = `pk0_ac`; Picker, trained: results only (reader LoRA), update 73 of 292 = `pk_res_u73`; Picker, trained: results only (reader LoRA), update 146 of 292 = `pk_res_u146`; Picker, trained: results only (reader LoRA), update 219 of 292 = `pk_res_u219`; Picker, trained: results only (reader LoRA), final, update 292 = `pk_res_final`.
+Majority vote: on k=1 the lone right answer never has a majority, so its credit comes only from ties, which are split evenly (3 distinct answers → 1/3; one unanswered run plus a disagreement → 1/2). k=1 problems here: credit 0: 96; credit 0.333: 40; credit 1: 1 (of 137). 40 k=1 problems have 3 distinct answers. Credit 1 on k=1 (1) happens when the answer-equivalence check (math_equal, as in every majority row of the recipe) merges a wrong answer with the right one, so the right answer's group has 2 votes.
+
+Picker, untuned: compressed is the same init as Picker, trained: compressed (encoder M_s1_r10_final, reader frozen), i.e. our method before picker training.
+
+Run IDs: Synthesis: full runs (K = 5) = `syn_full`; Picker, untuned: full runs = `pk0_full`; Picker, untuned: results only = `pk0_res`; Picker, untuned: compressed (stage-1 encoder, not trained to pick) = `pk0_ac`; Picker, trained: results only (reader LoRA), update 73 of 292 = `pk_res_u73`; Picker, trained: results only (reader LoRA), update 146 of 292 = `pk_res_u146`; Picker, trained: results only (reader LoRA), update 219 of 292 = `pk_res_u219`; Picker, trained: results only (reader LoRA), final, update 292 = `pk_res_final`.
 
 Still running (not shown): Synthesis: results only (K = 5) (681 of 2835 generations).
 
@@ -37,7 +41,7 @@ Mixed by band (k=1+2; n per band in the header):
 | Synthesis: full runs (K = 5) | 80.7 | 71.6 | 69.5 |
 | Picker, untuned: full runs | 67.8 | 61.0 | 54.1 |
 | Picker, untuned: results only | 68.3 | 60.3 | 46.4 |
-| Picker, untuned: compressed | 68.1 | 60.4 | 54.7 |
+| Picker, untuned: compressed (stage-1 encoder, not trained to pick) | 68.1 | 60.4 | 54.7 |
 | Picker, trained: results only (reader LoRA), update 73 of 292 | 85.6 | 76.2 | 82.9 |
 | Picker, trained: results only (reader LoRA), update 146 of 292 | 82.6 | 76.6 | 83.1 |
 | Picker, trained: results only (reader LoRA), update 219 of 292 | 81.3 | 75.4 | 81.5 |

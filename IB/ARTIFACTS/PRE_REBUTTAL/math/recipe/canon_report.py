@@ -42,8 +42,8 @@ NAMES = {
     "syn_sumres": ("Synthesis: results + summary (K = 5)", "results + summary", "no", "yes (untuned)", "Synthesis (results + summary)"),
     "pk0_full": ("Picker, untuned: full runs", "full runs", "no", "yes (untuned)", "Untuned picker (full runs)"),
     "pk0_res": ("Picker, untuned: results only", "results only", "no", "yes (untuned)", "Untuned picker (results only)"),
-    "pk0_ac": ("Picker, untuned: compressed", "compressed runs", "no (encoder trained for synthesis)", "yes (untuned)",
-               "Untuned picker (compressed)"),
+    "pk0_ac": ("Picker, untuned: compressed (stage-1 encoder, not trained to pick)", "compressed runs",
+               "no (encoder = M_s1_r10_final, trained only to mimic full runs)", "yes (untuned)", "Untuned picker (compressed)"),
 }
 for arm, reads, how, frz, short in (("ac", "compressed runs", "yes (encoder only)", "**yes**", "Trained picker (compressed)"),
                                     ("full", "full runs", "yes (reader LoRA)", "no", "Trained picker (full runs)"),
@@ -150,6 +150,19 @@ def main() -> int:
         rep["rows"][name] = cols
         m, reads, how, frz, _ = NAMES.get(name, (name, "?", "?", "?", name))
         md.append(f"| {m} | {reads} | {how} | {frz} | " + " | ".join(f"{100 * cols[g]:.1f}" for g in ("k=1", "k=2", "Mixed", "Overall")) + " |")
+    if "majority" in acc:
+        maj1 = defaultdict(int)
+        for t in groups["k=1"]:
+            maj1[round(acc["majority"][t], 3)] += 1
+        md += ["", "Majority vote: on k=1 the lone right answer never has a majority, so its credit comes only from ties, which are split "
+               "evenly (3 distinct answers → 1/3; one unanswered run plus a disagreement → 1/2). k=1 problems here: "
+               + "; ".join(f"credit {c:g}: {n}" for c, n in sorted(maj1.items())) + f" (of {len(groups['k=1'])}). "
+               f"{maj1.get(0.333, 0)} k=1 problems have 3 distinct answers."
+               + (f" Credit 1 on k=1 ({maj1[1.0]}) happens when the answer-equivalence check (math_equal, as in every majority row of "
+                  "the recipe) merges a wrong answer with the right one, so the right answer's group has 2 votes." if maj1.get(1.0) else "")]
+    if "pk0_ac" in acc:
+        md += ["", "Picker, untuned: compressed is the same init as Picker, trained: compressed (encoder M_s1_r10_final, reader frozen), "
+               "i.e. our method before picker training."]
     md += ["", "Run IDs: " + "; ".join(f"{NAMES.get(n, (n,))[0]} = `{n}`" for n in acc if n not in free) + "."]
     if incomplete:
         md += ["", "Still running (not shown): " + "; ".join(f"{NAMES.get(n, (n,))[0]} ({v})" for n, v in incomplete.items()) + "."]
