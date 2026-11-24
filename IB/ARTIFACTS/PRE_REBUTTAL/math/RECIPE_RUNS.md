@@ -1072,3 +1072,15 @@ one pass, loss −log Σ p(correct labels).
   items → 292 updates of 24).
   - The full-runs arm `M_pk_full_canon` was released from hold and waits for 2 GPUs.
   - Untuned picker on full runs, `cd_pk0_full`, is done (S3 cluster/orcd/eval/cd_pk0_full).
+- 17:20Z **"Picker, trained: results only (reader LoRA)" `M_pk_res_canon` trained** (mC4: 292 updates of 24, 2,879 s; init
+  `M_pk_res_canon_final` and slots `_u73` / `_u146` / `_u219` on S3 recipe/init/).
+  - Dev scorings `pk_res_canon_{u73,u146,u219,final}` (items res_canon_dev) are queued on mC4 (`pk_canon_ec2.sh`).
+  - The canonical pickers are scored on canonical dev only. The 400 is now split between dev and train, so it is no longer a
+    clean held-out set.
+- 17:24Z **Synthesis on results only moved from ORCD to EC2** (`syn_move.sh`).
+  - It runs about 4× slower than synthesis on full runs: 691 of 2,890 generations in 2 h 40 min, vs ≈1,500.
+  - Cancelled `cd_syn_res` 30345208 by id; its partial output is on S3 cluster/orcd/eval/cd_syn_res.
+  - The rows were split by seed into the EC2 eval folders `cd_syn_res_a` (seeds 0,1: 276 rows), `_b` (2,3: 278) and `_c` (4: 137).
+    `math_eval` skips ids already written.
+  - Queued on mC3 (behind test shard 2), mC2 (behind `pk_ac_s1`) and mC4 (behind the results-only scorings).
+  - This freed ORCD for `summ_canon_dev`, which started on node5104. The full-runs arm starts when synthesis on full runs ends.
