@@ -868,3 +868,12 @@ one pass, loss −log Σ p(correct labels).
   `m_pick_ac_v2` (`picker_build.py --arms ac --splits train2`: 4,920 of 4,986 new items built, the same 11 problems over the guard;
   encoder tokens per item median 13,844, max 69,919; + v1's 2,028 → 6,948 items, sha256 4b1b1801…; 868 updates). Same recipe as
   P-AC (encoder LR 5e-5, reader frozen, init M_s1_r10_final). Expected ≈ 11.6 GPU-h at P-AC's 48 s/update; scoring chained (`pk_ac3x`).
+- 02:35Z **"Picker, trained on 3× data: results only" scored — hypothesis b confirmed** (`M_pk_res3x` mP2: 868 updates, 2,998 s,
+  train loss 0.0001 at the end; eval `pk_res3x` 286.4 s; init/M_pk_res3x_final and the eval on S3). The 400 (397), k=1 / k=2 / k=1+2 /
+  overall: **84.5 / 84.5 / 84.5 / 79.6** (1× data 73.5 / 79.5 / 77.2 / 77.4); picks at 1 / 2 / 3 66 / 22 / 12 %; k=1+2 82.9–85.5
+  across orderings. Pairs, the 400, k=1+2: − Trained picker (results only, 1×) **+7.3 (+1.1, +13.5; 18/7, p 0.043)**; − Trained
+  picker (compressed, 1×) +2.6 (−3.1, +8.1; p 0.169); − Synthesis (results only) **+12.7 (+3.8, +21.3; 48/18, p 0.000)**, overall
+  +3.6 (+0.7, +6.5; 57/25, p 0.001); − Synthesis (compressed, AC recipe) +13.5 (+4.8, +22.1; p 0.000), overall +3.6 (p 0.001); by k vs
+  results-only synthesis: k=1 +39.5 (+25.0, +53.6), k=2 −3.5 (−13.2, +5.6; p 0.281). Dev (196): 69.7 / 98.8 / 90.6 / 85.9; − 1× +4.3
+  on k=1+2 (p 0.453); − Synthesis (results only) +12.1 (+0.3, +24.6; p 0.057), overall +2.5 (p 0.035). Held-out picker loss on
+  k ∈ {1, 2} fell with more data (the 400 1.1693 vs 2.0242 at 1×; dev 0.7495 vs 1.4152).
