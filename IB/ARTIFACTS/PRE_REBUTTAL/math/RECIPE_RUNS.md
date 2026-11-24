@@ -888,3 +888,9 @@ one pass, loss −log Σ p(correct labels).
   (default 0, so every earlier run is unchanged; it sets sec45_train's `--seed`: pool shuffle, the trainer's epoch order and torch
   seed; the LoRA is loaded from init, not drawn). `M_pk_res3x_s1` on mP2 (sky job 7): "Picker, trained on 3× data: results only" with
   MATH_SEED=1, everything else as `M_pk_res3x`; scoring chained (`pk_res3x_s1`).
+- 03:47Z **seed check scored** (`M_pk_res3x_s1` mP2: 868 updates, 2,941 s; eval `pk_res3x_s1` 291.1 s; on S3). "Picker, trained on 3×
+  data: results only (training seed 1)": the 400 83.3 / 85.4 / 84.6 / 79.6 (seed 0 84.5 / 84.5 / 84.5 / 79.6); dev 62.1 / 100.0 / 89.3
+  / 85.6 (seed 0 69.7 / 98.8 / 90.6 / 85.9). **Seed 1 − seed 0**: the 400 Mixed (k=1+2) +0.1 (−3.8, +4.0; 9/10, p 1.000), Overall +0.0
+  (−1.1, +1.2); dev Mixed −1.3 (−7.7, +3.0; 2/1, p 1.000), Overall −0.3 (−1.5, +0.6). Position bias does not carry over between seeds
+  (picks at 1 / 2 / 3 on the 400: seed 0 66 / 22 / 12 %, seed 1 20 / 11 / 68 %) while accuracy matches. Seed 1 − Synthesis (results
+  only) on the 400: Mixed +12.8 (+4.3, +21.4; p 0.002), Overall +3.7 (+0.9, +6.4; p 0.003).
