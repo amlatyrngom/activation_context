@@ -927,3 +927,29 @@ one pass, loss −log Σ p(correct labels).
     - compressed (`SM_ac_g1`): loss 0.5927 / 0.5340 / 0.5016, 58.0 / 50.5 / 62.0 s;
     - full runs (`SM_full_g1`): loss 0.4732 / 0.7116 / 0.4564, 78.0 / 69.3 / 73.9 s.
   - The 2-GPU runs (`SM_ac_g2d`, `SM_full_g2d`) are queued.
+- 12:51Z **mC1 lost to a spot preemption** (not a `sky down`; the cluster vanished from `sky ls`) at dev_0 47 / 723 rows. The chain
+  went on to report rc 0 for train_0 and test_0 ("cluster 'mC1' does not exist"), so I only noticed at 13:21Z. Fixes:
+  - the chain now requires the S3 DONE marker after each job, and stops otherwise;
+  - the running chains on mC2, mC3 and mP3 were restarted for train, test (their dev jobs keep running on the nodes);
+  - 13:22Z new spot node **mC4** (eu-west-2c) for shard 0; the solver resumes from its S3 snapshot. EC2 total: 4 GPUs (mC2, mC3,
+    mC4, mP3).
+  The dev builds now run in completion order (`build_dev_hard_data.py`, suffix `_canon_dev_<s>`, every earlier problems file
+  asserted disjoint).
+- 13:10Z **Diagnosis of the 3× compressed picker's drop** (coordinator; it runs before any canonical compressed-picker training):
+  - Packet sanity (CPU):
+    - m_pick_ac_v2's first 2,028 items are byte-identical to m_pick_ac_v1: same ids, and every field equal (ac_messages,
+      in_context_messages, assistant_token_ids, info with labels, weights). The 4,920 new items are all train2, with no id overlap.
+    - Run configs (run.json) of `M_pk_ac` and `M_pk_ac3x` are equal except data and steps (253 vs 868): same init pair, models,
+      ratio, ac_fields, seed and order seed.
+    - Init M_s1_r10_final is identical on the host, ORCD and S3 (sha256).
+    - New items: k=1 35 % (v1 30 %); difficulty 8.5 86 %, ≥ 9 14 % (v1 has 6–8: 20 %); median encoder tokens 13,849 (v1 16,948).
+  - Training curves (50-update windows):
+    - `M_pk_ac` loss 0.48 → 0.35 → 0.26 → 0.13 → 0.04 → 0.00; max grad norm window mean 27.
+    - `M_pk_ac3x` loss stays 0.42–0.57 through update 250 and 0.30–0.41 to update 500, then 0.27 → 0.09 → 0.00. Grad-norm window
+      means spike: 101 at updates 100–150, 65–76 at 300–500. `M_pk_res3x` has no such spikes (≤ 21).
+  - Held-out picker loss (mean over k ∈ {1, 2} items):
+    - compressed: dev 1.18 (1×) → 0.62 (3×); the 400 1.28 → 1.87;
+    - results only: dev 1.42 → 0.75; the 400 2.02 → 1.17.
+  - Recovery slots 250 and 500 of `M_pk_ac3x` (S3 → host → ORCD, sha-checked) are being scored on ORCD: `pk_ac3x_u250` 30336704,
+    `pk_ac3x_u500` 30336723. Seed-1 rerun of "Picker, trained: compressed (1× data)": `M_pk_ac_s1` 30336047 (v10, MATH_SEED=1,
+    everything else as `M_pk_ac`), scoring `pk_ac_s1` chained (30336056).
