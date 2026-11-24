@@ -86,8 +86,10 @@ Re-splittable k is known; fresh problems use the mixed rates above.
 
 Train Mixed ≈ 1,067 problems. The 3× results-only picker had 1,174.
 
-Test Mixed (≈ 906) is a little under the ~1,000 target, because the hill-climbed Mixed problems left test. If ~1,000 is wanted, add
-≈ 700 fresh test-only draws at 7–8, where untouched problems are plentiful. That is about 2,100 more solver rows, ≈ 1.5 GPU-h.
+Test Mixed (≈ 906) is a little under the ~1,000 target, because the hill-climbed Mixed problems left test. Decision (coordinator,
+2026-11-24): no extra test draws, and v2 stays frozen.
+- Test-only draws at 7–8 would tilt test's difficulty mix away from dev's, which breaks the i.i.d. match between dev and test.
+- 906 Mixed instead of 1,000 widens the CI by only about 5 %.
 
 ## Solver runs (fresh draws)
 
