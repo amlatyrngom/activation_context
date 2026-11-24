@@ -1033,3 +1033,22 @@ one pass, loss −log Σ p(correct labels).
     - mC4: the results-only trained picker after train shard 0. Same 24 per update; on one GPU, which is the same update as
       2 × 12 (the update-1 smoke was bit-identical).
     - mC2: the trained-picker dev scoring later.
+- 16:19Z **Canonical train frozen** (`canonical_split.py finalize train` → data/canonical_train.json; also on S3 recipe/data/).
+  - Train shards: 0 DONE 16:16Z (mC4), 1 at 15:23Z (mC2), 2 at 15:20Z (mC3), 3 at 15:52Z (mP3), 1,674 / 1,674 / 1,674 / 1,671 rows.
+  - 3,722 pool problems assigned, natural k 0 / 1 / 2 / 3 = 477 / 289 / 551 / 2,405.
+  - Train = 5,222 problems (1,500 locked + the pool share). **Mixed 1,183** (840 from the pool share). Expected ≈ 1,067; the 3×
+    results-only picker had 1,174.
+- 16:23–16:33Z **Canonical picker packets** (`picker_build.py --splits canon_train`, one arm at a time):
+  - each arm built 7,008 of 7,098 items (k=1 2,322, k=2 4,686);
+  - the same 15 problems are dropped in every arm by the 72k-token guard;
+  - packets: `m_pick_full_canon` sha256 a15675e9…, `m_pick_res_canon` f83c481a…, `m_pick_ac_canon` 41b2b82d…;
+  - compressed encoder tokens per item: median 17,459, p90 51,483, max 71,700;
+  - on S3 recipe/packets/ and ORCD data/packets/ (sha256-checked); build reports on S3 recipe/data/picker_v1/.
+  - **292 updates of 24**, slots every 73 updates (73 / 146 / 219), plus the final.
+- **Canonical trained pickers submitted** (init M_s1_r10_final, warmup 50, cosine, encoder LR 5e-5, seed 0, MATH_KEEP=all):
+  - "Picker, trained: full runs (reader LoRA)" `M_pk_full_canon`: ORCD 30357557, 2 GPUs, reader LR 2e-5 (16:24Z; pending under
+    the 4-GPU cap).
+  - "Picker, trained: compressed (encoder only, reader frozen)" `M_pk_ac_canon`: ORCD 30358645, 2 GPUs, reader LR 0 (16:34Z;
+    pending).
+  - "Picker, trained: results only (reader LoRA)" `M_pk_res_canon`: EC2 mC4 (sky job 4), 1 GPU × 24, reader LR 2e-5. This is the
+    same update as 2 × 12, since update 1 of the 1- vs 2-GPU smoke was bit-identical.
