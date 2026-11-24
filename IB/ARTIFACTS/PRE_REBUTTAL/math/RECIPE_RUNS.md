@@ -1153,3 +1153,9 @@ one pass, loss −log Σ p(correct labels).
   - The coordinator's renaming is applied in the report and CANONICAL_SPLIT.md: "Picker, untuned: compressed (stage-1 encoder,
     not trained to pick)". The majority-vote k=1 footnote reports 40 of the 137 k=1 problems with 3 distinct answers.
   - Test shard 3 is DONE (mP3, 18:46Z). Test shards 0 and 1 remain; they run after the dev phase.
+- 20:05Z **EC2 rebalanced.** Synthesis on results + summary runs fast: `cd_syn_sumres_a` had 1,015 of 1,156 generations at
+  20:02Z.
+  - `cd_syn_sumres_c` (seed 4) is now also queued on mP3, behind `_a`. The copy queued on mC3 will restore the finished rows
+    from S3 and skip them (math_eval skips ids already written).
+  - Test shard 0 is queued on mP3 after that (solver data only).
+  - Synthesis on results only, at 20:02Z: `_a` 706 / 1,156, `_b` 606 / 1,156, `_c` 493 / 578.
