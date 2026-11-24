@@ -1128,3 +1128,17 @@ one pass, loss −log Σ p(correct labels).
     - The 3× run at update 500 matches both 1× seeds.
     - So the drop is the 3× run's over-trained tail, not seed noise or instability. The canonical recipe of 24 per update (about
       the 1× update count) is the fix already in place.
+- 18:40Z **Interim canonical dev report** (`recipe/canon_report.py` → math/CANONICAL_DEV.md, scores/canonical/dev.json).
+  - 567 common problems (578 − 11 dropped by the guard); Mixed n 370. Overall is reweighted to the natural dev k mix by band.
+  - Rows so far: the free rows; synthesis on full runs; the three untuned pickers; the results-only trained picker's four
+    checkpoints.
+  - Mixed:
+    - majority vote 65.9, random pick 54.3;
+    - synthesis on full runs 75.7;
+    - untuned pickers: full runs 63.0, results only 61.5, compressed 63.1;
+    - trained results-only picker: 82.2 / 80.9 / 79.6 / 80.0 at updates 73 / 146 / 219 / 292.
+  - Posted to the coordinator. No checkpoint is selected yet.
+- 18:45Z **Dev scorings for the ORCD arms queued** (`afterok` on their training jobs):
+  - `pk_ac_canon_{u73,u146,u219,final}` 30369232–35;
+  - `pk_full_canon_{u73,u146,u219,final}` 30369237–41;
+  - pair `runs/<RUN>/sync/ckpt/{step_000NN,final}`.
