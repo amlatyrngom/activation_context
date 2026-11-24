@@ -129,16 +129,28 @@ at once, a single shared key could be overwritten before an earlier node's job s
   1,000 problems per arm (from the seeds 3–4 cost), so ≈ 9 GPU-h, plus summaries ≈ 0.5.
 - Untuned pickers on ≈ 3,100 dev items each (HF forward). Full ≈ 1.3, results ≈ 0.15, compressed ≈ 1.0 GPU-h.
 
-**Trained pickers.** ≈ 6,400 items, about 800 updates; same recipe, one pass, no tuning:
-- full runs (reader LoRA): 61 s / update on one RTX PRO 6000 ≈ 13.6 GPU-h;
-- compressed (encoder only): 42 s / update ≈ 9.3 GPU-h;
-- results only: ≈ 0.7 GPU-h.
-- Each picker trains data-parallel on one node: the trainer's `distributed=True` under torchrun. Same global batch of 8, gradients
-  summed once per update.
-- Placement: 2× H200 on CSAIL (training only), or ORCD 2 GPUs on one node. Last resort: a 2× RTX PRO 6000 EC2 node, but only after
+**Trained pickers.** ≈ 6,400 items (k ∈ {1, 2} × 6 orderings); one pass, no LR tuning. The recipe is the same for all three arms:
+- **24 examples per update** (MATH_EPU = 24), so ≈ 270 updates, about the update count of the 1×-data picker (253). Warmup 50,
+  cosine, encoder LR 5e-5; reader LR 0 (compressed) or 2e-5 (the reader-LoRA arms).
+  - Why 24 (3× diagnosis, RECIPE_RUNS 2026-11-24): the 3×-data compressed picker at 8 per update (868 updates) matched the 1× run
+    at updates 250 and 500. It then over-trained in the low-LR tail: the 400's Mixed fell from 79.9 to 73.2, and its held-out loss
+    rose from 0.53 to 1.87.
+  - Gradient clipping at 1.0 was already on in every run. The loss is a mean over the mini-batch, so 24 per update keeps the
+    gradient scale and lowers its variance.
+  - The coordinator chose the same examples-per-update and schedule for every arm, so that no arm gets a different update count.
+- **Recovery slots** at 25 / 50 / 75 % of the run, plus the final checkpoint, for every arm. Final vs slot is picked by
+  canonical-dev Mixed only, with the same rule for every arm, and reported per arm.
+- Each picker trains data-parallel on 2 GPUs of one node (torchrun, `distributed=True`, 2 × 12 per update; gradients summed
+  once per update).
+- Measured speed, from the 2-GPU vs 1-GPU smoke at 8 per update:
+  - full runs: 73.9 → 37.2 s per update (1.99×);
+  - compressed: 58.0 → 31.35 s (1.85×).
+  - Update-1 loss is bit-identical; update-1 grad norm agrees within 0.1 %.
+  - At 24 per update the work per update triples. That gives about 270 × 3 × 37 s ≈ 8.4 h (full runs) and ≈ 7 h (compressed) on
+    2 GPUs; results only ≈ 0.5 h.
+- Placement: ORCD, 2 GPUs on one node (`--exclude=node5004`, which grants 1 GPU to 2-GPU requests); NCCL P2P off. ORCD's QoS
+  caps us at 4 GPUs at once. Fallbacks: CSAIL H200s (fully allocated on 2026-11-24), or a 2× RTX PRO 6000 EC2 node, but only after
   the single-GPU nodes are downed, keeping ≤ 4 RTX GPUs in all.
-- First, a 2-GPU vs 1-GPU smoke on the same 2–3 updates: loss and grad norm within float tolerance, no refused path, real speed per
-  update.
 
 **Trained-picker dev scoring.** ≈ 3 GPU-h (HF forward), sharded across EC2 and ORCD.
 
@@ -155,5 +167,11 @@ plus picker scoring.
 | 13:30Z | dev triples built; dev eval set frozen; untuned dev evals start on ORCD (synthesis) + EC2 / ORCD (untuned pickers) |
 | 14:45Z | train triples built → train items (CPU, arms in parallel) → the trained pickers start (2 GPUs each, one node per run) |
 | 16:45Z | test triples built (no test evals) |
-| ≈ 19–21Z | trained pickers done, at 2× speedup (the measured speedup replaces this); dev scoring ≈ 1 h after |
-| ≈ 22Z | dev report with the paper rows and speed; the user reviews dev before any test eval |
+| ≈ 01–03Z (+1 day) | trained pickers done: ≈ 7–8.5 h each on 2 GPUs at 24 per update, started as GPUs free up under ORCD's 4-GPU cap; dev scoring ≈ 1 h after |
+| ≈ 04Z (+1 day) | dev report with the paper rows and speed; the user reviews dev before any test eval |
+
+**Timeline as run** (2026-11-24):
+- mC1 was spot-preempted at 12:51Z; mC4 resumed dev shard 0 from its S3 snapshot.
+- dev was frozen at 14:45Z.
+- The test solver shards are deferred until after the dev phase, so the EC2 GPUs can take dev evals once the train shards finish.
+- ORCD has been at our 4-GPU cap since about 14:40Z.
