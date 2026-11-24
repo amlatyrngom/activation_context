@@ -38,6 +38,8 @@ NAMES = {
     "P-AC": ("Picker, trained: compressed (encoder only, reader frozen)", "compressed runs", "yes (encoder only)", "Trained picker (compressed)"),
     "P-res-LoRA-3x": ("Picker, trained on 3× data: results only", "results only", "yes (reader LoRA, 3× data)",
                       "Trained picker on 3× data (results only)"),
+    "P-AC-3x": ("Picker, trained on 3× data: compressed (encoder only, reader frozen)", "compressed runs", "yes (encoder only, 3× data)",
+                "Trained picker on 3× data (compressed)"),
     "P-res-LoRA-3x-s1": ("Picker, trained on 3× data: results only (training seed 1)", "results only", "yes (reader LoRA, 3× data)",
                          "Trained picker on 3× data (results only, seed 1)"),
     "results": ("Synthesis: results only, untrained 9B writes its own answer", "results only", "no", "Synthesis (results only)"),
