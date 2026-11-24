@@ -73,6 +73,8 @@ def main():
     p.add_argument("--keep-optimizer", action="store_true", help="keep optimizer.pt in the trainer's folders (never in ckpt/)")
     p.add_argument("--resume-if-possible", action="store_true", help="continue from the published recovery slot under the sync root, if any")
     p.add_argument("--keep-steps", choices=["all", "final"], default="all", help="all: link every K-update pair into ckpt/; final: only ckpt/final")
+    p.add_argument("--distributed", action="store_true", help="torchrun data-parallel on one node (the trainer's distributed=True): the same global "
+                   "batch of --epu per update, split across ranks, gradients summed once per update; rank 0 writes every file")
     a = p.parse_args()
     started = time.monotonic()
     if a.penalty_weight is None:
@@ -80,6 +82,12 @@ def main():
     S.setup_environment(a.mode)
     import torch
     S.require_cuda(torch)
+    main_rank = True
+    if a.distributed:                                     # (2026-11-24) each rank places its pair on its own GPU before the harness loads it
+        if "LOCAL_RANK" not in os.environ:
+            raise SystemExit("--distributed: launch with torchrun")
+        torch.cuda.set_device(int(os.environ["LOCAL_RANK"]))
+        main_rank = int(os.environ["RANK"]) == 0
     from activation.ac_model import ActivationContextStudyGenerator, ActivationContextTrainer, ActivationContextTrainingConfig
     from activation.autotuners import configure_fla_runtime
     from run_qa import AC, harness
@@ -161,7 +169,7 @@ def main():
         examples_per_update=a.epu, num_epochs=1, schedule_total_updates=a.steps, seed=a.seed, micro_batch_examples=a.micro_batch,
         checkpoint_every_updates=None if a.no_save else a.ckpt_every, checkpoint_every_epoch=not a.no_save, completion_samples=0,
         reporting_interval=min(1.0, a.report_every / a.steps), max_duration_seconds=a.seconds, teacher_cache_top_k=32, max_example_tokens=72000,
-        no_context_penalty_weight=a.penalty_weight, teacher_cache_block_examples=a.block_examples, gradient_checkpointing=True, distributed=False,
+        no_context_penalty_weight=a.penalty_weight, teacher_cache_block_examples=a.block_examples, gradient_checkpointing=True, distributed=a.distributed,
         shuffle_examples=not a.longest_first, resume_optimizer=bool(resume), resume_skip_steps=resume["step"] if resume else 0)
     trainer = ActivationContextTrainer(h, config)
     start_epoch = trainer._next_epoch_number(ac)
@@ -207,11 +215,12 @@ def main():
            "penalty_weight": a.penalty_weight, "penalty_fraction": config.no_context_penalty_fraction,
            "order": {"loaded_epoch_number": loaded_epoch, "start_epoch": start_epoch, "shuffle": config.shuffle_examples,
                      "shuffle_seed": config.seed + start_epoch, "torch_seed": config.seed + start_epoch} | predicted}
-    if resume:                                             # the first attempt's run.json stays; each resume is appended here
+    run["world_size"] = int(os.environ.get("WORLD_SIZE", "1")) if a.distributed else 1
+    if resume and main_rank:                               # the first attempt's run.json stays; each resume is appended here
         with open(root / f"{a.name}.resumes.jsonl", "a") as f:
             f.write(json.dumps({"from_update": skip, "slot": resume, "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                                 "job": os.environ.get("SLURM_JOB_ID"), "first_updates_now": predicted_now}, default=str) + "\n")
-    else:
+    elif main_rank:
         (root / f"{a.name}.run.json").write_text(json.dumps(run, indent=1, default=str))
     print(f"sec45_train: {json.dumps(run, default=str)}; built in {time.monotonic() - started:.0f}s", flush=True)
     held_log = []
@@ -257,6 +266,9 @@ def main():
         print(f"sec45_train: STOPPED ({stats.stop_reason}) at update {stopped_at} of {a.steps}; recovery slot of update {record['step']} kept: "
               f"resubmit to continue", flush=True)
         sys.exit(4)
+    if not main_rank:                                      # rank 0 keeps ckpt/final, meta.json and stats.json
+        print(f"sec45_train: rank {os.environ.get('RANK')} done ({stats.stop_reason})", flush=True)
+        return
     valid = stats.stop_reason == "complete" and (not resume or bool(getattr(stats, "resumed_from", None)))
     if resume and not getattr(stats, "resumed_from", None):
         print("sec45_train: INVALID: a resume that did not restore the optimizer state", flush=True)
@@ -289,7 +301,7 @@ def main():
               "baseline_panel_seconds": round(stats.baseline_seconds, 1), "placement_seconds": round(stats.placement_seconds, 1),
               "reporting_seconds": round(sum(e.reporting_seconds for e in stats.epochs), 1), "checkpoint_seconds": round(sum(e.checkpoint_seconds for e in stats.epochs), 1),
               "peak_gb": round(stats.peak_memory_bytes / 2**30, 1) if stats.peak_memory_bytes else None, "wall_seconds": round(time.monotonic() - started),
-              "held_items": len(held_items), "micro_batch": a.micro_batch, "epu": a.epu,
+              "held_items": len(held_items), "micro_batch": a.micro_batch, "epu": a.epu, "world_size": run["world_size"],
               "device": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"}
     summary = {"name": a.name, "kind": a.kind, "mode": a.mode, "timing": timing, "held": held_log, "loss": stats.loss, "step_seconds": seconds,
                "grad_norm_ac": stats.grad_norm_ac, "grad_norm_reader": stats.grad_norm_reader, "penalty": stats.penalty, "learning_rates": stats.learning_rates,
