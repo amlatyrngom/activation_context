@@ -877,3 +877,10 @@ one pass, loss −log Σ p(correct labels).
   results-only synthesis: k=1 +39.5 (+25.0, +53.6), k=2 −3.5 (−13.2, +5.6; p 0.281). Dev (196): 69.7 / 98.8 / 90.6 / 85.9; − 1× +4.3
   on k=1+2 (p 0.453); − Synthesis (results only) +12.1 (+0.3, +24.6; p 0.057), overall +2.5 (p 0.035). Held-out picker loss on
   k ∈ {1, 2} fell with more data (the 400 1.1693 vs 2.0242 at 1×; dev 0.7495 vs 1.4152).
+- 02:40Z **"Picker, trained: full runs (reader LoRA)" scored** (`M_pk_full` mP1: 253 updates, 15,462 s, peak 71.9 GB; eval `pk_full`
+  5,413.4 s; init/M_pk_full_final and the eval on S3). The 400 (397): **64.0 / 82.9 / 75.8 / 77.0**; picks 24 / 47 / 29 %; k=1+2
+  72.6–77.8 across orderings. Pairs, the 400, k=1+2: − Trained picker (results only) −1.4 (−8.8, +5.8; 18/19, p 1.000); − Trained
+  picker (compressed) −6.1 (−12.3, −0.3; 12/22, p 0.121); − untrained full-runs picker +19.4 (p 0.000); − Synthesis (results only)
+  +4.0 (−5.7, +13.5; p 0.207). Dev (196): 74.2 / 94.0 / 88.5 / 85.5; − Trained picker (results only) +2.1 (p 1.000). **Candidate a
+  not taken**: its condition (full-runs picker > results-only picker) fails on both splits, so no compressed picker with reader LoRA.
+  Candidate c not taken: trained no-think pickers already beat synthesis on k=1+2; no-think picking is not clearly the limit.
