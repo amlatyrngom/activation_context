@@ -1002,7 +1002,7 @@ one pass, loss −log Σ p(correct labels).
     $HOME/.cache/flashinfer. `math_job.sh` now sets FLASHINFER_WORKSPACE_BASE per job; resubmitted as 30346043.
 - 14:31Z **Test solver shards deferred** (dev first). The chains were stopped after the train jobs were queued, so each EC2 node
   frees up after its train shard for dev evals. The test shards run after the dev phase; their samples are frozen and unchanged.
-- 15:10Z **Canonical picker recipe agreed** (coordinator, under the user's autonomy; not a user approval).
+- 14:58Z **Canonical picker recipe agreed** (coordinator, under the user's autonomy; not a user approval).
   - Fix (a): 24 examples per update (MATH_EPU=24), for every trained picker arm (compressed, full runs reader LoRA, results-only
     reader LoRA), so that no arm gets a different update count.
   - 2 GPUs × 12 per update; encoder LR 5e-5, warmup 50, cosine, one pass. Reader LR 0 (compressed) or 2e-5 (the LoRA arms).
@@ -1014,7 +1014,7 @@ one pass, loss −log Σ p(correct labels).
     - finalize train;
     - the packets `m_pick_{full,res,ac}_canon` (+ SHA256SUMS);
     - S3 recipe/packets/ and ORCD data/.
-- 15:05Z **ORCD queue cleared for the 2-GPU training jobs** (QoS cap 4 GPUs).
+- 15:00Z **ORCD queue cleared for the 2-GPU training jobs** (QoS cap 4 GPUs).
   - Cancelled by id, after squeue: `cd_pk0_ac` (30345844, pending) and `pk_ac_s1` (30336056, pending, chained on the seed-1 run).
   - Both move to EC2, behind the train solver shards:
     - `cd_pk0_ac` on mC2 (sky job 5);
