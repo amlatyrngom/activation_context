@@ -1110,3 +1110,21 @@ one pass, loss −log Σ p(correct labels).
 - 18:18Z **"Picker, trained: full runs (reader LoRA)" `M_pk_full_canon` started** (ORCD node5101, 2 GPUs; 292 updates of 24).
   - ORCD now runs only the two canonical training jobs, 4 of 4 GPUs.
   - Test shard 2 is DONE (mC3, 17:53Z); test shard 3 is still running on mP3.
+- 18:20Z **Diagnosis, step 3: the seed-1 rerun of "Picker, trained: compressed (1× data)" scored** (`pk_ac_s1` on mC2; init
+  M_pk_ac_s1_final; PICKERS.md regenerated with P-AC-s1, P-AC-3x-u250 and P-AC-3x-u500).
+  - The 400, k=1 / k=2 / Mixed / Overall:
+    | Checkpoint | k=1 | k=2 | Mixed | Overall | Held-out loss |
+    |---|---|---|---|---|---|
+    | Seed 0 | 74.2 | 86.5 | 81.9 | 78.8 | 1.28 |
+    | Seed 1 | 74.2 | 83.8 | 80.2 | 78.3 | 1.44 |
+  - Dev (old 200), seed 1: 54.5 / 98.8 / 86.3 / 85.0; held-out loss 1.09.
+  - Pairs on the 400, Mixed:
+    - seed 1 − seed 0: −1.7 (−7.0, +3.1; p 0.701);
+    - 3× final − seed 1: −7.0 (−14.2, +0.4; p 0.096). Against seed 0 it was −8.7 (p 0.003);
+    - 3× update 500 − seed 1: −0.3 (p 1.000).
+  - Reading:
+    - The two 1× seeds are 1.7 points apart on the 400's Mixed. The 3× final is 7.0–8.7 below both, so seed noise explains at
+      most about 1.7 of the 8.7-point gap.
+    - The 3× run at update 500 matches both 1× seeds.
+    - So the drop is the 3× run's over-trained tail, not seed noise or instability. The canonical recipe of 24 per update (about
+      the 1× update count) is the fix already in place.
