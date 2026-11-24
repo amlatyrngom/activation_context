@@ -1024,3 +1024,12 @@ one pass, loss −log Σ p(correct labels).
   - The seed-1 run M_pk_ac_s1 was at update 111 / 253 at 14:52Z.
   - ORCD keeps only the latest recovery slot when MATH_KEEP=final (the EC2 runs kept every slot through the S3 snapshots). The
     canonical runs therefore use MATH_KEEP=all, so the 25 / 50 / 75 % slots are linked into ckpt/.
+- 15:21Z **Train shard 2 DONE** (mC3, 1,674 rows).
+  - mC3 would have sat idle until the seed-1 scoring, so it now runs **test shard 2** (2,403 rows). This is solver data only: no
+    test eval.
+  - Test shard 3 is queued on mP3 behind train shard 3.
+  - The seed-1 scoring (`pk_s1_chain.sh`) moves to mC2, behind `cd_pk0_ac`.
+  - Plan for the other two nodes:
+    - mC4: the results-only trained picker after train shard 0. Same 24 per update; on one GPU, which is the same update as
+      2 × 12 (the update-1 smoke was bit-identical).
+    - mC2: the trained-picker dev scoring later.
