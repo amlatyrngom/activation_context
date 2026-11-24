@@ -185,8 +185,9 @@ def main() -> int:
                 sha = B.dump(folder / "items.pkl", {"train": built, "held": []})
                 (folder / "prepared.json").write_text(json.dumps({"training_examples": len(built), "held_examples": 0, "items_sha256": sha,
                                                                   "builder": "math/recipe/picker_build.py"}, indent=1))
-                (folder / "build.json").write_text(json.dumps({**report["splits"][split], "items_sha256": sha, "updates_per_pass": len(built) // 8,
-                                                               "recipe": {"loss": "picker (-log sum p correct labels)", "batch": 8, "warmup": 50,
+                batch = 24 if split == "canon_train" else 8      # canonical (2026-11-24): 24 examples per update for every arm (3x diagnosis)
+                (folder / "build.json").write_text(json.dumps({**report["splits"][split], "items_sha256": sha, "updates_per_pass": len(built) // batch,
+                                                               "recipe": {"loss": "picker (-log sum p correct labels)", "batch": batch, "warmup": 50,
                                                                           "schedule": "cosine", "passes": 1}}, indent=1))
                 report["splits"][split]["sha256"] = sha
             else:

@@ -1002,3 +1002,25 @@ one pass, loss −log Σ p(correct labels).
     $HOME/.cache/flashinfer. `math_job.sh` now sets FLASHINFER_WORKSPACE_BASE per job; resubmitted as 30346043.
 - 14:31Z **Test solver shards deferred** (dev first). The chains were stopped after the train jobs were queued, so each EC2 node
   frees up after its train shard for dev evals. The test shards run after the dev phase; their samples are frozen and unchanged.
+- 15:10Z **Canonical picker recipe agreed** (coordinator, under the user's autonomy; not a user approval).
+  - Fix (a): 24 examples per update (MATH_EPU=24), for every trained picker arm (compressed, full runs reader LoRA, results-only
+    reader LoRA), so that no arm gets a different update count.
+  - 2 GPUs × 12 per update; encoder LR 5e-5, warmup 50, cosine, one pass. Reader LR 0 (compressed) or 2e-5 (the LoRA arms).
+  - Recovery slots at 25 / 50 / 75 % (MATH_CKPT = ceil(updates / 4), MATH_KEEP=all), plus the final. Final vs slot is picked per
+    arm by canonical-dev Mixed only, with the same rule for every arm.
+  - No arm had started.
+  - `picker_build.py` now records batch 24 in the canonical packets' build.json.
+  - `canon_train_pipeline.sh` (scratchpad) runs, once the 4 train shards are built:
+    - finalize train;
+    - the packets `m_pick_{full,res,ac}_canon` (+ SHA256SUMS);
+    - S3 recipe/packets/ and ORCD data/.
+- 15:05Z **ORCD queue cleared for the 2-GPU training jobs** (QoS cap 4 GPUs).
+  - Cancelled by id, after squeue: `cd_pk0_ac` (30345844, pending) and `pk_ac_s1` (30336056, pending, chained on the seed-1 run).
+  - Both move to EC2, behind the train solver shards:
+    - `cd_pk0_ac` on mC2 (sky job 5);
+    - `pk_ac_s1` on mC3, by `pk_s1_chain.sh`: it waits for M_pk_ac_s1's TRAINED, pulls the run (→ S3 cluster/orcd/runs/),
+      publishes init/M_pk_ac_s1_final, then scores ac_dev and ac_dh400.
+  - `cd_pk0_full` had already started on ORCD and stays there.
+  - The seed-1 run M_pk_ac_s1 was at update 111 / 253 at 14:52Z.
+  - ORCD keeps only the latest recovery slot when MATH_KEEP=final (the EC2 runs kept every slot through the S3 snapshots). The
+    canonical runs therefore use MATH_KEEP=all, so the 25 / 50 / 75 % slots are linked into ckpt/.
