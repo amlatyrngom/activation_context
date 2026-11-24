@@ -1084,3 +1084,16 @@ one pass, loss −log Σ p(correct labels).
     `math_eval` skips ids already written.
   - Queued on mC3 (behind test shard 2), mC2 (behind `pk_ac_s1`) and mC4 (behind the results-only scorings).
   - This freed ORCD for `summ_canon_dev`, which started on node5104. The full-runs arm starts when synthesis on full runs ends.
+- 17:50Z **Summaries running** (`summ_canon_dev` 30365247, node5101), after three more failures (30362676, 30364198, 30364653).
+  - Root cause: libstdc++.
+    - Today's FlashInfer builds in the shared $HOME/.cache/flashinfer were compiled with spack g++ 12.2.0 by another job (`.so`
+      dated 11-24 09:42 and 12:40, `cxx = .../gcc/12.2.0/...` in build.ninja). They need GLIBCXX_3.4.26.
+    - The system libstdc++ on ORCD tops out at 3.4.25, so dlopen fails. The 11-19/20 builds used the system `c++`.
+  - The per-job workspace (my earlier fix) did not help: fresh builds also failed to load. `math_job.sh` now keeps the shared cache
+    by default (`MATH_FI_PER_JOB=1` opts in).
+  - The working job passes, through `--export`:
+    - `LD_LIBRARY_PATH=/orcd/software/core/001/spack/pkg/gcc/12.2.0/yt6vabm/lib64` (the newer libstdc++, backward compatible);
+    - `FLASHINFER_CUBINS_REPOSITORY=http://127.0.0.1:9/`. With the artifactory unreachable, vLLM uses FlashInfer's native decode,
+      not the XQA kernel, as on 11-20.
+  - The summary text generation is unchanged: same script, same untuned 9B, fp8 KV; only the attention kernel differs.
+- **Compressed canonical picker speed**: ≈ 80 s per update of 24 on 2 GPUs, so ≈ 6.5 h; ends ≈ 23:45Z.
