@@ -21,15 +21,26 @@ number we can get honestly.
 |---|---|---|---|---|
 | Free references | Majority vote of the 3 runs; random pick; any-of-3 ceiling | final answers | – | – |
 | Synthesis (untuned 9B thinks, then writes its answer; K = 5) | full runs / results only / results + summary | as named | no | yes (untuned) |
-| Untuned pickers (no-think forced label) | full runs / results only / compressed (stage-1 encoder, not trained to pick) | as named | no (compressed: encoder = M_s1_r10_final, trained only to mimic full runs) | yes (untuned) |
+| Untuned pickers (no-think forced label) | full runs / results only / compressed (reconstruction encoder, not trained to pick) | as named | no (compressed: encoder = R_math_lcrec_final, trained only to reconstruct runs) | yes (untuned) |
 | **Ours** | Picker, trained: compressed (encoder only, reader frozen) | compressed runs | yes (encoder only) | **yes** |
 | Reference (main table) | Picker, trained: full runs (reader LoRA) | full runs | yes (reader LoRA) | no |
 | Reference (appendix) | Picker, trained: results only (reader LoRA) | results only | yes (reader LoRA) | no |
+| Ablation (appendix) | Picker, untuned: compressed (stage-1 encoder, not trained to pick) (extra stage-1 step); Picker, trained: compressed (encoder only, reader frozen) (extra stage-1 step) | compressed runs | no / yes (encoder only), from `M_s1_r10_final` | yes |
 
-The untuned compressed picker is the same init as the trained one (encoder `M_s1_r10_final`, reader frozen): our method before picker training.
+**Main pipeline (user, 2026-11-24, relayed by the coordinator; replaces the stage-1 start).** Reconstruction (FineWeb, then one pass on the 1,500 train
+problems' runs: `R_math_lcrec_final`) → picker training on the canonical train split (`M_pk_ac_lc_canon`). Nothing in between: the
+stage-1 (mimic full runs) step is dropped from the main recipe, because starting the picker from it makes the pipeline hard to
+explain. The reader adapter of `R_math_lcrec_final` is zero (128 of 128 `lora_B` tensors are 0, checked on the host copy, whose
+sha256 matches S3), so the reader is the untuned 9B.
 
-The encoder is the existing `M_s1_r10_final` (fast path). Only the pickers are retrained. If the user says "retrain everything",
-the encoder is retrained on the new train split as well.
+The untuned compressed picker is the same init as the trained one (encoder `R_math_lcrec_final`, reader frozen): our method before
+picker training.
+
+**Appendix ablation (extra stage-1 step).** The earlier arm, started from the stage-1 encoder `M_s1_r10_final` (`M_pk_ac_canon`), keeps
+running with the same recipe, and its untuned row stays, both labelled "(extra stage-1 step)". They are not the main row.
+
+Only the pickers are trained on the canonical split. If the user says "retrain everything", the encoder is retrained on the new
+train split as well.
 
 Speed is reported per problem on the same GPU and stack: real wall-clock seconds, input tokens and generated tokens. It includes
 the encoder pass (compressed) and the summary writing (results + summary).
@@ -52,7 +63,8 @@ the encoder pass (compressed) and the summary writing (results + summary).
 - **Untouched** problems are in no split, no recipe sample and no excluded set. This uses `make_dev_hard.py`'s exclusion list plus
   v2 / v1a / v1b, with question texts deduplicated. The ≥ 9 "reserve" (295) is used here: it was kept for exactly this kind of new
   held-out set.
-- **Locked train**: the 1,500 stage-1 problems stay in train, because `M_s1_r10_final` saw them.
+- **Locked train**: the 1,500 recipe training problems stay in train, because the reconstruction encoder `R_math_lcrec_final`
+  trained on their runs. That reason holds without stage 1 (the stage-1 encoder of the appendix ablation saw them too).
 - **dmext / dmhard**: never in train; a secondary test.
 
 **Mixed rate by band.** Mixed (k ∈ {1, 2}) is about 14 % of problems at 7–8 (train + dev triples: 44 of 313), about 26 % at 8.5 and

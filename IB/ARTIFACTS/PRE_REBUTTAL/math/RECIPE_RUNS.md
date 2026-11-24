@@ -1173,3 +1173,24 @@ one pass, loss −log Σ p(correct labels).
     - mC6: `cd_syn_sumres_c` (seed 4), then test shard 0;
     - mC7: `cd_syn_res_b`, then the speed jobs.
   - EC2 total: 4 GPUs (mC3, mC5, mC6, mC7).
+- ≈21:00Z **Main recipe changed (user, relayed by the coordinator).** Stage 1 is dropped from the main pipeline: reconstruction
+  encoder `R_math_lcrec_final` → picker training on the canonical train split, nothing in between.
+  - Check: `R_math_lcrec_final`'s reader adapter is zero (128 of 128 `lora_B` tensors are 0, max |x| 0; host copy, whose sha256
+    matches the S3 copy the nodes fetch). The same check on `M_s1_r10_final` also gives 128 of 128 zero.
+  - New main arm "Picker, trained: compressed (encoder only, reader frozen)" `M_pk_ac_lc_canon`: init `R_math_lcrec_final`, otherwise
+    the canonical recipe (same packet `m_pick_ac_canon`, 24 per update, 292 updates, encoder LR 5e-5, reader LR 0, warmup 50,
+    cosine, seed 0, slots 73 / 146 / 219 + final, MATH_KEEP=all), on 2 GPUs.
+  - New untuned row "Picker, untuned: compressed (reconstruction encoder, not trained to pick)" `cd_pk0_ac_lc`
+    (MATH_PICK_ZERO=1, `ac_canon_dev`).
+  - `M_pk_ac_canon` (init `M_s1_r10_final`, ORCD 30358645) keeps running; it and `cd_pk0_ac` are relabelled appendix ablations
+    "(extra stage-1 step)" in CANONICAL_SPLIT.md and the report (`canon_report.py`).
+  - Locked train: the 1,500 stay locked because the reconstruction encoder trained on their runs; that holds without stage 1.
+- 21:07–21:09Z **EC2 freed for a 2-GPU node** (cap 4; `sky ls` showed mC3, mC5, mC6, mC7).
+  - `sky teardown mC7` (21:07Z): just set up, nothing had run on it.
+  - `sky teardown mC6` (21:08Z) right after its 21:08Z S3 snapshot: `cd_syn_sumres_c` at 389 / 578 rows on S3. Test shard 0,
+    queued behind it, is deferred (the test data waits for the user's dev review).
+  - 21:09Z `mA1` (2× RTX PRO 6000 spot, g7e.12xlarge, us-east-2c) being set up for `M_pk_ac_lc_canon`. EC2 total: 4 GPUs
+    (mC3, mC5, mA1 × 2).
+  - Requeued (FIFO, each resumes from S3): mC5 `cd_syn_res_c` (571 / 578) → `cd_syn_sumres_b` → `cd_syn_res_b` (718 / 1,156);
+    mC3 `cd_syn_res_a` (868 / 1,156 at 20:43Z) → `cd_syn_sumres_c` (already queued; resumes at 389) → `cd_pk0_ac_lc` →
+    `speed_full` → `speed_results` → `speed_sumres`.

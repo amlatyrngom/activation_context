@@ -42,15 +42,23 @@ NAMES = {
     "syn_sumres": ("Synthesis: results + summary (K = 5)", "results + summary", "no", "yes (untuned)", "Synthesis (results + summary)"),
     "pk0_full": ("Picker, untuned: full runs", "full runs", "no", "yes (untuned)", "Untuned picker (full runs)"),
     "pk0_res": ("Picker, untuned: results only", "results only", "no", "yes (untuned)", "Untuned picker (results only)"),
-    "pk0_ac": ("Picker, untuned: compressed (stage-1 encoder, not trained to pick)", "compressed runs",
-               "no (encoder = M_s1_r10_final, trained only to mimic full runs)", "yes (untuned)", "Untuned picker (compressed)"),
+    "pk0_ac_lc": ("Picker, untuned: compressed (reconstruction encoder, not trained to pick)", "compressed runs",
+                  "no (encoder = R_math_lcrec_final, trained only to reconstruct runs)", "yes (untuned)", "Untuned picker (compressed)"),
 }
-for arm, reads, how, frz, short in (("ac", "compressed runs", "yes (encoder only)", "**yes**", "Trained picker (compressed)"),
+# main pipeline (user, 2026-11-24): reconstruction encoder R_math_lcrec_final -> picker training; the stage-1-init arm is an appendix ablation
+TAGS = (("u73", "update 73 of 292"), ("u146", "update 146 of 292"), ("u219", "update 219 of 292"), ("final", "final, update 292"))
+for key, reads, how, frz, short in (("ac_lc", "compressed runs", "yes (encoder only)", "**yes**", "Trained picker (compressed)"),
                                     ("full", "full runs", "yes (reader LoRA)", "no", "Trained picker (full runs)"),
                                     ("res", "results only", "yes (reader LoRA)", "no", "Trained picker (results only)")):
-    label = {"ac": "compressed (encoder only, reader frozen)", "full": "full runs (reader LoRA)", "res": "results only (reader LoRA)"}[arm]
-    for tag, when in (("u73", "update 73 of 292"), ("u146", "update 146 of 292"), ("u219", "update 219 of 292"), ("final", "final, update 292")):
-        NAMES[f"pk_{arm}_{tag}"] = (f"Picker, trained: {label}, {when}", reads, how, frz, f"{short}, {when}")
+    label = {"ac_lc": "compressed (encoder only, reader frozen)", "full": "full runs (reader LoRA)", "res": "results only (reader LoRA)"}[key]
+    for tag, when in TAGS:
+        NAMES[f"pk_{key}_{tag}"] = (f"Picker, trained: {label}, {when}", reads, how, frz, f"{short}, {when}")
+# appendix ablation (extra stage-1 step): the same, started from the stage-1 encoder M_s1_r10_final
+NAMES["pk0_ac"] = ("Picker, untuned: compressed (stage-1 encoder, not trained to pick) (extra stage-1 step)", "compressed runs",
+                   "no (encoder = M_s1_r10_final, trained only to mimic full runs)", "yes (untuned)", "Untuned picker (compressed, stage-1)")
+for tag, when in TAGS:
+    NAMES[f"pk_ac_{tag}"] = (f"Picker, trained: compressed (encoder only, reader frozen) (extra stage-1 step), {when}", "compressed runs",
+                             "yes (encoder only)", "yes", f"Trained picker (compressed, stage-1), {when}")
 
 
 def load_synth(paths: list, tasks: set) -> dict:
@@ -160,9 +168,12 @@ def main() -> int:
                f"{maj1.get(0.333, 0)} k=1 problems have 3 distinct answers."
                + (f" Credit 1 on k=1 ({maj1[1.0]}) happens when the answer-equivalence check (math_equal, as in every majority row of "
                   "the recipe) merges a wrong answer with the right one, so the right answer's group has 2 votes." if maj1.get(1.0) else "")]
-    if "pk0_ac" in acc:
-        md += ["", "Picker, untuned: compressed is the same init as Picker, trained: compressed (encoder M_s1_r10_final, reader frozen), "
-               "i.e. our method before picker training."]
+    md += ["", "Main pipeline: reconstruction encoder `R_math_lcrec_final` (FineWeb, then one pass on the 1,500 train problems' runs) "
+           "→ picker training on the canonical train split. Picker, untuned: compressed is the same init as Picker, trained: compressed "
+           "(encoder R_math_lcrec_final, reader frozen), i.e. our method before picker training."]
+    if "pk0_ac" in acc or any(n.startswith("pk_ac_u") or n == "pk_ac_final" for n in acc):
+        md += ["", "Rows marked (extra stage-1 step) are an appendix ablation: the same recipe started from the stage-1 encoder "
+               "M_s1_r10_final (trained to mimic full runs), not the main row."]
     md += ["", "Run IDs: " + "; ".join(f"{NAMES.get(n, (n,))[0]} = `{n}`" for n in acc if n not in free) + "."]
     if incomplete:
         md += ["", "Still running (not shown): " + "; ".join(f"{NAMES.get(n, (n,))[0]} ({v})" for n, v in incomplete.items()) + "."]
