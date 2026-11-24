@@ -1159,3 +1159,9 @@ one pass, loss −log Σ p(correct labels).
     from S3 and skip them (math_eval skips ids already written).
   - Test shard 0 is queued on mP3 after that (solver data only).
   - Synthesis on results only, at 20:02Z: `_a` 706 / 1,156, `_b` 606 / 1,156, `_c` 493 / 578.
+- ≈20:20Z **mC4 and mP3 lost to spot preemption** (both eu-west-2c; gone from `sky ls`; not a `sky down`).
+  - Running then:
+    - mC4: `cd_syn_res_c`, at 493 / 578 at its 20:02Z snapshot, with `cd_syn_sumres_b` queued;
+    - mP3: `cd_syn_sumres_c`, just started, with test shard 0 queued.
+  - Everything resumes from the S3 snapshots.
+  - 20:30Z: new spot nodes mC5 and mC6 being set up (EC2 back to 4 GPUs: mC2, mC3, mC5, mC6).
