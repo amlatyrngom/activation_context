@@ -1052,3 +1052,23 @@ one pass, loss −log Σ p(correct labels).
     pending).
   - "Picker, trained: results only (reader LoRA)" `M_pk_res_canon`: EC2 mC4 (sky job 4), 1 GPU × 24, reader LR 2e-5. This is the
     same update as 2 × 12, since update 1 of the 1- vs 2-GPU smoke was bit-identical.
+- 16:49Z **Seed-1 rerun trained** (`M_pk_ac_s1`, ORCD 30336047). 253 updates; this job did 178 of them after the preemption resume,
+  at 45.5 s/update median, peak 56.0 GB.
+  - Run backed up to S3 cluster/orcd/runs/M_pk_ac_s1/ (29 files, sizes match the host copy). The host copy of its checkpoints was
+    then deleted for disk.
+  - Init on S3 recipe/init/M_pk_ac_s1_final.
+  - Scoring `pk_ac_s1` (ac_dev, ac_dh400) is queued on mC2 behind `cd_pk0_ac`.
+  - Two script bugs, both fixed:
+    - `cluster_lib.sh` sets `W` and `S3` itself, so a script that defines them before sourcing it gets sec35's values.
+    - The first chain looked for TRAINED under sec35's W and stopped.
+    - The init was first published to S3 `sec35/init/M_pk_ac_s1_final`. That was a new key that overwrote nothing; it was copied
+      to `math/recipe/init/` and the stray copy deleted.
+    - The scripts now use their own variable names.
+- 16:53Z **`summ_canon_dev` failed again** (30346043, node5106, 0 rows): FlashInfer's xqa kernel (fp8 KV) was built in the job's
+  own workspace but would not load (`Failed to load dynamic shared library .../cached_ops/xqa_...`).
+  - The first failure was on node5204. The 2026-11-20 summaries also needed `--exclude=node5202`, so this looks node-specific.
+  - Resubmitted as 30362676 with `--exclude=node5004,node5106,node5202,node5204`.
+- 17:12Z **"Picker, trained: compressed (encoder only, reader frozen)" `M_pk_ac_canon` started** (ORCD node5101, 2 GPUs; 7,008
+  items → 292 updates of 24).
+  - The full-runs arm `M_pk_full_canon` was released from hold and waits for 2 GPUs.
+  - Untuned picker on full runs, `cd_pk0_full`, is done (S3 cluster/orcd/eval/cd_pk0_full).
