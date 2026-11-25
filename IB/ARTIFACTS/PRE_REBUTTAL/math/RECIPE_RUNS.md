@@ -1443,3 +1443,14 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
   (`canon_report_final_cmd.sh` adds `--pick-speed` once the run has finished). Per pick, ordering p012, deterministic kernels:
   median 0.82 s, mean 1.45 s, encoder 81 % of the wall time. Time grows with run length. mA2 then waits idle for the P3 picker.
   The same report run added the first P5 row (u73, scored on ORCD).
+- 18:4xZ **Ablation scoring moved to the idle mA2.** Three of the four run-substitution scorings now run on EC2 mA2 (FIFO, bundle
+  `math_code_v15`, the same as ORCD): `ab_ours_xprob`, `ab_ours_swap`, `ab_full_xprob` (≈ 2 s per item → ≈ 4 h).
+  - Why: mA2 waits idle for the P3 picker until ≈ 23Z+, and at nice 10000 on ORCD these would have waited behind every lineage
+    scoring and the P4 picker.
+  - Their pending ORCD jobs were cancelled by id (30485865, 30485867, 30485868). `ab_full_swap` stays on ORCD (30485869).
+  - Full-runs pair: `init/M_pk_full_canon_final`, an S3 copy of the S3 backup of ORCD `runs/M_pk_full_canon/sync/ckpt/final`.
+  - `ablate_chain2.sh` replaces the old chain's wait and the finish step: it pulls, writes the report and commits.
+- 18:3xZ P5 check for the coordinator (no run). The SFT loss is a per-example mean:
+  - Each example's objective is its token mean; a picker example's is −log p(correct label).
+  - Update loss = Σ objective × weight / 32. All weights are 1.0, so picker examples hold 24/32 of each update.
+  - Reading examples in `m_pick_ac_canon_mix8_v1`: 2,336, target tokens mean 251.0, median 252, 380 at the 320 cap.
