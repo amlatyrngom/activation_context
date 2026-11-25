@@ -1255,3 +1255,13 @@ one pass, loss −log Σ p(correct labels).
     (1,887 of 2,220 picks = 370 problems × 6 orderings), u146 and final 84.955 (1,886), u219 84.820 (1,883) → **u73**, by one pick:
     the four slots are within 4 picks of 2,220.
   - Results-only arm (reader LoRA), all slots scored earlier: u73 82.207, u146 80.901, final 79.955, u219 79.595 → **u73**.
+- 04:17Z **Speed pass done** (mC3; 30 seeded dev problems, seed 0, one request at a time, vLLM, RTX PRO 6000; per generation,
+  median (mean) wall s / median input tokens / median generated tokens): full runs 36.9 (43.6) / 10,637 / 2,755; results only
+  252.5 (255.1) / 234 / 19,666; results + summary 82.5 (87.0) / 1,102 / 6,471, plus the summaries amortized 2.46 s per problem
+  (`summ_canon_dev`: 1,423 s of generation over 578 problems, batched). A K = 5 row costs 5 generations. Pickers (from their
+  scoring runs, HF forward, micro-batch 1): 2.40 s per pick (full runs), 0.13 s (results only), 1.73 s (compressed, encoder
+  included). `canon_report.py` now has `--speed` / `--summ` for this table. `pk_ac_lc_canon_u146` starts on mC3 next.
+- 04:44Z **Main arm slot u219 scored** (`pk_ac_lc_canon_u219`, mC5; 5,788.0 s, reader_zero true): k=1 / k=2 / Mixed / Overall
+  75.5 / 86.5 / **82.4** / 80.9 (u73: 67.4 / 87.4 / 80.0 / 80.3); Mixed by band 85.3 / 79.6 / 79.5. u146 (mC3) and final (mA1)
+  still scoring.
+  - 04:45Z `sky teardown mC5` (idle after u219; its outputs are on S3 and pulled). EC2: mA1 (2) + mC3 = 3 GPUs.

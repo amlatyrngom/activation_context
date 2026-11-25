@@ -181,7 +181,7 @@ def main() -> int:
         md += ["", "Synthesis generation, as run (batched vLLM on one RTX PRO 6000; not the speed pass): "
                + "; ".join(f"{NAMES[n][4]}: median {e['gen_tokens_median']} generated tokens, median {e['seconds_median']:.0f} s per "
                            f"generation, {e['length_capped']} length-capped" for n, e in extra.items()) + ". Speed per problem on a fixed "
-               "sample (wall-clock, input and generated tokens, encoder and summary included) comes from the speed pass, not yet run."]
+               "sample (wall-clock, input and generated tokens, encoder and summary included) is the speed pass" + (" below." if "--speed" in argv else ", not yet run.")]
     if pick_speed:
         md += ["", "Picker cost, from each scoring run (HF forward on one RTX PRO 6000; wall seconds over the items scored, one item = one "
                "ordering of one problem, so one pick; includes the encoder pass for the compressed view): "
@@ -192,6 +192,35 @@ def main() -> int:
             enc = json.loads(build.read_text())["splits"][f"canon_{split}"]["encoder_tokens_per_item"]
             md[-1] = md[-1][:-1] + f". The compressed view's encoder reads a median {enc['median']:,.0f} tokens per pick (p90 {enc['p90']:,})."
         rep["pick_speed"] = pick_speed
+    if "--speed" in argv:                                   # the speed pass: fixed seeded sample (data/speed_<split>.json), one request at a time
+        sdoc = json.loads((M / f"data/speed_{split}.json").read_text())
+        summ = argv[argv.index("--summ") + 1].split(":") if "--summ" in argv else None     # "SECONDS:PROBLEMS" of the summaries job
+        md += ["", f"**Speed pass** (synthesis, seed 0, on a seeded sample of {sdoc['n']} of the {sdoc['common']} common {split} problems, "
+               "one request at a time, vLLM on one RTX PRO 6000; one generation per problem, so a K = 5 row costs 5 of these):", "",
+               "| Method | n | Wall s per generation, median (mean) | Input tokens, median | Generated tokens, median | Segment s / requests |",
+               "|---|---|---|---|---|---|"]
+        rep["speed_pass"] = {}
+        for spec in argv[argv.index("--speed") + 1].split(","):
+            arm, folder = spec.split(":", 1)
+            rows = [json.loads(x) for g in sorted(Path(folder).glob("gen_*.jsonl")) for x in open(g) if x.strip()]
+            rows = [r for r in rows if r["task_id"] in set(sdoc["tasks"]) and r["seed"] == 0]
+            tim = [json.loads(x) for x in open(Path(folder) / "timing.jsonl") if x.strip()]
+            med = lambda xs: sorted(xs)[len(xs) // 2]
+            sec = [r["seconds"] for r in rows]
+            v = {"n": len(rows), "s_median": med(sec), "s_mean": sum(sec) / len(sec), "in_median": med([r["prompt_tokens"] for r in rows]),
+                 "gen_median": med([r["generated_tokens"] for r in rows]), "segment_per_request": sum(t["segment_seconds"] for t in tim) / sum(t["requests"] for t in tim)}
+            name = {"full": "syn_full", "results": "syn_res", "sumres": "syn_sumres"}[arm]
+            note = ""
+            if arm == "sumres" and summ:
+                v["summary_s_per_problem_amortized"] = float(summ[0]) / int(summ[1])
+                note = f" + summaries {v['summary_s_per_problem_amortized']:.2f} s per problem (amortized: the batched summaries job, {float(summ[0]):,.0f} s over {int(summ[1])} problems)"
+            rep["speed_pass"][name] = v
+            md.append(f"| {NAMES[name][4]} | {v['n']} | {v['s_median']:.1f} ({v['s_mean']:.1f}){note} | {v['in_median']:,} | {v['gen_median']:,} | "
+                      f"{v['segment_per_request']:.1f} |")
+        if pick_speed:
+            md += ["", "Pickers, per problem (one pick = one ordering; the scoring runs above, HF forward, one item at a time on one RTX PRO 6000; "
+                   "one label token generated): " + "; ".join(f"{NAMES.get(n, (n,) * 5)[4]}: {v['s_per_item']:.2f} s" for n, v in pick_speed.items()
+                                                       if n in ("pk0_full", "pk0_res", "pk0_ac_lc", "pk_ac_lc_final", "pk_full_final", "pk_res_final")) + "."]
     md += ["", "Mixed by band (k=1+2; n per band in the header):", "",
            "| Method | " + " | ".join(f"{g} (n {sum(band[t] in bs for t in groups['Mixed'])})" for g, bs in GROUPS.items()) + " |",
            "|---|" + "---|" * len(GROUPS)]
