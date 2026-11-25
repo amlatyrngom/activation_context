@@ -1305,3 +1305,29 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
     built by it at 10:13–10:22Z (`m_pick_ac5_canon` 7,008 items sha256 507697e8…, `ac5_canon_dev.pkl` 3,402 items 0d8b6358…; S3).
 - 10:5xZ **Task 3 check**: the lcrec packet (`packets/m_lcrec_v1/items.pkl`, the training items of `R_math_lcrec_final`) holds 2,307
   items at r 0.1 and **2,176 at r 0.2**, so r = 1/5 was in its training. `mA2` (2× RTX PRO 6000 spot) being set up for it.
+- 10:51Z **Task 3 launched**: `M_pk_ac5_lc_canon` on mA2 (2 GPUs; packet `m_pick_ac5_canon`, 7,008 items → 292 updates of 24,
+  init `R_math_lcrec_final`, reader LR 0; canonical recipe), ≈ 85 s per update → final ≈ 17:45Z.
+- 11:0x–12:15Z **Reading stage, dev generation and writer check** (`recipe/reading_build.py`, `reading_gen.py`; bundles
+  `math_code_v13`, `v14`; EC2 mR1 / mR2, 1 GPU each):
+  - Turns joined back to the stored run text exactly for all 15,666 train and 1,734 dev runs; specs: train 31,306 (2 per run), dev
+    panel 100 per template 1–10 + 150 generated-question spans.
+  - Dev answers, fixed templates (`rd_a_fixed_dev`): 1,000 prompts, 9.11M prompt tokens in 573 s. 816 ended on their own, 184 hit the
+    320-token cap (templates 4 and 6 most). Both kinds are kept as KL targets (`ANSWER_OK`).
+  - Writer versions on the 150 dev spans: v1 68 kept, nearly all "How did … evolve from X to Y"; v2 (assigned openings) 59;
+    v3 (+ conclusion filter, 6 candidates) 113. The coordinator flagged content leaks in v3, so v4 adds the tightened prompt and the
+    content filter (≥ 2 run-only content words), with 12 candidates: **97 of 150 (65%)**. Details are in `READING_STAGE.md`.
+  - `reading_gen.py --n`: an n>1 first try with vLLM `SamplingParams(n=…)` returned one output per request, so each candidate is
+    now its own request (seed + 1000 c, adjacent, prefix-cached).
+  - Train prompts: answer prompts (fixed) 31,306 / 189.2M tokens; S3 and ORCD. The writer prompts were rebuilt with v4 at 12:16Z.
+  - Two-shard jobs mirroring one S3 folder could overwrite each other's shard file with a stale copy (s3x putdir re-uploads a
+    restored file whose size differs). So every shard now gets its own job name (`rd_w_train_s0` / `_s1`,
+    `rd_a_fixed_train` / `_s1`); the first same-name writer jobs were cancelled before they ran.
+  - `READING_STAGE.md` written (design, encoder view, filters, counts, GPU-h / ETA, samples) and posted to the coordinator at 12:00Z.
+- 11:27–11:41Z **Task 2, probe A, ours** (`prA_u219`, EC2 mR2, 1,559 runs in 828 s): the 9B names the run's final answer from ours'
+  compressed run for **1.2%**; the full-text ceiling's first 288 runs give 84.7%. The other probe A / B jobs are on ORCD
+  (30453481/2, 30453485/87/98, 30453511/18, prA_full 30457283; pending) and EC2 (prA_lcrec). ORCD prA_lcrec 30453477 was cancelled
+  by mistake while it was already running (I meant to cancel a pending duplicate); it is rerun on EC2.
+- 12:1xZ Coordinator: the picker's view already shows each run's `Final answer: X` as text (`build_packets.synth_views`), so probe A
+  is not about the picker's errors; noted in `READING_STAGE.md`. Direct test added to `canon_errors.py` (+ the results-only arm
+  `pk_res_canon_u73`): on the 218 of 233 k=2 problems whose two right answers are the same text, ours still picks the lone wrong run
+  in some ordering on 43 (accuracy 86.2%); the results-only picker 34 (88.9%), the ablation 39 (89.8%), full runs 38 (88.5%).

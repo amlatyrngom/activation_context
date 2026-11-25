@@ -19,6 +19,10 @@ Each run is one encoder input, compressed to 1/10 of its tokens: the run as `ren
 It does **not** contain the problem statement, the question, or the final-answer line (the `submit_answer` call and its reply are
 dropped from the run text). Each run is encoded once, alone, the same way in the reading stage, the picker and the probes.
 
+In the picker's reader prompt (and in synthesis, `build_packets.synth_views`), each run's compressed rows are followed by its
+`Final answer: X` as plain text. So the picker never needs the encoder to carry a run's final answer. The reading-stage prompt
+does not add that line (the teacher reads the run text without it, so template 6 asks the reader to recover it from the run).
+
 ## The reading-stage example
 
 - **Reader prompt** (no thinking): the problem statement, a short description of a run ("a sequence of turns, numbered from 1 … This
@@ -64,27 +68,44 @@ convincing" question.
   or "the run as a whole"), 3 random templates from 1–7 as style examples, an **assigned opening** ("Why", "What", "How", "Explain",
   "Describe", "In what way", "On what grounds", "What role", "Which", "What led", uniform), and rules: no narrow lookups, do not
   give away what the run concluded or any of its values / formulas / methods, no right / wrong / trust / convincing / which-is-better
-  questions, no other runs, no copying.
+  questions, no other runs, no copying. Since 12:15Z (coordinator's review) it also says: refer to the part of the run only by
+  its turn numbers and generic words ("the computation in turn 3", "the result it got there", "its change of plan"), and never name
+  an object, quantity, method, theorem, tool, library or step of the run.
 - **Writer model: the untuned 9B, no thinking** (allowed by the user if it works). Why: it is the reader itself, so its questions are
-  in the reader's own vocabulary; it is cheap on the GPUs we have (one RTX PRO 6000 per job, vLLM), and a 27B writer would triple
-  the prefill cost of 31k long prompts. **6 candidates per example** (one prefill, prefix-cached); the first one that passes the
+  in the reader's own vocabulary. It is also cheap on the GPUs we have (one RTX PRO 6000 per job, vLLM); a 27B writer would triple
+  the prefill cost of 31k long prompts. **12 candidates per example** (one prefill, prefix-cached); the first one that passes the
   filters is the question.
-- **Filters** (regex on the first line): a question ("?") or an "Explain / Describe / List / Summarise …" request, 8–70 words;
-  dropped if it asks about wrongness (kind 8: wrong, unjustified, error, mistake, flaw, incorrect, invalid, questionable …), about
-  two runs (kind 10: run A / B, other run, diverge, compare …), about picking or correctness (correct, convincing, trust, reliable,
-  confident, better, best, verify …), a narrow lookup ("what value did … return / print"), gives away the conclusion ("concluded
-  that", "established that", "is true / false", "the answer is" …), shows numbers or math (digits other than turn numbers, `$`, `\`,
-  `=`, `^`), or copies a template. An example with no passing candidate leaves BOTH arms, so both keep the same runs and count.
-- **Dev check of the writer** (150 dev spans; questions in `reading/questions_gen_canon_dev.jsonl`):
+- **Filters** (on the first line):
+  - Format: a question ("?") or an "Explain / Describe / List / Summarise …" request, 8–70 words.
+  - Asks about wrongness (kind 8): wrong, unjustified, error, mistake, flaw, incorrect, invalid, questionable …
+  - Asks about two runs (kind 10): run A / B, other run, diverge, compare …
+  - Asks about picking or correctness: correct, convincing, trust, reliable, confident, better, best, verify …
+  - A narrow lookup ("what value did … return / print").
+  - Gives away the conclusion: "concluded (in turn 3) that", "established that", "is true / false", "the answer is" …
+  - Shows numbers or math: digits other than turn numbers, `$`, `\`, `=`, `^`.
+  - Copies a template.
+  - **Names the run's content** (coordinator, 12:15Z): **2 or more** of the question's words occur in the run text and not in the
+    problem statement. Stopwords never count, and neither do 416 generic words: question forms, the templates' and the
+    writer's vocabulary, and generic reasoning words such as turn, run, reasoning, approach, result, numerical, definition,
+    property, constraint, computation, code, tool, conclusion. Plural "s" and possessive "'s" are
+    folded. Words only: a bigram of words that each appear in the problem is not counted. The list is `GENERIC` in
+    `recipe/reading_build.py`.
+  - An example with no passing candidate leaves BOTH arms, so both keep the same runs and count.
+- **Dev check of the writer** (150 dev spans; questions in `IB/TMP/PRE_REBUTTAL/math_recipe/reading/questions_gen_canon_dev.jsonl`):
   - Version 1 (one candidate, no assigned opening): 68 of 150 passed, nearly all "How did the reasoning in turn j evolve from X to
     Y?", many stating the run's conclusion.
   - Version 2 (assigned openings, one candidate): 59 of 150; openings varied; 23 of the 59 still stated the conclusion ("on what
     grounds did the run conclude that the statement is true").
-  - **Used** (assigned openings, the conclusion filter, 6 candidates): **113 of 150 (75%)** get a question; the first passing
-    candidate is candidate 1 for 66, 2 for 20, 3–6 for 27. Candidate rejections (of 900): gives away the conclusion 275, numbers or
-    math 168, picking 49, two runs 24, kind 8 13, copied 3. 886 of the 900 candidates are distinct.
-  - Remaining weakness: some questions still describe the run's path in content words ("from considering Liouville's theorem to
-    the exponential function"); no regex removes those without also removing ordinary questions, so they stay.
+  - Version 3 (assigned openings, the conclusion filter, 6 candidates): 113 of 150 (75%). Its questions still described the run's
+    path in content words, which the coordinator flagged: "from considering general open sets to specific counterexamples in
+    discrete metric spaces", "conflicting output from SymPy in turn 3". The content filter alone would have cut version 3 to 61 of
+    150.
+  - **Used: version 4** (the tightened prompt, all filters, 12 candidates): **97 of 150 (65%)** get a question. The first passing
+    candidate is candidate 1 for 35, 2 for 21, 3 for 14, and 4–12 for 27. Candidate rejections (of 1,800): gives away the conclusion
+    596, names the run's content 402, numbers or math 192, picking 115, two runs 57, kind 8 38, copied 6. The most frequent leaked
+    words were boundary, domain, theorem, symmetry, topological, integration, geometric, counterexample.
+  - Still passing: questions with one run-only word ("conflicting residue values reported by SymPy in turn 3") and questions whose
+    content words also appear in the problem ("the set's dimension"). Those are allowed by the threshold the coordinator set (2).
 
 ## Data and budget
 
@@ -92,8 +113,8 @@ convincing" question.
   15,653). Dev runs never train.
 - **Examples**: 2 per run = **31,306 specs per arm** (template counts, fixed arm: 1: 4,158; 2: 4,093; 3: 2,364; 4: 4,092; 5: 4,109;
   6: 4,142; 7: 4,230; 9: 4,118; 16,599 of them about the whole run). The packet keeps the specs whose writer produced a passing
-  question and that both arms answered and that pass the trainer's length limits: at the dev rate (75%) about 23,500 per arm
-  (≈ 980 updates of 24). The exact count goes here when the packet is built.
+  question and that both arms answered and that pass the trainer's length limits: at the dev rate (65%) about 20,300 per arm
+  (≈ 850 updates of 24). The exact count goes here when the packet is built.
 - **Prompt sizes (train)**: answer prompts 189.2M tokens (median 3,605, p90 14,717, max 40,189); writer prompts 198.7M (median
   3,905, max 40,560).
 - **Recipe**: KL, encoder LR 5e-5 (not tuned), reader LR 0, warmup 50, cosine, one pass, 24 examples per update (2 GPUs × 12), seed 0,
@@ -112,6 +133,23 @@ convincing" question.
 
 ## Answer-fidelity probe (task 2)
 
+**What it measures.** The picker's view already shows every run's `Final answer: X` as text (above), so the k=2 gap is not about
+the encoder carrying the answer. Probe A measures something else: whether the compressed run alone conveys its answer, given that
+the submit line is dropped. Probe B asks the same of a pair. Both are kept as measures of what the rows carry, not as an explanation
+of the picker's errors.
+
+**The k=2 gap** (`CANONICAL_DEV.md`, dev, Lone right run (k=1) / 2 of 3 right (k=2) / Mixed):
+- Picker, trained: compressed (encoder only, reader frozen), update 219 (ours): 75.5 / **86.5** / 82.4.
+- Picker, trained: results only (reader LoRA), update 73 (sees only the answers): 70.3 / **89.2** / 82.2.
+- Picker, trained: compressed (encoder only, reader frozen) (extra stage-1 step), update 73: 76.2 / **90.2** / 85.0.
+
+So at k=2 the compressed runs seem to add noise that the answers alone do not have, and stage 1 removes it. The direct test
+(`CANONICAL_DEV_ERRORS.md`, last table): on 218 of the 233 dev k=2 problems the two right runs' final answers are the same text,
+so the 2-vs-1 majority is visible in the answer lines alone. On those 218, ours still picks the lone wrong run in some ordering on
+**43** problems (mean accuracy over the 6 orderings 86.2%). The results-only picker does so on 34 (88.9%), the stage-1 ablation on 39
+(89.8%), and the full-runs reader-LoRA picker on 38 (88.5%). On the 15 problems where the right answers differ as text, the counts
+are 3 / 4 / 1 / 2 failures (ours / results only / stage-1 ablation / full runs).
+
 Frozen untuned 9B reader (adapter asserted zero), HF forward. The reader never sees the problem statement.
 - **Probe A**: one run (encoder view, or its full text = the ceiling), "What is this run's final answer? Reply with the final answer
   only.", greedy, at most 64 new tokens; exact match by `math_equal` against the run's actual final answer. All runs of the 567 common
@@ -119,24 +157,25 @@ Frozen untuned 9B reader (adapter asserted zero), HF forward. The reader never s
 - **Probe B**: two runs of one dev Mixed problem, "Do these two runs reach the same final answer? Reply yes or no."; the larger of
   p(yes), p(no). Same / different pairs (by `math_equal` of their answers) are balanced.
 - Encoders: `R_math_lcrec_final`, `M_s1_r10_final`, `M_pk_ac_lc_canon` u219, `M_pk_ac_canon` u73, and full text. By k and band.
-- **First result** (12:00Z): with ours (`M_pk_ac_lc_canon` u219) the 9B names the run's final answer for **1.2% of 1,559 runs**
-  (`READING_STAGE_PROBE_INTERIM.md`). Most replies are the same few strings: "-1" 444, "10" 320, "12" 299, "1" 268. The
-  full-text ceiling and the other encoders are running (EC2 mR2, ORCD), so this number cannot be read yet.
+- **First result** (12:15Z): with ours (`M_pk_ac_lc_canon` u219) the 9B names the run's final answer for **1.2% of 1,559 runs**
+  (`READING_STAGE_PROBE_INTERIM.md`). Most replies are the same few strings: "-1" 444, "10" 320, "12" 299, "1" 268. On the full
+  text, the first 288 runs scored give 84.7%. So ours' rows alone carry almost none of the answer. Per the note above, that is
+  expected to matter little to the picker, which reads the answer line. The remaining encoders are running (EC2 mR2, ORCD).
 
 ## GPU-h and ETA
 
 Measured on one RTX PRO 6000 (vLLM 0.28, the 9B, EC2 spot):
 - Dev answers: 1,000 prompts, 9.11M prompt tokens in 573 s (15.9k prompt tokens/s), engine load 159 s.
-- Dev writer, 6 candidates: 150 prompts (1.12M prompt tokens) in 78 s.
+- Dev writer: 150 prompts (1.12M prompt tokens) in 78 s with 6 candidates, 105 s with 12.
 - Probe A (HF, greedy, 64 tokens): 1,559 runs in 828 s, peak 30.8 GB.
 
 | Step | Where | GPU-h | Status (2026-11-25 12:10Z) / ETA |
 |---|---|---|---|
-| Writer, train (31,306 × 6 candidates) | EC2 mR1 + mR2, 2 shards | ≈ 3.8 (estimate from the dev rate) | queued after the current jobs; ≈ 14:15Z–15:15Z |
+| Writer, train (31,306 × 12 candidates) | EC2 mR1 + mR2, 2 shards | ≈ 5.1 (estimate from the dev rate: 150 prompts in 105 s) | rebuilt with the tightened prompt; ≈ 13:00Z–15:45Z |
 | Fixed-arm answers, train (31,306) | EC2 mR1 shard 0; ORCD (queued) shard 1, else EC2 | ≈ 3.3 | shard 0 running since 11:46Z |
-| Generated-arm answers, train (≈ 23,500) | EC2 (+ mA2 once r=1/5 is done) | ≈ 2.5 (estimate) | after the writer; ≈ 17:30Z |
-| Packets + dev panel (CPU) | host | – | ≈ 18Z |
-| Reading stage, 2 arms × 2 GPUs | EC2 (mA2 + one 2-GPU node) or ORCD | not yet measured: ≈ 11–16 h per arm on 2 GPUs (22–33 GPU-h per arm), estimated from the picker's 77 s per update of 24 (3 encoded runs, no teacher) versus 1 encoded run + a 9B teacher forward here | start ≈ 18–19Z, end ≈ 08–11Z 11-26; the real s / update is reported after 25 updates. If it is above ≈ 85 s, each arm drops to 1 example per run (same for both) to stay within a day |
+| Generated-arm answers, train (≈ 20,300) | EC2 (+ mA2 once r=1/5 is done) | ≈ 2.2 (estimate) | after the writer; ≈ 18Z |
+| Packets + dev panel (CPU) | host | – | ≈ 18:30Z |
+| Reading stage, 2 arms × 2 GPUs | EC2 (mA2 + one 2-GPU node) or ORCD | not yet measured: ≈ 10–14 h per arm on 2 GPUs (20–28 GPU-h per arm; ≈ 850 updates at an estimated 40–60 s), estimated from the picker's 77 s per update of 24 (3 encoded runs, no teacher) versus 1 encoded run + a 9B teacher forward here | start ≈ 19Z, end ≈ 05–09Z 11-26; the real s / update is reported after 25 updates. If it is above ≈ 85 s, each arm drops to 1 example per run (same for both) to stay within a day |
 | Canonical picker on each arm's encoder | 2 GPUs each | ≈ 13 per arm (6.5 h, measured on the canonical arms) | ≈ 15–18Z 11-26 |
 | Panels + probes (each encoder) | 1 GPU | ≈ 0.25 per job | after each encoder |
 

@@ -70,6 +70,40 @@ By the length rank of the odd run out (k=1: the lone right run; k=2: the lone wr
 | 2 | 2 | 63 | 84.7 | 87.0 | -2.4 |
 | 2 | 3 | 58 | 79.0 | 84.2 | -5.2 |
 
+## Ours vs Picker, trained: results only (reader LoRA), update 73
+
+| Slice | n | W / L / T | Δ |
+|---|---|---|---|
+| Mixed | 370 | 52 / 50 / 268 | +0.2 |
+| k = 1 | 137 | 30 / 22 / 85 | +5.2 |
+| k = 2 | 233 | 22 / 28 / 183 | -2.7 |
+| 7–8, k = 1 | 65 | 13 / 9 / 43 | +3.6 |
+| 7–8, k = 2 | 119 | 10 / 12 / 97 | -2.4 |
+| 8.5, k = 1 | 45 | 11 / 8 / 26 | +8.1 |
+| 8.5, k = 2 | 67 | 8 / 8 / 51 | +0.2 |
+| ≥ 9, k = 1 | 27 | 6 / 5 / 16 | +4.3 |
+| ≥ 9, k = 2 | 47 | 4 / 8 / 35 | -7.8 |
+
+By total length of the 3 runs (quartiles over Mixed; tokens = range of the quartile):
+
+| Quartile | tokens | k=1 n | k=1 ours / other / Δ | k=2 n | k=2 ours / other / Δ |
+|---|---|---|---|---|---|
+| Q1 | 2,229–8,661 | 39 | 73.9 / 72.6 / +1.3 | 53 | 85.5 / 80.5 / +5.0 |
+| Q2 | 8,678–21,783 | 35 | 62.9 / 68.1 / -5.2 | 58 | 80.7 / 85.9 / -5.2 |
+| Q3 | 21,805–40,353 | 25 | 75.3 / 59.3 / +16.0 | 67 | 82.6 / 92.0 / -9.5 |
+| Q4 | 40,478–68,830 | 38 | 89.0 / 77.2 / +11.8 | 55 | 98.2 / 97.6 / +0.6 |
+
+By the length rank of the odd run out (k=1: the lone right run; k=2: the lone wrong run; rank 1 = the longest of the 3):
+
+| k | odd run's rank | n | ours | other | Δ |
+|---|---|---|---|---|---|
+| 1 | 1 | 38 | 66.2 | 63.6 | +2.6 |
+| 1 | 2 | 39 | 73.5 | 66.7 | +6.8 |
+| 1 | 3 | 60 | 82.8 | 76.9 | +5.8 |
+| 2 | 1 | 112 | 91.4 | 92.7 | -1.3 |
+| 2 | 2 | 63 | 84.7 | 90.2 | -5.6 |
+| 2 | 3 | 58 | 79.0 | 81.3 | -2.3 |
+
 ## Per arm: consistency, calibration, k=2 failures
 
 | Arm | all 6 picks name the same run (k=1 / k=2) | all 6 orderings the same outcome (k=1 / k=2) | all 6 wrong (k=1 / k=2) | mean p(correct) (k=1 / k=2) | ECE | AUROC (pick prob., right vs wrong) | picks by position 1 / 2 / 3 (%) |
@@ -77,6 +111,7 @@ By the length rank of the odd run out (k=1: the lone right run; k=2: the lone wr
 | Picker, trained: compressed (encoder only, reader frozen), update 219 | 78.8 / 48.1 | 86.9 / 88.0 | 19.0 / 7.7 | 0.744 / 0.862 | 0.140 | 0.562 | 28.0 / 28.9 / 43.2 |
 | Picker, trained: full runs (reader LoRA), final | 78.1 / 23.2 | 81.8 / 88.8 | 8.0 / 6.0 | 0.835 / 0.891 | 0.119 | 0.516 | 26.3 / 32.7 / 41.0 |
 | Picker, trained: compressed (encoder only, reader frozen) (extra stage-1 step), update 73 | 54.0 / 10.7 | 60.6 / 88.0 | 7.3 / 5.2 | 0.664 / 0.880 | 0.159 | 0.652 | 46.3 / 34.5 / 19.3 |
+| Picker, trained: results only (reader LoRA), update 73 | 63.5 / 7.3 | 79.6 / 90.6 | 20.4 / 6.9 | 0.639 / 0.877 | 0.126 | 0.662 | 12.2 / 40.3 / 47.6 |
 
 Reliability (Mixed items; bin of the pick's probability: items / mean probability / accuracy):
 
@@ -85,6 +120,7 @@ Reliability (Mixed items; bin of the pick's probability: items / mean probabilit
 | Picker, trained: compressed (encoder only, reader frozen), update 219 | 1 / 0.40 / 0.00 | 15 / 0.47 / 0.53 | 140 / 0.55 / 0.83 | 133 / 0.65 / 0.73 | 160 / 0.75 / 0.88 | 225 / 0.85 / 0.79 | 1546 / 0.98 / 0.84 |
 | Picker, trained: full runs (reader LoRA), final | – | 16 / 0.46 / 0.62 | 119 / 0.55 / 0.90 | 150 / 0.65 / 0.85 | 147 / 0.75 / 0.91 | 256 / 0.85 / 0.86 | 1532 / 0.98 / 0.87 |
 | Picker, trained: compressed (encoder only, reader frozen) (extra stage-1 step), update 73 | 40 / 0.38 / 0.47 | 206 / 0.46 / 0.68 | 472 / 0.55 / 0.83 | 412 / 0.65 / 0.88 | 444 / 0.75 / 0.86 | 338 / 0.85 / 0.90 | 308 / 0.96 / 0.93 |
+| Picker, trained: results only (reader LoRA), update 73 | 31 / 0.38 / 0.65 | 221 / 0.46 / 0.62 | 393 / 0.55 / 0.76 | 481 / 0.65 / 0.84 | 484 / 0.75 / 0.87 | 320 / 0.84 / 0.85 | 290 / 0.97 / 0.95 |
 
 k = 2 failures (a wrong pick on k = 2 is always the lone wrong run). Answer closeness = difflib ratio between the wrong run's final-answer string and a right run's (whitespace removed; 1 = identical strings, which math_equal would have merged):
 
@@ -93,5 +129,15 @@ k = 2 failures (a wrong pick on k = 2 is always the lone wrong run). Answer clos
 | Picker, trained: compressed (encoder only, reader frozen), update 219 | 46 of 233 | 0.16 | 0.11 | 5 |
 | Picker, trained: full runs (reader LoRA), final | 40 of 233 | 0.11 | 0.12 | 3 |
 | Picker, trained: compressed (encoder only, reader frozen) (extra stage-1 step), update 73 | 40 of 233 | 0.07 | 0.12 | 0 |
+| Picker, trained: results only (reader LoRA), update 73 | 38 of 233 | 0.14 | 0.11 | 2 |
 
-k = 2 problems where only ours has a wrong pick: 18; their mean closeness 0.28. Examples (task, wrong answer | right answer, ours' accuracy): d8-31318: `\frac{1}{2}` | `-\frac{1}{2}`, 67; d7-45512: `\frac{2}{3}` | `\frac{1}{3}`, 33; d7-5693: `e^x` | `Ce^x`, 0; d8-336: `L(a,q)` | `L(b,q)`, 33; d7.5-21460: `2^{2^n-n-1}` | `2^{2^{n-1}-n}`, 17; d8.5-42107: `\mathfrak{c}` | `2^{\aleph_0}`, 67; d9-56990: `2451` | `50`, 33; d7-12648: `7` | `6`, 50.
+k = 2 problems where only ours has a wrong pick: 12; their mean closeness 0.32. Examples (task, wrong answer | right answer, ours' accuracy): d8-31318: `\frac{1}{2}` | `-\frac{1}{2}`, 67; d7-45512: `\frac{2}{3}` | `\frac{1}{3}`, 33; d8-336: `L(a,q)` | `L(b,q)`, 33; d7.5-21460: `2^{2^n-n-1}` | `2^{2^{n-1}-n}`, 17; d9-56990: `2451` | `50`, 33; d7-12648: `7` | `6`, 50; d7-28295: `0` | `-2\pi`, 0; d7.5-14351: `0` | `-\pi`, 50.
+
+k = 2 by whether the two right runs' final answers are the same text (whitespace removed), i.e. whether the 2-vs-1 majority is visible in the answer lines alone. Accuracy = mean over the 6 orderings, %; failures = problems with any wrong pick (always the lone wrong run):
+
+| Arm | answers agree as text (n 218): accuracy | failures | answers differ as text (n 15): accuracy | failures |
+|---|---|---|---|---|
+| Picker, trained: compressed (encoder only, reader frozen), update 219 | 86.2 | 43 | 90.0 | 3 |
+| Picker, trained: full runs (reader LoRA), final | 88.5 | 38 | 96.7 | 2 |
+| Picker, trained: compressed (encoder only, reader frozen) (extra stage-1 step), update 73 | 89.8 | 39 | 95.6 | 1 |
+| Picker, trained: results only (reader LoRA), update 73 | 88.9 | 34 | 93.3 | 4 |

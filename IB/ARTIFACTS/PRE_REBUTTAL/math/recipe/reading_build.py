@@ -100,7 +100,7 @@ Write ONE question about {focus}, beginning with "{opener}". Ask about the reaso
 {examples}
 
 Rules:
-- The reader must get the content from the run, so the question must not give it away: never state what the run concluded, found or answered, and no values, formulas, numbers, methods or theorems of the run. Ask "What did the run conclude in turn 3, and on what grounds?", not "Why did the run conclude that the series converges?". Say only which part of the run to explain and what to explain about it.
+- The reader must get the content from the run, so the question must not give it away: never state what the run concluded, found or answered, and no values, formulas, numbers, methods or theorems of the run. Ask "What did the run conclude in turn 3, and on what grounds?", not "Why did the run conclude that the series converges?". Refer to the part of the run only by its turn numbers and generic words ("the computation in turn 3", "the result it got there", "its change of plan"): never name an object, quantity, method, theorem, tool, library or step of the run. Say only which part of the run to explain and what to explain about it.
 - No narrow lookups such as "What did turn 7 return?" or "What value did the code print?".
 - Do not ask whether the run or its answer is right, wrong, trustworthy or convincing, whether anything in it is mistaken or unjustified, or which run is better.
 - Ask about this run only (no other runs).
@@ -115,8 +115,72 @@ OPENERS = ("Why", "What", "How", "Explain", "Describe", "In what way", "On what 
 F_WRONG = re.compile(r"\b(wrong|unjustified|not (fully |well )?justified|lacks? justification|error|errors|erroneous|mistake\w*|flaw\w*|"
                      r"incorrect\w*|invalid\w*|bug\w*|faulty|questionable|dubious|suspicious|problematic|weakness(es)?|gaps?)\b", re.I)
 # Questions that give away what the run found (its verdict or conclusion), which the reader would then not need from the run.
-F_LEAK = re.compile(r"\b(conclu\w*|determin\w*|establish\w*|show\w*|prov\w*|decid\w*|found|find\w*|deduc\w*|deriv\w*|confirm\w*) that\b|"
+F_LEAK = re.compile(r"\b(conclu\w*|determin\w*|establish\w*|show\w*|prov\w*|decid\w*|found|find\w*|deduc\w*|deriv\w*|confirm\w*)"
+                    r"(\s+(in|by|at)\s+(the\s+)?(end\s+of\s+)?turns?\s+\d+(\s*(–|-|to|and|through)\s*\d+)?,?)?\s+that\b|"
                     r"\b(is|was|are|be) (true|false|negative|positive|affirmative|zero|yes|no)\b|\b(the )?answer (is|was)\b", re.I)
+# Content leakage (coordinator, 2026-11-25): words of the question that occur in the run's text but not in the problem statement name
+# the run's own content (its objects, methods, tools, intermediate results), which the reader would then read off the question.
+# Stopwords and generic words (question forms, the templates' and the writer prompt's vocabulary, generic reasoning words) never
+# count. A candidate with LEAK_MAX or more such words is dropped.
+LEAK_MAX = 2
+STOP = set("""a about above after again against all also although am an and any are as at be because been before being below between
+both but by can could did do does doing done down during each either else even ever every few for from further had has have having he
+her here hers him his how however i if in into is it its itself just least less let made make makes making many may me might more most
+much must my neither no nor not now of off on once one only or other others our out over own per perhaps rather same several shall she
+should since so some such than that the their them then there these they this those though through thus to too toward towards under
+until up upon us very via was we were what whatever when where whether which while who whom whose why will with within without would
+yet you your""".split())
+GENERIC = set("""run runs turn turns agent agents model reasoning reason reasons reasoned approach approaches strategy strategies method methods
+step steps process path line lines thought thinking explain explained explanation describe described description list summarise summarize
+summary outline trace question questions answer answers answered final finally initial initially first second third last later earlier
+previous next subsequent subsequently start started end ended ending begin began overall whole entire part parts point points stage
+conclude concluded concludes conclusion conclusions grounds ground role roles led lead leads leading establish established establishes
+determine determined determines determining decide decided decision consider considered considering considers use used uses using
+attempt attempted attempts try tried trying work worked working develop developed develops development evolve evolved evolves evolution
+change changed changes shift shifted shifts move moved moving revise revised revision refine refined resolve resolved address addressed
+assume assumed assumption assumptions intermediate result results output outputs tool tools call calls called calling code execution
+executed execute compute computed computation computations computing calculation calculations calculate calculated check checked checks
+test tested testing tests analysis analyze analyzed analyse analysed argument arguments argue argued claim claims support supported supports
+basis based specific specifically particular particularly key main certain various general generally given goal goals aim aimed trying
+reach reached arrive arrived obtain obtained produce produced get got find found make way ways kind manner extent aspect aspects factor
+factors idea ideas logic logical reasoning-based justify justified case cases example examples instance situation context interpret
+interpreted interpretation understanding understand understood identify identified identification problem problems statement statements
+task tasks help helped need needed needs relied rely relies relying build built connect connected connection relate related relation
+relationship relationships lead-up observe observed observation observations notice noticed realize realized realise realised recognize
+recognized found discovered discover encounter encountered face faced handle handled deal dealt progress progressed progression across
+along throughout toward beyond whether ultimately eventually afterward afterwards then regarding concerning like value values numerical
+numerically numeric definition definitions define defines property properties constraint constraints condition conditions form forms
+behavior behaviour mathematical mathematically potential possible possibility possibilities exist exists existence standard different
+two three four exploring explore explored exploration play played fail fails failed hold holds held theoretical theory computational
+manual manually symbolic symbolically formal formally rigorous rigorously direct directly simple simpler complex alternative alternatives
+interpretations possible issue issues difficulty difficulties uncertainty uncertain unclear clear clarify clarified potential confusion
+apparent apparently seemingly original new further additional own another prior earlier latter former key core central crucial
+important significant relevant necessary sufficient whether verify proof prove proved proving true false yes""".split())
+_WORD = re.compile(r"[a-z][a-z-]*[a-z]|[a-z]")             # "SymPy's" -> "sympy", "s"
+
+
+def _words(text: str) -> set:
+    out = set()
+    for w in _WORD.findall(text.lower()):
+        out.add(w)
+        if len(w) > 3 and w.endswith("s"):
+            out.add(w[:-1])
+    return out
+
+
+def leaked_words(q: str, run_text: str, problem: str) -> list:
+    """Content words of the question found in the run's text and not in the problem statement (stopwords / generic words excluded)."""
+    run_w, prob_w = _words(run_text), _words(problem)
+    found = []
+    for w in dict.fromkeys(_WORD.findall(q.lower())):
+        base = w[:-1] if len(w) > 3 and w.endswith("s") else w
+        if len(w) < 3 or w in STOP or w in GENERIC or base in GENERIC or w in prob_w or base in prob_w:
+            continue
+        if w in run_w or base in run_w:
+            found.append(w)
+    return found
+
+
 F_TWO = re.compile(r"\b(runs?\s+[AB]\b|other runs?|two runs|both runs|another run|second run|diverge\w*|compar\w*)\b", re.I)
 F_PICK = re.compile(r"\b(correct\w*|right answer|is (the|its) (final )?answer right|convinc\w*|trust\w*|reliab\w*|confiden\w*|"
                     r"better|best|more likely|accura\w*|verify|verif\w*|check(ed|s)? (the|its) answer)\b", re.I)
@@ -387,8 +451,9 @@ def student_content(spec: dict, problem: dict, q: str, ac_name: str) -> list:
     return content
 
 
-def filter_question(text: str):
-    """(question, None) or (None, reason): the first line, a real open question, none of the held-out / picking kinds."""
+def filter_question(text: str, run_text: str | None = None, problem: str | None = None):
+    """(question, None) or (None, reason): the first line, a real open question, none of the held-out / picking kinds, and (given the
+    run's text and the problem statement) fewer than LEAK_MAX content words taken from the run."""
     lines = [x.strip() for x in text.strip().splitlines() if x.strip()]
     if not lines:
         return None, "empty"
@@ -414,6 +479,8 @@ def filter_question(text: str):
         return None, "reveals content (numbers or math)"
     if norm(q) in COPIES:
         return None, "copied example"
+    if run_text is not None and len(leaked_words(q, run_text, problem or "")) >= LEAK_MAX:
+        return None, "names the run's content"
     return q, None
 
 
@@ -466,7 +533,9 @@ def phase_prompts(a) -> None:
                     continue
                 cands = sorted(by_base.get("w:" + s["id"], []), key=lambda r: (r["seed"], r.get("cand", 0)))
                 for r in cands:
-                    q, why = filter_question(r["text"]) if r["finish"] == "stop" else (None, "not stopped")
+                    p = problems[s["task_id"]]
+                    q, why = (filter_question(r["text"], p["runs"][s["seeds"][0]], problem_text(p)) if r["finish"] == "stop"
+                              else (None, "not stopped"))
                     if q:
                         questions[s["id"]] = q
                         break

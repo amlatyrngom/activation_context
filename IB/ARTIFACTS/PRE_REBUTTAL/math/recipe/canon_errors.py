@@ -30,7 +30,8 @@ M = F.M
 GROUPS = {"7–8": ("7", "7.5", "8"), "8.5": ("8.5",), "≥ 9": ("9", "9.5", "10")}
 LABEL = {"ours": "Picker, trained: compressed (encoder only, reader frozen), update 219",
          "full": "Picker, trained: full runs (reader LoRA), final",
-         "abl": "Picker, trained: compressed (encoder only, reader frozen) (extra stage-1 step), update 73"}
+         "abl": "Picker, trained: compressed (encoder only, reader frozen) (extra stage-1 step), update 73",
+         "res": "Picker, trained: results only (reader LoRA), update 73"}
 
 
 def per_problem(folder: Path) -> dict:
@@ -168,6 +169,24 @@ def main() -> int:
            + "; ".join(f"{t}: `{[r for r, ok in zip(meta[t]['solver_results'], meta[t]['solver_right']) if not ok][0]}` | "
                        f"`{[r for r, ok in zip(meta[t]['solver_results'], meta[t]['solver_right']) if ok][0]}`, {100 * acc['ours'][t]:.0f}"
                        for t in sorted(only, key=lambda t: -sim[t])[:8]) + "."]
+    # Coordinator's test (2026-11-25): the picker's view shows each run's "Final answer: X" as text, so on k = 2 the two right runs'
+    # answers often agree as plain text (2 vs 1 visible without reading any run). Do the compressed runs make us pick the lone wrong
+    # run even then?
+    canon = lambda x: "".join(str(x).split())
+    agree = {t: canon([r for r, ok in zip(meta[t]["solver_results"], meta[t]["solver_right"]) if ok][0])
+             == canon([r for r, ok in zip(meta[t]["solver_results"], meta[t]["solver_right"]) if ok][1]) for t in k2}
+    ag, dg = [t for t in k2 if agree[t]], [t for t in k2 if not agree[t]]
+    md += ["", "k = 2 by whether the two right runs' final answers are the same text (whitespace removed), i.e. whether the 2-vs-1 "
+           "majority is visible in the answer lines alone. Accuracy = mean over the 6 orderings, %; failures = problems with any wrong pick "
+           "(always the lone wrong run):", "",
+           f"| Arm | answers agree as text (n {len(ag)}): accuracy | failures | answers differ as text (n {len(dg)}): accuracy | failures |",
+           "|---|---|---|---|---|"]
+    for n in arms:
+        a1 = 100 * sum(acc[n][t] for t in ag) / max(len(ag), 1)
+        a2 = 100 * sum(acc[n][t] for t in dg) / max(len(dg), 1)
+        f1, f2 = sum(acc[n][t] < 1 for t in ag), sum(acc[n][t] < 1 for t in dg)
+        rep["arms"][n]["k2_text_agree"] = {"agree_n": len(ag), "agree_acc": a1, "agree_fail": f1, "differ_n": len(dg), "differ_acc": a2, "differ_fail": f2}
+        md.append(f"| {LABEL[n]} | {a1:.1f} | {f1} | {a2:.1f} | {f2} |")
     rep["lengths"] = {t: runlen[t] for t in mixed}
     out = M / "scores/canonical"
     (out / "dev_errors.json").write_text(json.dumps(rep, indent=1))
