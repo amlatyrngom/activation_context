@@ -1376,3 +1376,10 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
   the file and the new SHA256SUMS were added to S3 `packets/picker_v1`, the failed job's S3 output folder was removed, and it was
   requeued on mR2 (fresh fetch). mR2 also runs the reading panel of P0 u219 (`rp_u219`) before P3. The P3 / P4 trainer logs are
   copied every 10 min to `logs/train_M_rd_{fixed,gen}.log` (host) and S3 `cluster/ec2/logs/` (coordinator: KL per update).
+- 16:03–16:25Z Generated-arm answers complete (19,904: 18,949 ended on their own, 955 at the cap; 1.67 GPU-h). Writer total 4.61
+  GPU-h; pass rate over all train specs 19,904 of 31,306 (63.6%). Packets `m_read_fixed_v1` / `m_read_gen_v1` built (19,904 items
+  each, same specs, 0 dropped; 829 updates of 24; S3). **P3 `M_rd_fixed`** (mR2, sky job 18) and **P4 `M_rd_gen`** (mR1, job 17)
+  queued: 1 GPU, KL to the frozen 9B (online teacher), init R, reader LR 0, encoder 5e-5, 24 per update, slots every 208 updates
+  (`MATH_KEEP=all`), bundle `math_code_v15`. Each node first finishes one reading-panel job (`rp_u219` = P0's chosen slot, `rp_u73`
+  = P0 at u73; they also kept the nodes from auto-stopping while idle). Probes of P2 u73 (`READING_STAGE_PROBE_P2_U73.md`): probe A
+  7.3%, probe B 50.0% (it answers "different" on every pair: same 0.0, different 100.0).

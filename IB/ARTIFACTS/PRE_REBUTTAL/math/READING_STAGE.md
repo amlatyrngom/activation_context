@@ -21,8 +21,8 @@ from; "after" = the picker's chosen slot. All on canonical dev.
 | P0: R → picker | – (R = `R_math_lcrec_final`) | – (base: the canonical picker, encoder only) | yes | 82.4 | 2.1 / 50.8 | 1.2 / 53.5 | done |
 | P1: R → stage 1 → picker | P0 | stage-1 synthesis training before the picker | yes | 85.0 | 81.8 / 72.0 | 54.4 / 61.3 | done |
 | P2: R → picker at r=1/5 | P0 | compression 1/5 instead of 1/10 (picker and probes) | yes | u73: 80.9 (k=1 66.3, k=2 89.5; slot not chosen yet) | 2.4 / 49.4 (R at r 0.2) | – | training, mA2, ≈ 18Z; u146 scoring on ORCD (≈ 2 h per slot at r 1/5) |
-| P3: R → reading (fixed) → picker | P0 | the reading stage with the fixed templates before the picker | yes | – | 2.1 / 50.8 (= R) | – | answers done; packet waits for the writer (same specs as P4); training ≈ 16:30–17Z |
-| P4: R → reading (generated) → picker | P0 (and P3: only the question source differs) | the reading stage with generated questions before the picker | yes | – | 2.1 / 50.8 (= R) | – | writer 3 of 4 quarters done (last ≈ 15:35Z); answers running |
+| P3: R → reading (fixed) → picker | P0 | the reading stage with the fixed templates before the picker | yes | – | 2.1 / 50.8 (= R) | – | reading stage `M_rd_fixed` queued on mR2 (starts ≈ 16:45Z, 829 updates, ends ≈ 01:30Z 11-26), then the picker |
+| P4: R → reading (generated) → picker | P0 (and P3: only the question source differs) | the reading stage with generated questions before the picker | yes | – | 2.1 / 50.8 (= R) | – | reading stage `M_rd_gen` queued on mR1 (starts ≈ 16:55Z, 829 updates, ends ≈ 02Z 11-26), then the picker |
 | P5: R → picker + reading mix | P0 | 8 reading examples (fixed templates) added to each update of 24 picker examples | yes | – | 2.1 / 50.8 (= R) | – | training, ORCD 30463957, started ≈ 14:10Z |
 
 P5 design. The picker's 7,008 examples and 292 updates are unchanged. 2,336 reading examples are added (8 per update on average, so
@@ -128,7 +128,8 @@ convincing" question.
     596, names the run's content 402, numbers or math 192, picking 115, two runs 57, kind 8 38, copied 6. The most frequent leaked
     words were boundary, domain, theorem, symmetry, topological, integration, geometric, counterexample.
   - **Train pass rate (version 4, same filters)**: shard 3/4: 4,941 of 7,842 specs get a question (63.0%); shard 1/4: 4,932 of
-    7,768 (63.5%); about the dev rate (65%), above the 50% line, so no shrinking is needed.
+    7,768 (63.5%); shard 0/2: 10,031 of 15,696 (63.9%); **all: 19,904 of 31,306 (63.6%)**, about the dev rate (65%), above the
+    50% line, so no shrinking is needed. Generated-arm answers: 18,949 ended on their own, 955 at the cap.
   - Still passing: questions with one run-only word ("conflicting residue values reported by SymPy in turn 3") and questions whose
     content words also appear in the problem ("the set's dimension"). Those are allowed by the threshold the coordinator set (2).
 
@@ -138,8 +139,11 @@ convincing" question.
   15,653). Dev runs never train.
 - **Examples**: 2 per run = **31,306 specs per arm** (template counts, fixed arm: 1: 4,158; 2: 4,093; 3: 2,364; 4: 4,092; 5: 4,109;
   6: 4,142; 7: 4,230; 9: 4,118; 16,599 of them about the whole run). The packet keeps the specs whose writer produced a passing
-  question and that both arms answered and that pass the trainer's length limits: at the dev rate (65%) about 20,300 per arm
-  (≈ 850 updates of 24). The exact count goes here when the packet is built.
+  question and that both arms answered and that pass the trainer's length limits. **Built (16:23Z): 19,904 per arm** (63.6% of
+  31,306; 0 dropped by the builder), 5,133 problems, 12,932 runs, **829 updates of 24**. Fixed-arm templates: 1: 2,588; 2: 2,516;
+  3: 1,510; 4: 2,503; 5: 2,616; 6: 2,691; 7: 2,793; 9: 2,687. Answer tokens (median / p90): fixed 246 / 320 (cap), generated 235 / 297.
+  Encoder tokens per run: median 2,869, p90 12,070 (all 31,306 specs: median 3,391), so the writer filter keeps shorter runs
+  somewhat more often; both arms have exactly the same runs and spans. Packets `m_read_fixed_v1`, `m_read_gen_v1` (S3).
 - **Prompt sizes (train)**: answer prompts 189.2M tokens (median 3,605, p90 14,717, max 40,189); writer prompts 198.7M (median
   3,905, max 40,560).
 - **Recipe**: KL, encoder LR 5e-5 (not tuned), reader LR 0, warmup 50, cosine, one pass, 24 examples per update on **one GPU** (the trainer's
@@ -205,14 +209,14 @@ Measured on one RTX PRO 6000 (vLLM 0.28, the 9B, EC2 spot):
 - Dev writer: 150 prompts (1.12M prompt tokens) in 78 s with 6 candidates, 105 s with 12.
 - Probe A (HF, greedy, 64 tokens): 1,559 runs in 828 s, peak 30.8 GB.
 
-| Step | Where | GPU-h | Status (2026-11-25 14:25Z) / ETA |
+| Step | Where | GPU-h | Status (2026-11-25 16:30Z) / ETA |
 |---|---|---|---|
-| Writer, train (31,306 × 12 candidates) | EC2 mR2 (shard 0/2), mR1 (1/4), ORCD (3/4) | ≈ 5.1 (estimate from the dev rate) | ≈ 15 k requests per 1,000 s per GPU (measured ≈ 150k prompt tokens/s); 3/4 done 14:08Z (ORCD), 1/4 done 14:17Z (mR1), 0/2 ≈ 15:35Z (mR2) |
+| Writer, train (31,306 × 12 candidates) | EC2 mR2 (shard 0/2), mR1 (1/4), ORCD (3/4) | **4.61** (measured: 8,320 + 4,057 + 4,210 s of generation, engine load excluded) | **done** 15:13Z (ORCD 14:08Z, mR1 14:17Z, mR2 15:13Z) |
 | Fixed-arm answers, train (31,306) | EC2 mR1 (shard 0), ORCD (shard 1) | 1.29 + 1.35 (measured: 4,642 s for 15,696; ORCD 81 min wall for 15,610) | **done** 13:26Z (26,502 ended on their own, 4,804 at the cap) |
-| Generated-arm answers, train (≈ 20,300) | EC2 + ORCD, started per writer shard as it finishes | ≈ 2 (estimate) | 3/4: 4,941 prompts (ORCD 30467637, pending); 1/4: 4,932 (mR1, running 14:24Z); 0/2 after 15:35Z; ≈ 16:30Z |
-| Packets (CPU) | host | – | dev panel done 12:50Z; train packets ≈ 16:45Z |
-| Reading stage, 2 arms × 1 GPU | ORCD or EC2 | measured in the smoke (`M_read_smoke1g`): 31–43 s per update of 24 over the first 8 updates; ≈ 850 updates → ≈ 8 h per arm (8 GPU-h) | start ≈ 17Z, end ≈ 02Z 11-26 |
-| Canonical picker on each arm's encoder (P3, P4) and the mix arm P5 | 2 GPUs each | ≈ 13 per arm (6.5 h, measured on the canonical arms; P5 ≈ 4/3 of that) | P5 running from ≈ 14:10Z (ORCD); P3 / P4 ≈ 09Z 11-26 |
+| Generated-arm answers, train (19,904) | EC2 mR1 (q1, s0b), mR2 (s0a), ORCD (q3) | **1.67** (measured: 1,472 + 1,526 + 1,487 + 1,525 s) | **done** 16:03Z (18,949 ended on their own, 955 at the cap) |
+| Packets (CPU) | host | – | **done** 16:23Z (`m_read_fixed_v1`, `m_read_gen_v1`: 19,904 items each) |
+| Reading stage, 2 arms × 1 GPU | EC2 mR2 (fixed), mR1 (generated) | smoke (`M_read_smoke1g`): median 33.7 s per update of 24; 829 updates → ≈ 8 h per arm (≈ 8 GPU-h each) | queued behind one reading-panel job on each node: start ≈ 16:45Z / 16:55Z, end ≈ 01–02Z 11-26 |
+| Canonical picker on each arm's encoder (P3, P4) and the mix arm P5 | 2 GPUs each | ≈ 13 per arm (6.5 h, measured on the canonical arms; P5 measured 85 s per update → ≈ 6.9 h, ≈ 14 GPU-h) | P5 on ORCD 14:09Z → ≈ 21Z; P3 / P4 ≈ 02–09Z 11-26 |
 | Panels + probes (each encoder) | 1 GPU | ≈ 0.25 per job | after each encoder |
 
 ## Sample questions and 9B answers
