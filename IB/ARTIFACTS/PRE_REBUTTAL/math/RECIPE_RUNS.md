@@ -1465,3 +1465,8 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
 - 21:1xZ **P2 complete on dev.** The final slot was scored (30490063). Slot by dev Mixed: u73 80.9, u146 84.1, u219 83.1, final 83.8.
   `after_slots.sh` chose **u146**: +1.6 vs P0 u219 (CI −0.9 to +4.3, p 0.53). Its probes A / B (after) were submitted on ORCD as
   30510948 / 30510950 and are waiting on partition priority. P3 reading at update 402/829 (21:1xZ).
+- 21:2xZ Ablation: `ab_full_swap` also moved to mA2 (sky job 7, after `ab_full_xprob`). ORCD 30485869 was cancelled while pending,
+  since ORCD is congested (1 of our GPUs running, the rest waiting on partition priority). `ablate_chain3.sh` replaces chain2.
+  - Expected end ≈ 01Z, before the P3 reading stage ends (update 402/829 at 21:1xZ, ≈ 33 s per update).
+  - Interim results (not committed): ours u219, dev Mixed 82.3 with the real runs, 75.2 with runs from another problem, 73.9 with
+    runs swapped between agents.
