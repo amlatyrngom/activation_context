@@ -1,10 +1,43 @@
 {
  "panel": {},
  "probeA": {
-  "u219": {
+  "Picker, trained: compressed, update 219 (ours)": {
    "n": 1559,
    "match": 0.012187299550994226
+  },
+  "Picker, trained: compressed (extra stage-1 step), update 73": {
+   "n": 1559,
+   "match": 0.5439384220654265
+  },
+  "Synthesis: stage 1 (M_s1_r10_final)": {
+   "n": 1559,
+   "match": 0.8184733803720333
+  },
+  "Full text (first 288 runs)": {
+   "n": 288,
+   "match": 0.8472222222222222
   }
  },
- "probeB": {}
+ "probeB": {
+  "Picker, trained: compressed, update 219 (ours)": {
+   "n": 636,
+   "acc": 0.5345911949685535
+  },
+  "Picker, trained: compressed (extra stage-1 step), update 73": {
+   "n": 636,
+   "acc": 0.6132075471698113
+  },
+  "Synthesis: stage 1 (M_s1_r10_final)": {
+   "n": 636,
+   "acc": 0.720125786163522
+  },
+  "Reconstruction (R_math_lcrec_final)": {
+   "n": 636,
+   "acc": 0.5078616352201258
+  },
+  "Full text": {
+   "n": 636,
+   "acc": 0.7735849056603774
+  }
+ }
 }

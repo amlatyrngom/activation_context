@@ -80,6 +80,9 @@ def main() -> int:
         md += ["## Probe A: the run's final answer from the run alone", "",
                "Greedy reply to \"What is this run's final answer?\", exact match (math_equal) with the run's actual final answer, in %. "
                "Runs of the 567 common dev problems that submitted an answer; the reader never sees the problem statement.", "",
+               "What this measures: whether the compressed run ALONE conveys its final answer (the submit line is dropped from the run "
+               "text). It does not explain the picker's errors: the picker's own view shows each run's `Final answer: X` as plain text "
+               "after its compressed rows (`build_packets.synth_views`), so the picker never needs the encoder to carry the answer.", "",
                "| Encoder | all | k=0 | k=1 | k=2 | k=3 | Mixed runs, 7–8 | 8.5 | ≥ 9 | right runs | wrong runs |", "|---|---|---|---|---|---|---|---|---|---|---|"]
         for label, folder in probe_a.items():
             rows = [json.loads(x) for x in open(folder / "probe.jsonl") if x.strip()]
@@ -99,7 +102,8 @@ def main() -> int:
     if probe_b:
         md += ["## Probe B: do two runs reach the same final answer?", "",
                "Two runs of one dev Mixed problem; yes / no by the larger label log-prob; same and different pairs balanced overall "
-               "(label = math_equal of the two final answers). Accuracy in %.", "",
+               "(label = math_equal of the two final answers). Accuracy in %. As probe A, this is about what the rows alone carry: "
+               "the pairs are shown without their `Final answer` lines.", "",
                "| Encoder | all | same pairs | different pairs | k=1 | k=2 | 7–8 | 8.5 | ≥ 9 |", "|---|---|---|---|---|---|---|---|---|"]
         for label, folder in probe_b.items():
             rows = [json.loads(x) for x in open(folder / "picks.jsonl") if x.strip()]
