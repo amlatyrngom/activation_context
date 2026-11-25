@@ -21,6 +21,13 @@ SPLITS  train: the 343 training problems with k in {1, 2}; dev: 200; dh400: dev_
         m_pick_<arm>_v2 = v1's packet items (read back) + these (run with --splits train2; build_<arm>_v2.json).
         canon_dev / canon_train / canon_test (2026-11-24, CANONICAL_SPLIT.md): the frozen data/canonical_<split>.json; dev / test = its
         eval list (every k), train = its problems with k in {1, 2} -> packet m_pick_<arm>_canon (build_<arm>_canon_<splits>.json).
+ABLATE  (2026-11-25, coordinator's dev diagnosis "does the picker use the run content?"; --ablate, dev only, Mixed problems k in
+        {1, 2}; written as <arm>_<split>_<ablation>.pkl, never over the unablated file): the final-answer lines (solver_results) and
+        the labels (solver_right) stay each agent's real ones; only the runs change, before the 6 orderings are made:
+          xprob  "runs from another problem": problem t gets the 3 runs of problem sigma(t), each at its own position; sigma = a
+                 derangement of the sorted Mixed problems, random.Random(0) shuffles until no fixed point
+          swap   "runs swapped between agents": agent i gets the run of agent (i + 1) mod 3 of the same problem
+        info["ablation"], info["run_source"] (task_id and original agent of the run each original agent now shows) are added.
 Every item goes through the trainer's own builder (build_packets.build_all: limits, the 72k guard, AC rows); failures are reported.
 
     .venv/bin/python -I IB/ARTIFACTS/PRE_REBUTTAL/math/recipe/picker_build.py --arms full,res,ac,acj --splits train,dev,dh400 [--limit N]
@@ -110,7 +117,30 @@ def item(problem: dict, perm: tuple, arm: str, split: str, ac_name: str, tok, la
               "task_id": problem["task_id"], "split": problem.get("split", split), "eval_split": split, "k": problem["k"],
               "difficulty": problem["difficulty"], "perm": order, "solver_right": p["solver_right"], "label_choices": labels,
               "label_correct": correct, "r": RATIO.get(arm, 0.1), "ratio": RATIO.get(arm), "arm": arm,
-              "full_prompt_sha256": hashlib.sha256(teacher.encode()).hexdigest()})
+              "full_prompt_sha256": hashlib.sha256(teacher.encode()).hexdigest(),
+              **({"ablation": problem["ablation"], "run_source": [problem["run_source"][i] for i in perm]} if "ablation" in problem else {})})
+
+
+def ablated(problems: dict, how: str) -> dict:
+    """The --ablate variants (see ABLATE above): only "runs" changes; answers and labels stay with their agents."""
+    import random
+    ids = sorted(t for t, p in problems.items() if p["k"] in (1, 2))
+    if how == "xprob":
+        rng, sigma = random.Random(0), list(ids)
+        while any(a == b for a, b in zip(ids, sigma)):
+            rng.shuffle(sigma)
+        src = {t: [(o, j) for j in range(3)] for t, o in zip(ids, sigma)}
+    elif how == "swap":
+        src = {t: [(t, (j + 1) % 3) for j in range(3)] for t in ids}
+    else:
+        raise SystemExit(f"unknown ablation {how}")
+    out = {}
+    for t in ids:
+        p = deepcopy(problems[t])
+        p["runs"] = [problems[o]["runs"][j] for o, j in src[t]]
+        p["ablation"], p["run_source"] = how, src[t]
+        out[t] = p
+    return out
 
 
 def split_problems(split: str) -> dict:
@@ -145,6 +175,7 @@ def main() -> int:
     ap.add_argument("--splits", default="train,dev,dh400")
     ap.add_argument("--workers", type=int, default=16)
     ap.add_argument("--limit", type=int, default=0, help="first N problems per split (a check)")
+    ap.add_argument("--ablate", choices=("xprob", "swap"), default=None, help="dev diagnosis only (ABLATE above): canon_dev Mixed problems")
     a = ap.parse_args()
     from run_qa import AC
     h, study = B.setup()
@@ -160,6 +191,9 @@ def main() -> int:
         report = {"arm": arm, "picker": PICKER, "prefix": PREFIX, "labels": labels, "splits": {}}
         for split in a.splits.split(","):
             problems = split_problems(split)
+            if a.ablate:
+                assert split == "canon_dev", "--ablate is a dev-only diagnosis"
+                problems = ablated(problems, a.ablate)
             if a.limit:
                 problems = {t: problems[t] for t in sorted(problems)[:a.limit]}
             items = [item(problems[t], perm, arm, split, AC, tok, labels, joint_of) for t in sorted(problems) for perm in PERMS]
@@ -193,10 +227,13 @@ def main() -> int:
                                                                           "schedule": "cosine", "passes": 1}}, indent=1))
                 report["splits"][split]["sha256"] = sha
             else:
-                report["splits"][split]["sha256"] = B.dump(OUT / f"{arm}_{split}.pkl", {"items": built})
+                name = f"{arm}_{split}" + (f"_{a.ablate}" if a.ablate else "")
+                report["splits"][split]["sha256"] = B.dump(OUT / f"{name}.pkl", {"items": built})
             print(json.dumps({arm: {split: {k: v for k, v in report["splits"][split].items() if k != "failures"}}}), flush=True)
         canon = [x[len("canon_"):] for x in a.splits.split(",") if x.startswith("canon_")]
         tag = "_v2" if "train2" in a.splits.split(",") else "_canon_" + "_".join(canon) if canon else ""
+        tag += f"_{a.ablate}" if a.ablate else ""
+        report["ablation"] = a.ablate
         (OUT / f"build_{arm}{tag}.json").write_text(json.dumps(report, indent=1))
     return 0
 
