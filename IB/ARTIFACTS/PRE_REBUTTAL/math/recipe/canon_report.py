@@ -233,6 +233,7 @@ def main() -> int:
                "| Method | n | Wall s per generation, median (mean) | Input tokens, median | Generated tokens, median | Segment s / requests |",
                "|---|---|---|---|---|---|"]
         rep["speed_pass"] = {}
+        syn_sec = {}
         for spec in argv[argv.index("--speed") + 1].split(","):
             arm, folder = spec.split(":", 1)
             rows = [json.loads(x) for g in sorted(Path(folder).glob("gen_*.jsonl")) for x in open(g) if x.strip()]
@@ -248,8 +249,56 @@ def main() -> int:
                 v["summary_s_per_problem_amortized"] = float(summ[0]) / int(summ[1])
                 note = f" + summaries {v['summary_s_per_problem_amortized']:.2f} s per problem (amortized: the batched summaries job, {float(summ[0]):,.0f} s over {int(summ[1])} problems)"
             rep["speed_pass"][name] = v
+            syn_sec[name] = ({r["task_id"]: r["seconds"] for r in rows}, v.get("summary_s_per_problem_amortized", 0.0))
             md.append(f"| {NAMES[name][4]} | {v['n']} | {v['s_median']:.1f} ({v['s_mean']:.1f}){note} | {v['in_median']:,} | {v['gen_median']:,} | "
                       f"{v['segment_per_request']:.1f} |")
+        if "--pick-speed" in argv:                              # picker_speed.py: one pick at a time on the same 30 problems (HF, batch 1)
+            notes = []
+            for spec in argv[argv.index("--pick-speed") + 1].split(","):
+                name, folder = spec.split(":", 1)
+                rows = [json.loads(x) for x in open(Path(folder) / "speed.jsonl") if x.strip()]
+                done = [json.loads(x) for g in sorted(Path(folder).glob("speed_*.log")) for x in open(g) if x.startswith('{"done"')]
+                assert done, f"{folder}: picker_speed.py did not finish"
+                rows = [r for r in rows if r["task_id"] in set(sdoc["tasks"])]
+                rep.setdefault("pick_speed_pass", {})[name] = {"device": done[-1]["device"], "host": done[-1]["host"], "by_kernels": {}}
+                for kern, label in (("det", "deterministic kernels, as scored"), ("nodet", "default kernels")):
+                    head = [r for r in rows if r["kernels"] == kern and r["perm"] == "p012"]
+                    every = [r for r in rows if r["kernels"] == kern]
+                    if not head:
+                        continue
+                    assert len(head) == sdoc["n"] and all(r["encode_calls"] == 1 and r["encoded_runs"] == 3 for r in every), (name, kern)
+                    med = lambda xs: sorted(xs)[len(xs) // 2]
+                    sec = [r["seconds"] for r in head]
+                    v = {"n": len(head), "s_median": med(sec), "s_mean": sum(sec) / len(sec), "in_median": med([r["student_tokens"] for r in head]),
+                         "encoder_share": sum(r["encoder_seconds"] for r in head) / sum(sec),
+                         "encoder_s_median": med([r["encoder_seconds"] for r in head]),
+                         "all_orderings": {"n": len(every), "s_mean": sum(r["seconds"] for r in every) / len(every),
+                                           "encoder_share": sum(r["encoder_seconds"] for r in every) / sum(r["seconds"] for r in every)},
+                         "ratios": {}}
+                    by_task = {r["task_id"]: r["seconds"] for r in head}
+                    for syn, (ss, add) in syn_sec.items():      # synthesis s / picker s; paired problem bootstrap of the ratio of means (2,000, seed 0)
+                        common_t = sorted(set(ss) & set(by_task))
+                        ratio = lambda ts: (sum(ss[t] for t in ts) / len(ts) + add) / (sum(by_task[t] for t in ts) / len(ts))
+                        rng = random.Random(0)
+                        draws = sorted(ratio([rng.choice(common_t) for _ in common_t]) for _ in range(2000))
+                        sv = rep["speed_pass"][syn]
+                        v["ratios"][syn] = {"median": (sv["s_median"] + add) / v["s_median"], "mean": ratio(common_t),
+                                            "mean_ci": [draws[49], draws[1949]], "n": len(common_t)}
+                    rep["pick_speed_pass"][name]["by_kernels"][kern] = v
+                    md.append(f"| {NAMES.get(name, (name,) * 5)[4]}: one pick, HF batch 1, {label} | {v['n']} | {v['s_median']:.2f} ({v['s_mean']:.2f}) | "
+                              f"{v['in_median']:,} | none (reads the label log-probs) | {v['s_mean']:.2f} |")
+                    notes.append(f"{label}: encoder pass {100 * v['encoder_share']:.0f} % of the wall time (median {v['encoder_s_median']:.2f} s per pick; "
+                                 f"all {v['all_orderings']['n']} orderings: mean {v['all_orderings']['s_mean']:.2f} s, encoder {100 * v['all_orderings']['encoder_share']:.0f} %); "
+                                 + "; ".join(f"{NAMES[syn][4]} / picker {r['median']:.1f}x on medians, {r['mean']:.1f}x on means "
+                                             f"[{r['mean_ci'][0]:.1f}, {r['mean_ci'][1]:.1f}]" for syn, r in v["ratios"].items()))
+                md += ["", f"Picker rows ({NAMES.get(name, (name,) * 5)[4]}, `{name}`; `picker_speed.py`, {done[-1]['device']}, EC2 node {done[-1]['host']}): "
+                       "the same 30 problems, one request at a time, ordering p012 (one pick per problem); one pick = the encoder pass over the "
+                       "3 runs (one encoder call) + one reader forward that reads the label log-probs of 1 / 2 / 3, timed end to end with CUDA "
+                       "synchronized before and after (item -> example build -> encoder -> reader -> log-probs), model load and 3 warm-up picks "
+                       "not timed. Engine: HF transformers, batch size 1 (the trainer's eval path the scored picks used), not vLLM: the vLLM "
+                       "residual path serves generation only, and a teacher-forced label read through it would be new engine work. "
+                       "Results + summary includes the amortized summaries. Ratios, synthesis seconds over picker seconds "
+                       "(95 % CI: paired problem bootstrap of the ratio of means, 2,000 draws, seed 0): " + " ".join(f"{x}." for x in notes)]
         if pick_speed:
             md += ["", "Pickers, per problem (one pick = one ordering; the scoring runs above, HF forward, one item at a time on one RTX PRO 6000; "
                    "one label token generated): " + "; ".join(f"{NAMES.get(n, (n,) * 5)[4]}: {v['s_per_item']:.2f} s" for n, v in pick_speed.items()

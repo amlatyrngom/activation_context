@@ -159,6 +159,17 @@ pick)
   [ "${MATH_PICK_ZERO:-0}" = 1 ] && ARGS+=(--expect-zero-reader)
   $PY $C/math/picker_score.py "${ARGS[@]}" > $O/score_$JOB.log 2>&1 || $PY $C/math/picker_score.py "${ARGS[@]}" --no-deterministic > $O/score_${JOB}_nodet.log 2>&1
   RC=$?; say $NAME "exit $RC: $(tail -n 1 $O/score_$JOB*.log | cut -c1-400)"; exit $RC;;
+pspeed)
+  # pspeed NAME PAIR ITEMS (2026-11-25, apples-to-apples picker speed pass, dev): picker_speed.py of the pair W/PAIR on
+  # data/picker_v1/<ITEMS>.pkl restricted to data/speed_dev.json's 30 problems, one pick at a time (HF, batch 1) -> eval/NAME/speed.jsonl
+  NAME=${1:?NAME}; PAIR=$W/${2:?PAIR}; ITEMS=${3:?ITEMS}; O=$W/eval/$NAME; mkdir -p $O
+  exec > >(tee -a $O/job.log) 2>&1
+  (cd $W/data/picker_v1 && grep "  $ITEMS.pkl$" SHA256SUMS | sha256sum -c) || { say $NAME "picker items checksum failed"; exit 2; }
+  (cd $W/data && sha256sum -c speed_dev.json.sha256) || { say $NAME "speed_dev.json checksum failed"; exit 2; }
+  say $NAME "start on $(hostname) job $JOB GPU '$GPU' pair $PAIR items $ITEMS"
+  $PY $C/math/picker_speed.py --pair $PAIR/ac $PAIR/reader --items $W/data/picker_v1/$ITEMS.pkl --speed $W/data/speed_dev.json --out $O/speed.jsonl \
+    ${MATH_SPEED_PASSES:+--passes $MATH_SPEED_PASSES} > $O/speed_$JOB.log 2>&1
+  RC=$?; say $NAME "exit $RC: $(tail -n 1 $O/speed_$JOB.log | cut -c1-400)"; exit $RC;;
 libcheck)
   # libcheck NAME PAIR PACKET OLD NEW N (2026-11-23): picker_libcheck.py (from bundle NEW) on the first N items of data/packets/PACKET
   # with bundle OLD's `activation` and then bundle NEW's; both outputs and whether they are identical -> eval/NAME/.

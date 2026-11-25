@@ -1426,3 +1426,15 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
   The run notes holding `ac_compact_seconds` are not mirrored to S3, so the chain copies them off the node.
   `compaction/timing_report.py` reproduces the kit's panel (c) numbers: mean, bootstrap 95% CI and the ratio. The chain writes
   `compaction/TIMING_NEW_RECIPE.md` and commits it. Expected ≈ 23–24Z.
+- 18:2xZ **Picker speed pass, apples to apples** (coordinator, low priority, dev only). Ours u219 (`init/M_pk_ac_lc_canon_u219`) on the
+  speed pass's seeded 30 dev problems (`data/speed_dev.json`, the 30 the synthesis arms were timed on). One request at a time.
+  - One pick = the encoder pass over the 3 runs (one encoder call) + one reader forward reading the label log-probs.
+  - Timed end to end with CUDA synchronized; the encoder call is timed separately for the encoder share. Model load and 3 warm-up
+    picks are not timed.
+  - Engine: HF batch 1, the trainer's eval path the scored picks used. Not vLLM: the vLLM residual path only generates, and a
+    teacher-forced label read through it would be new engine work (more than the ~1 h allowed).
+  - Two kernel settings (deterministic, as scored; default) × all 6 orderings; the headline is ordering p012 (one pick per problem).
+  - New `recipe/picker_speed.py`, `math_job.sh pspeed`, bundle `math_code_v16` (only math/ files differ from v15; `activation`
+    identical). `canon_report.py --pick-speed NAME:DIR` adds the rows and the ratios to the speed pass.
+  - Runs on EC2 mA2 in the idle gap between the P2 picker's end and the P3 picker's start (which waits for P3's reading stage, ≈ 23Z+),
+    so it delays no lineage arm (`speed_chain.sh` → `eval/pspeed_u219`).
