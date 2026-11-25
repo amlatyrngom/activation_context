@@ -1228,3 +1228,8 @@ one pass, loss −log Σ p(correct labels).
   (CI −1.0, +4.9; 75/64, p 0.396). As run: median 20,474 generated tokens, median 1,303 s per generation, 50 length-capped.
   All three synthesis rows are now complete.
 - 01:13Z `speed_full` done (mC3): 30 problems one request at a time, 1,307.9 s segment. `speed_results`, `speed_sumres` follow.
+- 02:13Z `M_pk_ac_lc_canon` slot 219 published; `pk_ac_lc_canon_u219` queued on mC5 (sky job 6, behind `_u73`).
+- ≈02:05Z ORCD `pk_ac_canon_u73` / `_u146` done (5,923.5 / 5,924.5 s, 3,402 items each; pulled, on S3 cluster/orcd/eval/);
+  `_u219` / `_final` running on node5106. Interim, appendix ablation (extra stage-1 step), k=1 / k=2 / Mixed / Overall: u73
+  76.2 / 90.2 / 85.0 / 81.5; u146 76.5 / 89.9 / 85.0 / 81.5 (Mixed by band 7–8 / 8.5 / ≥ 9: 89.5 / 80.4 / 80.9 and 90.9 / 77.8 /
+  80.9). No slot selected yet (u219 and final pending).
