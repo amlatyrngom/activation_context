@@ -1331,3 +1331,13 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
   is not about the picker's errors; noted in `READING_STAGE.md`. Direct test added to `canon_errors.py` (+ the results-only arm
   `pk_res_canon_u73`): on the 218 of 233 k=2 problems whose two right answers are the same text, ours still picks the lone wrong run
   in some ordering on 43 (accuracy 86.2%); the results-only picker 34 (88.9%), the ablation 39 (89.8%), full runs 38 (88.5%).
+- 12:2x–12:50Z Probes from ORCD (all exit 0) and EC2: probe A (exact answer from the run alone, 1,559 runs): ours u219 1.2%,
+  `R_math_lcrec_final` 2.1%, stage-1 ablation u73 54.4%, `M_s1_r10_final` 81.8%, full text 84.7% (first 288 runs; the full job runs
+  on ORCD 30457283). Probe B (same answer? 636 balanced pairs): ours 53.5, lcrec 50.8, ablation 61.3, s1 72.0, full 77.4.
+  `READING_STAGE_PROBE_INTERIM.md`.
+- 12:3x–12:50Z Writer v4 train prompts (31,306, 200.4M tokens) → `prompts_writer4_canon_train.jsonl`. Shards: 0/2 on mR2
+  (`rd_w_train_s0`), 1/4 on mR1 (`rd_w_train_q1`), 3/4 on ORCD 30460104 (`rd_w_train_q3`). Generated dev answers for v4 questions
+  (`rd_a_gen5_dev`, 97: 91 ended on their own). Dev panel `packets/m_read_panel_v1` built (1,097 items + the same with the run
+  withheld; S3 + ORCD). Panels of the base encoders queued on ORCD: `rp_lcrec` 30460136, `rp_s1r10` 30460137.
+- 12:4xZ Training-speed smoke `M_read_smoke` (ORCD 30459385, 2 GPUs, 600 fixed-arm train items = 25 updates of 24, from the
+  partial shard-0 answers; packet `m_read_smoke_v1`, discarded after timing).

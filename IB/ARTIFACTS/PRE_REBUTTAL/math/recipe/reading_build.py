@@ -600,12 +600,31 @@ def answers(folders) -> dict:
 def phase_packet(a) -> None:
     problems = split_problems("canon_train")
     specs = {s["id"]: s for s in map(json.loads, open(RD / "spec_canon_train.jsonl"))}
-    prompts = {arm: {r["id"]: r for r in map(json.loads, open(RD / f"prompts_answer_{arm}_canon_train.jsonl"))} for arm in ("fixed", "gen")}
+    arms = ("fixed",) if a.smoke else ("fixed", "gen")
+
+    def slim(path):                                         # streamed: the 1 GB prompt files' token ids are not kept
+        out = {}
+        for line in open(path):
+            r = json.loads(line)
+            out[r["id"]] = {"question": r["question"], "chat_text_sha256": r["chat_text_sha256"]}
+        return out
+
+    def prompt_ids(arm, wanted):
+        out = {}
+        for line in open(RD / f"prompts_answer_{arm}_canon_train.jsonl"):
+            if any(f'"id": "{w}"' in line[:200] for w in wanted):
+                r = json.loads(line)
+                out[r["id"]] = r["prompt_token_ids"]
+        return out
+
+    prompts = {arm: slim(RD / f"prompts_answer_{arm}_canon_train.jsonl") for arm in arms}
     got = answers(a.answers)
-    ok = {arm: {i for i in specs if (g := got.get(f"a:{arm}:{i}")) and g["finish"] in ANSWER_OK} for arm in ("fixed", "gen")}
-    both = sorted(ok["fixed"] & ok["gen"])
+    ok = {arm: {i for i in specs if (g := got.get(f"a:{arm}:{i}")) and g["finish"] in ANSWER_OK} for arm in arms}
+    both = sorted(set.intersection(*ok.values()))
+    if a.smoke:                                             # a speed smoke packet (fixed arm only, the first N specs answered)
+        both = both[:a.smoke]
     report = {"specs": len(specs), "answered_kept": {k: len(v) for k, v in ok.items()},
-              "answer_finish": {arm: dict(Counter(got[f"a:{arm}:{i}"]["finish"] for i in specs if f"a:{arm}:{i}" in got)) for arm in ("fixed", "gen")},
+              "answer_finish": {arm: dict(Counter(got[f"a:{arm}:{i}"]["finish"] for i in specs if f"a:{arm}:{i}" in got)) for arm in arms},
               "both": len(both)}
     h, study = B.setup()
     tok, ac_name = study.tokenizer, study.ac_name
@@ -613,7 +632,7 @@ def phase_packet(a) -> None:
     dev_ids = set(split_problems("canon_dev"))
     built_ids = None
     built_all = {}
-    for arm in ("fixed", "gen"):
+    for arm in arms:
         items = []
         for i in both:
             s, g = specs[i], got[f"a:{arm}:{i}"]
@@ -621,16 +640,17 @@ def phase_packet(a) -> None:
             assert g["chat_text_sha256"] == pr["chat_text_sha256"], i
             items.append(kl_item(s, problems[s["task_id"]], pr["question"], g, arm, f"rd/{arm}", ac_name, tok))
         assert {x.info["task_id"] for x in items} <= train_ids and not {x.info["task_id"] for x in items} & dev_ids
+        ids3 = prompt_ids(arm, [f"a:{arm}:{x.item_id.split(':', 1)[1]}" for x in items[:3]])
         for x in items[:3]:
-            B.check_teacher_prompt(h, study, x, prompts[arm][f"a:{arm}:{x.item_id.split(':', 1)[1]}"]["prompt_token_ids"])
+            B.check_teacher_prompt(h, study, x, ids3[f"a:{arm}:{x.item_id.split(':', 1)[1]}"])
         built, failures = B.build_all(h, study, items, a.workers)
         built_all[arm] = (built, failures)
         ids = {x.item_id.split(":", 1)[1] for x in built}
         built_ids = ids if built_ids is None else built_ids & ids
-    for arm in ("fixed", "gen"):
+    for arm in arms:
         built, failures = built_all[arm]
         built = [x for x in built if x.item_id.split(":", 1)[1] in built_ids]      # the same specs in both arms
-        out = M / "packets" / f"m_read_{arm}_v1"
+        out = M / "packets" / ("m_read_smoke_v1" if a.smoke else f"m_read_{arm}_v1")
         out.mkdir(parents=True, exist_ok=False)
         rep = dict(report, arm=arm, items=len(built), dropped=dict(Counter(f["error"][:90] for f in failures)), failures=failures[:20],
                    problems=len({x.info["task_id"] for x in built}), runs=len({(x.info["task_id"], x.info["seeds"][0]) for x in built}),
@@ -781,6 +801,7 @@ def main() -> int:
     p.add_argument("--answers", type=Path, nargs="+", default=[], help="packet / panel: the answer generation folders")
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--epu", type=int, default=24)
+    p.add_argument("--smoke", type=int, default=0, help="packet: a speed-smoke packet m_read_smoke_v1 (fixed arm, the first N specs)")
     a = p.parse_args()
     RD.mkdir(parents=True, exist_ok=True)
     {"turns": phase_turns, "spec": phase_spec, "wprompts": phase_prompts, "aprompts": phase_prompts, "packet": phase_packet,
