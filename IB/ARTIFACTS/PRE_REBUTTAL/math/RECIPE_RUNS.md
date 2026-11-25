@@ -1243,3 +1243,15 @@ one pass, loss −log Σ p(correct labels).
   only +2.4 (−2.0, +6.8; 101/92, p 0.565); − its untuned init +10.4 (+7.6, +13.1; 165/62, p 0.000); − the stage-1 ablation at u73
   −5.0 (−7.8, −2.3; 52/87, p 0.004); − results-only reader LoRA at u73 −2.2 (−4.7, +0.3; 35/73, p 0.000). No slot selected
   (u146 / u219 / final pending).
+- 03:29Z `speed_results` done (mC3): 30 problems one request at a time, 7,652.6 s segment (`speed_full`: 1,307.9 s). `speed_sumres`
+  running; `pk_ac_lc_canon_u146` behind it on mC3.
+- 03:45Z **Main arm `M_pk_ac_lc_canon` trained** (mA1, exit 0; 292 updates, 22,413 s, ≈ 76.8 s per update; no preemption). On S3
+  cluster/ec2/runs/M_pk_ac_lc_canon/ (ckpt `final`, `step_00073` / `00146` / `00219`, 8 files each). Final published as
+  init/M_pk_ac_lc_canon_final (valid, complete); `pk_ac_lc_canon_final` queued on mA1 (sky job 3, 03:46Z).
+- ≈03:45Z ORCD `pk_ac_canon_u219` / `_final` done (5,778.3 / 5,770.2 s); pulled, on S3. **All four slots of the ablation arm
+  (extra stage-1 step) are scored**, interim, k=1 / k=2 / Mixed / Overall: u73 76.2 / 90.2 / 85.0 / 81.5; u146 76.5 / 89.9 /
+  85.0 / 81.5; u219 77.7 / 89.0 / 84.8 / 81.5; final 79.3 / 88.3 / 85.0 / 81.5.
+  - Selection rule (highest canonical-dev Mixed, the same for every arm), unrounded from scores/canonical/dev.json: u73 85.000
+    (1,887 of 2,220 picks = 370 problems × 6 orderings), u146 and final 84.955 (1,886), u219 84.820 (1,883) → **u73**, by one pick:
+    the four slots are within 4 picks of 2,220.
+  - Results-only arm (reader LoRA), all slots scored earlier: u73 82.207, u146 80.901, final 79.955, u219 79.595 → **u73**.
