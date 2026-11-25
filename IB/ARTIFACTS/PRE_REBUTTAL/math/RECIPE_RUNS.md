@@ -1417,3 +1417,12 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
     `ablate_finish.sh` when the jobs end.
   - The empty `cluster/orcd/eval/pk_rd_*_canon_u73` folders on the host are placeholders made by `after_slots.sh`'s polling
     (`orcd_pull.sh` creates the local folder before its rsync). Nothing exists on ORCD or S3.
+- 17:5xZ **Compaction re-timing** (coordinator, low priority, dev only). `timing_chain.sh` (scratchpad) waits until P3's
+  panel / probes are queued on mR2, then queues two jobs behind them with the existing tooling (`agent_eval/launch.sh` →
+  `dev75_node.sh run`):
+  - Both jobs: dev-206, the first 30 prefixes, agents per GPU 1, seed 2, tag `d206time_v1`, `RUN_TIMEOUT=7200`.
+  - Job 1, `summary_write`: the untuned 9B, uncapped summary.
+  - Job 2, `ac_2000` with `S2_ce_r10_c20_s012`: hidden residuals, `--max-turns 1`, so only the encode is timed.
+  The run notes holding `ac_compact_seconds` are not mirrored to S3, so the chain copies them off the node.
+  `compaction/timing_report.py` reproduces the kit's panel (c) numbers: mean, bootstrap 95% CI and the ratio. The chain writes
+  `compaction/TIMING_NEW_RECIPE.md` and commits it. Expected ≈ 23–24Z.
