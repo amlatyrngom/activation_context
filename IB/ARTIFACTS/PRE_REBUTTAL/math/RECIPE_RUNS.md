@@ -1233,3 +1233,13 @@ one pass, loss −log Σ p(correct labels).
   `_u219` / `_final` running on node5106. Interim, appendix ablation (extra stage-1 step), k=1 / k=2 / Mixed / Overall: u73
   76.2 / 90.2 / 85.0 / 81.5; u146 76.5 / 89.9 / 85.0 / 81.5 (Mixed by band 7–8 / 8.5 / ≥ 9: 89.5 / 80.4 / 80.9 and 90.9 / 77.8 /
   80.9). No slot selected yet (u219 and final pending).
+- 02:59Z **"Picker, trained: full runs (reader LoRA)" `M_pk_full_canon` trained** (ORCD 30357557; after the 21:16Z resume: 219
+  updates, 93.85 s per update effective, peak 71.9 GB). Backed up to S3 cluster/orcd/runs/M_pk_full_canon/ checkpoint by
+  checkpoint (`final`, `step_00073` / `00146` / `00219`, 8 files each, bytes equal; host copies removed). Scorings
+  `pk_full_canon_u73` / `_u146` started 03:06Z (node5203); `_u219` / `_final` wait for GPUs (QOS cap).
+- 03:03Z **Main arm slot u73 scored** (`pk_ac_lc_canon_u73`, mC5; 3,402 items, 5,849.9 s, reader_zero true). Interim, "Picker,
+  trained: compressed (encoder only, reader frozen), update 73 of 292", k=1 / k=2 / Mixed / Overall: **67.4 / 87.4 / 80.0 / 80.3**;
+  Mixed by band 83.2 / 75.3 / 79.3. Mixed pairs: − synthesis full runs +4.3 (CI −0.2, +8.7; 111/87, p 0.102); − synthesis results
+  only +2.4 (−2.0, +6.8; 101/92, p 0.565); − its untuned init +10.4 (+7.6, +13.1; 165/62, p 0.000); − the stage-1 ablation at u73
+  −5.0 (−7.8, −2.3; 52/87, p 0.004); − results-only reader LoRA at u73 −2.2 (−4.7, +0.3; 35/73, p 0.000). No slot selected
+  (u146 / u219 / final pending).
