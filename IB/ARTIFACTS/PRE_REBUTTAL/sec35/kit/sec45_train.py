@@ -66,6 +66,8 @@ def main():
     p.add_argument("--held-panel", type=int, help="held items per report (default: all; recon 500 passages, task the 200 dev questions)")
     p.add_argument("--micro-batch", type=int, default=1, help="examples per padded reader forward")
     p.add_argument("--loss", default="sft", choices=("sft", "kl"), help="task loss: sft on the target, or kl to the teacher view (the reader at the start, reading the gold passages)")
+    p.add_argument("--teacher-targets", type=Path, default=None, help="KL: precomputed teacher targets (save_teacher_targets format, top-32; "
+                   "math/recipe/teacher_targets.py), required for --distributed KL; valid while the reader is frozen as at the start")
     p.add_argument("--block-examples", type=int, default=64, help="no-context penalty references prepared per block of this many examples")
     p.add_argument("--penalty-weight", type=float, help="no-context penalty weight (default 1.0 for recon and task; applies while the reader LoRA trains)")
     p.add_argument("--longest-first", type=int, default=0, help="probe: the first K updates take the K x epu longest items of the pool, the rest random; no shuffle")
@@ -170,7 +172,10 @@ def main():
         checkpoint_every_updates=None if a.no_save else a.ckpt_every, checkpoint_every_epoch=not a.no_save, completion_samples=0,
         reporting_interval=min(1.0, a.report_every / a.steps), max_duration_seconds=a.seconds, teacher_cache_top_k=32, max_example_tokens=72000,
         no_context_penalty_weight=a.penalty_weight, teacher_cache_block_examples=a.block_examples, gradient_checkpointing=True, distributed=a.distributed,
-        shuffle_examples=not a.longest_first, resume_optimizer=bool(resume), resume_skip_steps=resume["step"] if resume else 0)
+        shuffle_examples=not a.longest_first, resume_optimizer=bool(resume), resume_skip_steps=resume["step"] if resume else 0,
+        teacher_targets_file=str(a.teacher_targets) if a.teacher_targets else None)
+    if a.teacher_targets and (a.loss != "kl" or a.reader_lr != 0):
+        raise SystemExit("--teacher-targets is for KL with a frozen reader (--reader-lr 0)")
     trainer = ActivationContextTrainer(h, config)
     start_epoch = trainer._next_epoch_number(ac)
     if start_epoch != 1 or config.cost_bucket_examples or config.part_group_examples:

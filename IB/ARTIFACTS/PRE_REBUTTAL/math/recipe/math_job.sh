@@ -119,7 +119,7 @@ train)
       [ "${MATH_NCCL_P2P:-0}" = 1 ] || export NCCL_P2P_DISABLE=1; }
     ACTIVATION_SYNC_ROOT=$D/sync "${LAUNCH[@]}" $C/kit/sec45_train.py "${KINDARGS[@]}" --mode res "${START[@]}" --name $RUN \
       --steps $STEPS --epu ${EPU:-8} --encoder-lr 5e-5 --reader-lr $READER_LR --warmup 50 --seed ${MATH_SEED:-0} "${DIST[@]}" \
-      --resume-if-possible --report-every $REPORT --ckpt-every $CKPT --keep-steps $KEEP "${HELD[@]}" > $D/logs/train_$JOB.log 2>&1
+      --resume-if-possible --report-every $REPORT --ckpt-every $CKPT --keep-steps $KEEP "${HELD[@]}" ${MATH_TEACHER:+--teacher-targets $W/data/$MATH_TEACHER} > $D/logs/train_$JOB.log 2>&1
     RC=$?; say $RUN "training exit $RC: $(tail -n 1 $D/logs/train_$JOB.log | cut -c1-500)"; [ $RC = 0 ] || exit $RC
   fi
   [ -f $D/sync/$RUN.stats.json ] && say $RUN "timing: $($PY -c "import json,sys; t=json.load(open(sys.argv[1]))['timing']; print(json.dumps({k: t.get(k) for k in ('updates', 'effective_seconds_per_update', 'seconds_per_update_median', 'peak_gb', 'wall_seconds', 'device')}))" $D/sync/$RUN.stats.json)"
@@ -212,6 +212,22 @@ probe)
   say $NAME "start on $(hostname) job $JOB GPU '$GPU' pair $PAIR items $ITEMS"
   $PY $C/math/probe_gen.py --pair $PAIR/ac $PAIR/reader --items $W/data/reading_probe/$ITEMS.pkl --out $O/probe.jsonl ${MATH_EVAL_LIMIT:+--limit $MATH_EVAL_LIMIT} > $O/probe_$JOB.log 2>&1
   RC=$?; say $NAME "exit $RC: $(tail -n 1 $O/probe_$JOB.log | cut -c1-400)"; exit $RC;;
+tteach)
+  # tteach NAME PACKET PAIR [SHARD] (2026-11-25, reading stage): teacher_targets.py, the KL teacher targets of data/packets/PACKET's items
+  # (the untuned 9B = PAIR's zero reader on the full-run views) -> gen/NAME/teacher_<i>of<n>.pt (resumes). MATH_TEACHER=<data-relative
+  # merged file> then lets train run KL data-parallel (MATH_NPROC=2).
+  NAME=${1:?NAME}; PACKET=${2:?PACKET}; PAIR=$W/${3:?PAIR}; SHARD=${4:-0/1}; O=$W/gen/$NAME; P=$W/data/packets/$PACKET; mkdir -p $O
+  exec > >(tee -a $O/job_${SHARD/\//of}.log) 2>&1
+  (cd $P && sha256sum -c SHA256SUMS) || { say $NAME "packet checksum failed"; exit 2; }
+  say $NAME "start on $(hostname) job $JOB GPU '$GPU' packet $PACKET pair $PAIR shard $SHARD"
+  $PY $C/math/teacher_targets.py --pair $PAIR/ac $PAIR/reader --items $P/items.pkl --out $O/teacher_${SHARD/\//of}.pt --shard $SHARD
+  RC=$?; say $NAME "exit $RC"; exit $RC;;
+tmerge)
+  # tmerge NAME PACKET N: merge gen/NAME/teacher_<i>of<N>.pt (i < N; every item covered, checked) -> gen/NAME/teacher.pt
+  NAME=${1:?NAME}; PACKET=${2:?PACKET}; N=${3:?N}; O=$W/gen/$NAME; P=$W/data/packets/$PACKET
+  (cd $P && sha256sum -c SHA256SUMS) || { say $NAME "packet checksum failed"; exit 2; }
+  $PY $C/math/teacher_targets.py --merge $(for i in $(seq 0 $((N - 1))); do echo $O/teacher_${i}of$N.pt; done) --items $P/items.pkl --out $O/teacher.pt
+  RC=$?; say $NAME "merge exit $RC"; exit $RC;;
 rpanel)
   # rpanel NAME PAIR [GROUPS] (2026-11-25): the reading stage's dev held-out panel (data/m_read_panel_v1, reading_build.py panel):
   # math_proxy_eval.py of the pair W/PAIR, per item KL(teacher || student) and the student's NLL of the untuned 9B's answer, teacher =
