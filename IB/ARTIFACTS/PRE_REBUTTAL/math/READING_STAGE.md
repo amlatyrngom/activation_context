@@ -140,7 +140,8 @@ convincing" question.
   (≈ 850 updates of 24). The exact count goes here when the packet is built.
 - **Prompt sizes (train)**: answer prompts 189.2M tokens (median 3,605, p90 14,717, max 40,189); writer prompts 198.7M (median
   3,905, max 40,560).
-- **Recipe**: KL, encoder LR 5e-5 (not tuned), reader LR 0, warmup 50, cosine, one pass, 24 examples per update (2 GPUs × 12), seed 0,
+- **Recipe**: KL, encoder LR 5e-5 (not tuned), reader LR 0, warmup 50, cosine, one pass, 24 examples per update on **one GPU** (the trainer's
+  data-parallel path takes KL only from precomputed teacher targets; 24 on one GPU is the same update as 2 × 12), seed 0, online teacher,
   recovery slots at 25 / 50 / 75 %.
 - **Why this size** (so each arm trains in about a day or less): see "GPU-h and ETA".
 
@@ -203,12 +204,12 @@ Measured on one RTX PRO 6000 (vLLM 0.28, the 9B, EC2 spot):
 
 | Step | Where | GPU-h | Status (2026-11-25 12:10Z) / ETA |
 |---|---|---|---|
-| Writer, train (31,306 × 12 candidates) | EC2 mR1 + mR2, 2 shards | ≈ 5.1 (estimate from the dev rate: 150 prompts in 105 s) | rebuilt with the tightened prompt; ≈ 13:00Z–15:45Z |
-| Fixed-arm answers, train (31,306) | EC2 mR1 shard 0; ORCD (queued) shard 1, else EC2 | ≈ 3.3 | shard 0 running since 11:46Z |
-| Generated-arm answers, train (≈ 20,300) | EC2 (+ mA2 once r=1/5 is done) | ≈ 2.2 (estimate) | after the writer; ≈ 18Z |
-| Packets + dev panel (CPU) | host | – | ≈ 18:30Z |
-| Reading stage, 2 arms × 2 GPUs | EC2 (mA2 + one 2-GPU node) or ORCD | not yet measured: ≈ 10–14 h per arm on 2 GPUs (20–28 GPU-h per arm; ≈ 850 updates at an estimated 40–60 s), estimated from the picker's 77 s per update of 24 (3 encoded runs, no teacher) versus 1 encoded run + a 9B teacher forward here | start ≈ 19Z, end ≈ 05–09Z 11-26; the real s / update is reported after 25 updates. If it is above ≈ 85 s, each arm drops to 1 example per run (same for both) to stay within a day |
-| Canonical picker on each arm's encoder | 2 GPUs each | ≈ 13 per arm (6.5 h, measured on the canonical arms) | ≈ 15–18Z 11-26 |
+| Writer, train (31,306 × 12 candidates) | EC2 mR2 (shard 0/2), mR1 (1/4), ORCD (3/4) | ≈ 5.1 (estimate from the dev rate) | ≈ 15 k requests per 1,000 s per GPU; 3/4 ≈ 14:15Z, 1/4 ≈ 14:40Z, 0/2 ≈ 15:20Z |
+| Fixed-arm answers, train (31,306) | EC2 mR1 (shard 0), ORCD (shard 1) | 1.29 + 1.35 (measured: 4,642 s for 15,696; ORCD 81 min wall for 15,610) | **done** 13:26Z (26,502 ended on their own, 4,804 at the cap) |
+| Generated-arm answers, train (≈ 20,300) | EC2 + ORCD, started per writer shard as it finishes | ≈ 2 (estimate) | ≈ 16Z |
+| Packets (CPU) | host | – | dev panel done 12:50Z; train packets ≈ 16:30Z |
+| Reading stage, 2 arms × 1 GPU | ORCD or EC2 | measured in the smoke (`M_read_smoke1g`): 31–43 s per update of 24 over the first 8 updates; ≈ 850 updates → ≈ 8 h per arm (8 GPU-h) | start ≈ 16:30–17Z, end ≈ 01Z 11-26 |
+| Canonical picker on each arm's encoder (P3, P4) and the mix arm P5 | 2 GPUs each | ≈ 13 per arm (6.5 h, measured on the canonical arms; P5 ≈ 4/3 of that) | P5 running from ≈ 14Z; P3 / P4 ≈ 08Z 11-26 |
 | Panels + probes (each encoder) | 1 GPU | ≈ 0.25 per job | after each encoder |
 
 ## Sample questions and 9B answers
