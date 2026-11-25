@@ -158,10 +158,18 @@ Frozen untuned 9B reader (adapter asserted zero), HF forward. The reader never s
 - **Probe B**: two runs of one dev Mixed problem, "Do these two runs reach the same final answer? Reply yes or no."; the larger of
   p(yes), p(no). Same / different pairs (by `math_equal` of their answers) are balanced.
 - Encoders: `R_math_lcrec_final`, `M_s1_r10_final`, `M_pk_ac_lc_canon` u219, `M_pk_ac_canon` u73, and full text. By k and band.
-- **First result** (12:15Z): with ours (`M_pk_ac_lc_canon` u219) the 9B names the run's final answer for **1.2% of 1,559 runs**
-  (`READING_STAGE_PROBE_INTERIM.md`). Most replies are the same few strings: "-1" 444, "10" 320, "12" 299, "1" 268. On the full
-  text, the first 288 runs scored give 84.7%. So ours' rows alone carry almost none of the answer. Per the note above, that is
-  expected to matter little to the picker, which reads the answer line. The remaining encoders are running (EC2 mR2, ORCD).
+- **Results, base encoders** (`READING_STAGE_PROBE_BASE.md`; probe A over 1,559 runs, probe B over 636 pairs, %):
+
+  | Encoder | Reader frozen? | Probe A: the run's answer | Probe B: same answer? (same / different pairs) |
+  |---|---|---|---|
+  | Full text (the ceiling) | yes | 88.4 | 77.4 (91.8 / 62.9) |
+  | Synthesis: stage 1 (`M_s1_r10_final`) | yes | 81.8 | 72.0 (91.2 / 52.8) |
+  | Picker, trained: compressed (encoder only, reader frozen) (extra stage-1 step), update 73 | yes | 54.4 | 61.3 (29.6 / 93.1) |
+  | Reconstruction (`R_math_lcrec_final`) | yes | 2.1 | 50.8 (30.8 / 70.8) |
+  | Picker, trained: compressed (encoder only, reader frozen), update 219 (ours) | yes | 1.2 | 53.5 (22.3 / 84.6) |
+
+  Stage 1 keeps the answer almost at the full-text level; picker training from stage 1 loses part of it; our path
+  (reconstruction → picker) carries essentially none. Per the note above, the picker itself reads the answer line.
 
 ## GPU-h and ETA
 
