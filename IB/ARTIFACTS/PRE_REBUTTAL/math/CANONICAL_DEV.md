@@ -11,6 +11,7 @@ Accuracy in %. Pickers: greedy pick, averaged over the 6 orderings. Synthesis: m
 | Random pick | – | – | – | 33.3 | 66.7 | 54.3 | 74.2 |
 | Any-of-3 ceiling | – | – | – | 100.0 | 100.0 | 100.0 | 85.1 |
 | Synthesis: full runs (K = 5) | full runs | no | yes (untuned) | 53.6 | 88.7 | 75.7 | 80.1 |
+| Synthesis: results only (K = 5) | results only | no | yes (untuned) | 56.5 | 90.0 | 77.6 | 80.3 |
 | Synthesis: results + summary (K = 5) | results + summary | no | yes (untuned) | 56.5 | 89.8 | 77.5 | 80.6 |
 | Picker, untuned: full runs | full runs | no | yes (untuned) | 46.8 | 72.5 | 63.0 | 76.3 |
 | Picker, untuned: results only | results only | no | yes (untuned) | 54.6 | 65.5 | 61.5 | 75.9 |
@@ -27,11 +28,9 @@ Main pipeline: reconstruction encoder `R_math_lcrec_final` (FineWeb, then one pa
 
 Rows marked (extra stage-1 step) are an appendix ablation: the same recipe started from the stage-1 encoder M_s1_r10_final (trained to mimic full runs), not the main row.
 
-Run IDs: Synthesis: full runs (K = 5) = `syn_full`; Synthesis: results + summary (K = 5) = `syn_sumres`; Picker, untuned: full runs = `pk0_full`; Picker, untuned: results only = `pk0_res`; Picker, untuned: compressed (reconstruction encoder, not trained to pick) = `pk0_ac_lc`; Picker, untuned: compressed (stage-1 encoder, not trained to pick) (extra stage-1 step) = `pk0_ac`; Picker, trained: results only (reader LoRA), update 73 of 292 = `pk_res_u73`; Picker, trained: results only (reader LoRA), update 146 of 292 = `pk_res_u146`; Picker, trained: results only (reader LoRA), update 219 of 292 = `pk_res_u219`; Picker, trained: results only (reader LoRA), final, update 292 = `pk_res_final`.
+Run IDs: Synthesis: full runs (K = 5) = `syn_full`; Synthesis: results only (K = 5) = `syn_res`; Synthesis: results + summary (K = 5) = `syn_sumres`; Picker, untuned: full runs = `pk0_full`; Picker, untuned: results only = `pk0_res`; Picker, untuned: compressed (reconstruction encoder, not trained to pick) = `pk0_ac_lc`; Picker, untuned: compressed (stage-1 encoder, not trained to pick) (extra stage-1 step) = `pk0_ac`; Picker, trained: results only (reader LoRA), update 73 of 292 = `pk_res_u73`; Picker, trained: results only (reader LoRA), update 146 of 292 = `pk_res_u146`; Picker, trained: results only (reader LoRA), update 219 of 292 = `pk_res_u219`; Picker, trained: results only (reader LoRA), final, update 292 = `pk_res_final`.
 
-Still running (not shown): Synthesis: results only (K = 5) (2453 of 2835 generations).
-
-Synthesis generation, as run (batched vLLM on one RTX PRO 6000; not the speed pass): Synthesis (full runs): median 4182 generated tokens, median 347 s per generation, 2 length-capped; Synthesis (results + summary): median 7283 generated tokens, median 300 s per generation, 0 length-capped. Speed per problem on a fixed sample (wall-clock, input and generated tokens, encoder and summary included) comes from the speed pass, not yet run.
+Synthesis generation, as run (batched vLLM on one RTX PRO 6000; not the speed pass): Synthesis (full runs): median 4182 generated tokens, median 347 s per generation, 2 length-capped; Synthesis (results only): median 20474 generated tokens, median 1303 s per generation, 50 length-capped; Synthesis (results + summary): median 7283 generated tokens, median 300 s per generation, 0 length-capped. Speed per problem on a fixed sample (wall-clock, input and generated tokens, encoder and summary included) comes from the speed pass, not yet run.
 
 Picker cost, from each scoring run (HF forward on one RTX PRO 6000; wall seconds over the items scored, one item = one ordering of one problem, so one pick; includes the encoder pass for the compressed view): Untuned picker (full runs): 2.40 s per pick, median 16,808 reader input tokens, 1 label token; Untuned picker (results only): 0.13 s per pick, median 182 reader input tokens, 1 label token; Untuned picker (compressed): 1.73 s per pick, median 1,904 reader input tokens, 1 label token; Untuned picker (compressed, stage-1): 1.72 s per pick, median 1,904 reader input tokens, 1 label token; Trained picker (results only), update 73 of 292: 0.10 s per pick, median 182 reader input tokens, 1 label token; Trained picker (results only), update 146 of 292: 0.08 s per pick, median 182 reader input tokens, 1 label token; Trained picker (results only), update 219 of 292: 0.08 s per pick, median 182 reader input tokens, 1 label token; Trained picker (results only), final, update 292: 0.08 s per pick, median 182 reader input tokens, 1 label token. The compressed view's encoder reads a median 16,631 tokens per pick (p90 51,137).
 
@@ -43,6 +42,7 @@ Mixed by band (k=1+2; n per band in the header):
 | Random pick | 54.9 | 53.3 | 54.5 |
 | Any-of-3 ceiling | 100.0 | 100.0 | 100.0 |
 | Synthesis: full runs (K = 5) | 80.7 | 71.6 | 69.5 |
+| Synthesis: results only (K = 5) | 81.8 | 74.6 | 71.4 |
 | Synthesis: results + summary (K = 5) | 81.1 | 76.2 | 70.3 |
 | Picker, untuned: full runs | 67.8 | 61.0 | 54.1 |
 | Picker, untuned: results only | 68.3 | 60.3 | 46.4 |
@@ -58,6 +58,8 @@ Pairs on Mixed (per-problem difference; problem bootstrap 95 % CI; W/L problems;
 | pair | Mixed |
 |---|---|
 | Untuned picker (compressed) − Synthesis (full runs) | -6.0 (-10.0, -2.1; 102/165, p 0.000) |
+| Synthesis (results only) − Synthesis (full runs) | +1.9 (-1.0, +4.9; 75/64, p 0.396) |
+| Untuned picker (compressed) − Synthesis (results only) | -7.9 (-11.8, -4.0; 96/175, p 0.000) |
 | Untuned picker (compressed) − Untuned picker (full runs) | +6.7 (+2.5, +10.7; 154/116, p 0.024) |
 | Untuned picker (compressed) − Untuned picker (compressed, stage-1) | +6.5 (+2.5, +10.5; 168/107, p 0.000) |
 | Synthesis (results + summary) − Synthesis (full runs) | +1.8 (-0.9, +4.4; 74/46, p 0.013) |

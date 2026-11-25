@@ -1223,3 +1223,8 @@ one pass, loss −log Σ p(correct labels).
   p 0.000); − untuned picker on full runs +6.7 (+2.5, +10.7; 154/116, p 0.024); − the stage-1-encoder untuned row +6.5 (+2.5,
   +10.5; 168/107, p 0.000). Mixed by band 7–8 / 8.5 / ≥ 9: 71.0 / 66.4 / 71.2. 1.73 s per pick.
   - 00:43Z slot 146 published; `pk_ac_lc_canon_u146` queued on mC3 (sky job 11, behind the speed jobs).
+- 01:19Z **`cd_syn_res_b` done** (mC5; 1,156). **Synthesis: results only (K = 5)** complete (parts a + b + c), interim canonical dev
+  k=1 / k=2 / Mixed / Overall: 56.5 / 90.0 / 77.6 / 80.3; Mixed by band 81.8 / 74.6 / 71.4. Mixed − synthesis on full runs +1.9
+  (CI −1.0, +4.9; 75/64, p 0.396). As run: median 20,474 generated tokens, median 1,303 s per generation, 50 length-capped.
+  All three synthesis rows are now complete.
+- 01:13Z `speed_full` done (mC3): 30 problems one request at a time, 1,307.9 s segment. `speed_results`, `speed_sumres` follow.
