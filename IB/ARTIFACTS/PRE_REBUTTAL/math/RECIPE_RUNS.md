@@ -1207,3 +1207,19 @@ one pass, loss −log Σ p(correct labels).
     0.013). As run: median 7,283 generated tokens, median 300 s per generation.
   - Synthesis on results only waits for `cd_syn_res_b` (mC5; 2,453 of 2,835 generations in the report's merge at 23:0xZ).
   - `M_pk_ac_lc_canon` at update 69 of 292 at 23:00Z.
+- 23:12Z `M_pk_ac_lc_canon` slot 73 published (init/M_pk_ac_lc_canon_u73; 5,673 s for 73 updates = 77.7 s per update); its
+  scoring `pk_ac_lc_canon_u73` queued on mC5 (sky job 5, behind `cd_syn_res_b`).
+- **ORCD preemption, found 23:3xZ:** `M_pk_full_canon` and `M_pk_ac_canon` were requeued and restarted together on node5202 at
+  21:16:07Z (`--requeue`; each resumed from its last recovery slot). At 23:31Z: `M_pk_ac_canon` update 250 of 292 (≈ 00:25Z
+  final), `M_pk_full_canon` update 158 of 292 (≈ 95 s per update → ≈ 03:00Z final). Their scorings are dependent jobs.
+- 00:26Z **`M_pk_ac_canon` (appendix ablation, extra stage-1 step) trained** (ORCD 30358645; timing after the 21:16Z resume: 146
+  updates, 77.97 s per update effective, peak 58.0 GB). Its scorings `pk_ac_canon_u73` / `_u146` started at 00:27Z (`_u219`,
+  `_final` pending, Priority).
+  - Backed up to S3 cluster/orcd/runs/M_pk_ac_canon/ one checkpoint at a time (`final`, `step_00073` / `00146` / `00219`, 8 files
+    each, bytes equal host vs S3; host copies removed for disk), plus logs; the recovery copies (AC_MODELS / LORAS) were left out.
+- 00:47Z **"Picker, untuned: compressed (reconstruction encoder, not trained to pick)" `cd_pk0_ac_lc` scored** (mC3; 3,402 items,
+  5,877.9 s, peak 35.5 GB, reader_zero true). Interim canonical dev, k=1 / k=2 / Mixed / Overall: **50.1 / 81.1 / 69.6 / 77.9**
+  (stage-1-encoder untuned row: 45.7 / 73.3 / 63.1 / 76.3). Mixed pairs: − synthesis on full runs −6.0 (CI −10.0, −2.1; 102/165,
+  p 0.000); − untuned picker on full runs +6.7 (+2.5, +10.7; 154/116, p 0.024); − the stage-1-encoder untuned row +6.5 (+2.5,
+  +10.5; 168/107, p 0.000). Mixed by band 7–8 / 8.5 / ≥ 9: 71.0 / 66.4 / 71.2. 1.73 s per pick.
+  - 00:43Z slot 146 published; `pk_ac_lc_canon_u146` queued on mC3 (sky job 11, behind the speed jobs).
