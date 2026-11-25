@@ -1438,3 +1438,8 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
     identical). `canon_report.py --pick-speed NAME:DIR` adds the rows and the ratios to the speed pass.
   - Runs on EC2 mA2 in the idle gap between the P2 picker's end and the P3 picker's start (which waits for P3's reading stage, ≈ 23Z+),
     so it delays no lineage arm (`speed_chain.sh` → `eval/pspeed_u219`).
+- 18:23–18:32Z `pspeed_u219` on mA2 (exit 0; 360 timed picks = 30 problems × 6 orderings × 2 kernel settings, 541.7 s with load).
+  All 360 picks match the scored `pk_ac_lc_canon_u219` picks (log-probs identical). The rows are in CANONICAL_DEV.md's speed pass
+  (`canon_report_final_cmd.sh` adds `--pick-speed` once the run has finished). Per pick, ordering p012, deterministic kernels:
+  median 0.82 s, mean 1.45 s, encoder 81 % of the wall time. Time grows with run length. mA2 then waits idle for the P3 picker.
+  The same report run added the first P5 row (u73, scored on ORCD).
