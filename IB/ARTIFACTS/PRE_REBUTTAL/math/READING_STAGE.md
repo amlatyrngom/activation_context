@@ -20,7 +20,7 @@ from; "after" = the picker's chosen slot. All on canonical dev.
 |---|---|---|---|---|---|---|---|
 | P0: R → picker | – (R = `R_math_lcrec_final`) | – (base: the canonical picker, encoder only) | yes | 82.4 | 2.1 / 50.8 | 1.2 / 53.5 | done |
 | P1: R → stage 1 → picker | P0 | stage-1 synthesis training before the picker | yes | 85.0 | 81.8 / 72.0 | 54.4 / 61.3 | done |
-| P2: R → picker at r=1/5 | P0 | compression 1/5 instead of 1/10 (picker and probes) | yes | running | 2.4 / 49.4 (R at r 0.2) | – | training, mA2, ≈ 17:45Z; slots scored as they come (u73 running on ORCD) |
+| P2: R → picker at r=1/5 | P0 | compression 1/5 instead of 1/10 (picker and probes) | yes | u73: 80.9 (k=1 66.3, k=2 89.5; slot not chosen yet) | 2.4 / 49.4 (R at r 0.2) | – | training, mA2, ≈ 18Z; u146 scoring on ORCD (≈ 2 h per slot at r 1/5) |
 | P3: R → reading (fixed) → picker | P0 | the reading stage with the fixed templates before the picker | yes | – | 2.1 / 50.8 (= R) | – | answers done; packet waits for the writer (same specs as P4); training ≈ 16:30–17Z |
 | P4: R → reading (generated) → picker | P0 (and P3: only the question source differs) | the reading stage with generated questions before the picker | yes | – | 2.1 / 50.8 (= R) | – | writer 3 of 4 quarters done (last ≈ 15:35Z); answers running |
 | P5: R → picker + reading mix | P0 | 8 reading examples (fixed templates) added to each update of 24 picker examples | yes | – | 2.1 / 50.8 (= R) | – | training, ORCD 30463957, started ≈ 14:10Z |

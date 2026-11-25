@@ -1370,3 +1370,9 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
   While mR1 waits: probes A / B of the P2 slot u73 (`prA_ac5_u73`, `prB_ac5_u73`). P5 slots are scored on ORCD as they land
   (`p5_slots.sh`, only while our ORCD jobs hold < 4 GPUs). P2 u73 / u146 scoring on ORCD (30466322, 30469663). CSAIL 14:2xZ: h200 7/7
   and gh200 4/4 in use.
+- 15:59Z P2 slot u73 scored (ORCD 30466322, 3,402 items in 7,158 s): dev Mixed 80.9 (k=1 66.3, k=2 89.5), vs P0 at u73 80.0
+  (paired +0.9, CI −0.9 to +2.7, p 0.111) and P0's chosen u219 82.4. `canon_report.py` names the lineage arms (P2, P3, P4, P5
+  rows and their slot selection). `prB_ac5_u73` first failed on mR1 (its cached `data/picker_v1` predates `probeB_ac5_dev.pkl`);
+  the file and the new SHA256SUMS were added to S3 `packets/picker_v1`, the failed job's S3 output folder was removed, and it was
+  requeued on mR2 (fresh fetch). mR2 also runs the reading panel of P0 u219 (`rp_u219`) before P3. The P3 / P4 trainer logs are
+  copied every 10 min to `logs/train_M_rd_{fixed,gen}.log` (host) and S3 `cluster/ec2/logs/` (coordinator: KL per update).

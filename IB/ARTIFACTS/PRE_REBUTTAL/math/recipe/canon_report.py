@@ -59,6 +59,15 @@ NAMES["pk0_ac"] = ("Picker, untuned: compressed (stage-1 encoder, not trained to
 for tag, when in TAGS:
     NAMES[f"pk_ac_{tag}"] = (f"Picker, trained: compressed (encoder only, reader frozen) (extra stage-1 step), {when}", "compressed runs",
                              "yes (encoder only)", "yes", f"Trained picker (compressed, stage-1), {when}")
+# reading-stage lineage arms (2026-11-25, READING_STAGE.md): each differs from the main compressed picker (P0) by one named change
+LINEAGE = (("ac5_lc", "P2: compression 1/5", "compressed runs (1/5)", "compressed, P2 (r 1/5)"),
+           ("ac_mix8", "P5: + 8 reading examples per update", "compressed runs", "compressed, P5 (reading mix)"),
+           ("rd_fixed", "P3: reading stage (fixed questions) first", "compressed runs", "compressed, P3 (reading, fixed)"),
+           ("rd_gen", "P4: reading stage (generated questions) first", "compressed runs", "compressed, P4 (reading, generated)"))
+for key, change, reads, short in LINEAGE:
+    for tag, when in TAGS:
+        NAMES[f"pk_{key}_{tag}"] = (f"Picker, trained: compressed (encoder only, reader frozen) ({change}), {when}", reads,
+                                    "yes (encoder only)", "yes", f"Trained picker ({short}), {when}")
 
 
 def load_synth(paths: list, tasks: set) -> dict:
@@ -159,7 +168,8 @@ def main() -> int:
         m, reads, how, frz, _ = NAMES.get(name, (name, "?", "?", "?", name))
         md.append(f"| {m} | {reads} | {how} | {frz} | " + " | ".join(f"{100 * cols[g]:.1f}" for g in ("k=1", "k=2", "Mixed", "Overall")) + " |")
     sel = {}                                                # slot selection: highest dev Mixed, the same rule for every trained arm
-    for key, label in (("ac_lc", "compressed (main)"), ("full", "full runs"), ("res", "results only"), ("ac", "compressed, extra stage-1 step")):
+    for key, label in ((("ac_lc", "compressed (main)"), ("full", "full runs"), ("res", "results only"), ("ac", "compressed, extra stage-1 step"))
+                       + tuple((k, s) for k, _, _, s in LINEAGE)):
         names = [f"pk_{key}_{tag}" for tag, _ in TAGS]
         if all(n in rep["rows"] for n in names):
             ms = {n: rep["rows"][n]["Mixed"] for n in names}
