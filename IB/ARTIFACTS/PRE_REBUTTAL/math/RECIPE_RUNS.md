@@ -1383,3 +1383,14 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
   (`MATH_KEEP=all`), bundle `math_code_v15`. Each node first finishes one reading-panel job (`rp_u219` = P0's chosen slot, `rp_u73`
   = P0 at u73; they also kept the nodes from auto-stopping while idle). Probes of P2 u73 (`READING_STAGE_PROBE_P2_U73.md`): probe A
   7.3%, probe B 50.0% (it answers "different" on every pair: same 0.0, different 100.0).
+- 16:29–16:55Z **mR2 lost to a spot reclaim** (eu-west-2c) while `rp_u219` ran and P3 waited behind it. A new mR2 (ap-south-1b)
+  was set up; P3 `M_rd_fixed` started there at 16:44Z (update 1: KL 0.934, 27.7 s). `rp_u219` was moved to ORCD (30482351).
+  P4 `M_rd_gen` is starting on mR1 after `rp_u73`. Reading panel of P0 at u73 (`READING_STAGE_PANEL_LINEAGE.md`): gap closed
+  −0.02 to +0.04 on every kind, i.e. about as informative as no run at all (R: −0.56 to −0.90; stage 1: 0.71–0.78).
+  The ORCD 4-GPU cap is enforced by the QOS (a fifth job pends with QOSMaxGRESPerUser).
+  Chains for the next steps, all in the scratchpad:
+  - `p3_next.sh`: after `M_rd_fixed`, it publishes the init and queues the panel and probes A / B on mR2. When P2 has exited it
+    starts the P3 picker `M_pk_rd_fixed_canon` on mA2 (2 GPUs, the canonical recipe) and scores each slot on ORCD.
+  - `p4_next.sh`: after `M_rd_gen`, it does the same with mR1 for the panel and probes. The P4 picker `M_pk_rd_gen_canon` trains
+    on ORCD (2 GPUs) and its slots are scored there.
+  - `orcd_backup_runs.sh`: copies the ORCD runs P5 and P4 to S3 when their final lands.
