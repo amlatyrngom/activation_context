@@ -197,3 +197,7 @@ plus picker scoring.
   ≈ 03:50Z. Its final scoring takes ≈ 1.6 h on one GPU (1.72 s per pick on the untuned compressed scoring) → ≈ 05:30Z. Slots 73 / 146
   / 219 are scored on mC3 / mC5 as they land. **Dev report ≈ 06Z (+1 day).** A spot preemption of `mA1` costs up to 73 updates
   (≈ 1.5 h, back to the last recovery slot) plus a new node.
+- As run: `M_pk_ac_lc_canon` trained 21:31–03:45Z on mA1 with no preemption. ORCD requeued the full-runs and stage-1 arms at
+  21:16Z (each resumed from its last recovery slot); the full-runs arm ended 02:59Z and its last scorings 06:01Z. **Dev report
+  ≈ 06:10Z (2026-11-25)**, `CANONICAL_DEV.md`. EC2 and ORCD are empty after it; test shards 0 and 1 (solver data) wait for the
+  user's dev review.

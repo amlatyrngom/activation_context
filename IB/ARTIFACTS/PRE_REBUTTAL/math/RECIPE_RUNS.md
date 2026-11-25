@@ -1268,3 +1268,21 @@ one pass, loss −log Σ p(correct labels).
 - ≈05:20Z ORCD `pk_full_canon_u73` / `_u146` done (8,142.8 / 8,133.2 s; pulled, on S3). "Picker, trained: full runs (reader
   LoRA)", k=1 / k=2 / Mixed / Overall: u73 70.3 / 91.4 / 83.6 / 81.2; u146 83.3 / 87.7 / 86.1 / 81.8 (Mixed by band 87.0 / 81.0 /
   79.3 and 90.7 / 81.4 / 81.8). `_u219` / `_final` running (≈ 06:00Z).
+- 05:29Z **Main arm final scored** (`pk_ac_lc_canon_final`, mA1; 5,818.4 s, reader_zero true): 74.8 / 86.8 / 82.3 / 80.9 (Mixed by
+  band 86.2 / 78.4 / 78.6). Main arm so far, Mixed: u73 80.0, u219 82.4, final 82.3; u146 still scoring on mC3.
+  - 05:31Z `sky teardown mA1` (idle; the run and every scoring are on S3, scorings pulled). EC2: mC3 only (1 GPU).
+- 06:01Z **All dev rows scored**: `pk_ac_lc_canon_u146` (mC3, 5,799.5 s), ORCD `pk_full_canon_u219` / `_final` (8,170.0 / 8,036.2 s);
+  pulled, on S3. 06:02Z `sky teardown mC3` (idle; every output on S3 and pulled). **EC2: 0 nodes.** ORCD: no jobs.
+- ≈06:10Z **Canonical dev report** (`CANONICAL_DEV.md`, no longer interim; `scores/canonical/dev.json`). Slot selection by the
+  approved rule (highest dev Mixed, unrounded, same for every arm; Mixed at updates 73 / 146 / 219 / 292):
+  - compressed, main (`M_pk_ac_lc_canon`): 80.00 / 81.17 / 82.43 / 82.34 → **u219**: k=1 75.5, k=2 86.5, Mixed **82.4**, Overall 80.9;
+  - full runs (reader LoRA): 83.60 / 86.08 / 86.71 / 87.21 → **final**: 84.2 / 89.0 / 87.2 / 82.0;
+  - results only (reader LoRA): 82.21 / 80.90 / 79.59 / 79.95 → **u73**: 70.3 / 89.2 / 82.2 / 80.8;
+  - compressed, extra stage-1 step (ablation): 85.00 / 84.95 / 84.82 / 84.95 → **u73**: 76.2 / 90.2 / 85.0 / 81.5.
+  - Main (u219) on Mixed: − synthesis full runs +6.8 (CI +1.8, +11.7; 117/68, p 0.000); − synthesis results only +4.9 (+0.1,
+    +9.7; 111/70, p 0.003); − synthesis results + summary +5.0 (−0.1, +9.9; 100/71, p 0.032); − majority +16.6; − its untuned
+    init +12.8 (+9.6, +15.9; 176/54); − untuned full-runs picker +19.5; − full-runs reader LoRA (final) −4.8 (−8.4, −1.2; 43/63,
+    p 0.065); − results-only reader LoRA (u73) +0.2 (−3.4, +3.8; 52/50, p 0.921); − stage-1 ablation (u73) −2.6 (−5.7, +0.5;
+    62/65, p 0.859).
+  - The selected rows are picked on dev itself, so they are slightly optimistic on dev; the test split (after the user's review)
+    is the clean number.

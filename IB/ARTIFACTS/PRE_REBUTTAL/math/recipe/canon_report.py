@@ -158,6 +158,29 @@ def main() -> int:
         rep["rows"][name] = cols
         m, reads, how, frz, _ = NAMES.get(name, (name, "?", "?", "?", name))
         md.append(f"| {m} | {reads} | {how} | {frz} | " + " | ".join(f"{100 * cols[g]:.1f}" for g in ("k=1", "k=2", "Mixed", "Overall")) + " |")
+    sel = {}                                                # slot selection: highest dev Mixed, the same rule for every trained arm
+    for key, label in (("ac_lc", "compressed (main)"), ("full", "full runs"), ("res", "results only"), ("ac", "compressed, extra stage-1 step")):
+        names = [f"pk_{key}_{tag}" for tag, _ in TAGS]
+        if all(n in rep["rows"] for n in names):
+            ms = {n: rep["rows"][n]["Mixed"] for n in names}
+            best = max(ms.values())
+            tied = [n for n in names if ms[n] == best]
+            sel[key] = {"label": label, "chosen": tied[0], "tied": tied, "mixed": ms}
+    rep["selection"] = sel
+    if sel:
+        md += ["", "**Slot selection** (highest canonical-dev Mixed, unrounded; the same rule for every trained arm; Mixed of updates 73 / "
+               "146 / 219 / 292): " + "; ".join(
+                   f"{v['label']}: " + " / ".join(f"{100 * v['mixed'][n]:.2f}" for n in v["mixed"]) + f" → {NAMES[v['chosen']][0].split(', ')[-1]}"
+                   + (f" (exact tie with {', '.join(t for t in v['tied'][1:])}; the earliest update is taken)" if len(v["tied"]) > 1 else "")
+                   for v in sel.values()) + "."]
+    if sel and not interim:
+        order = ["majority", "random", "any3", "syn_full", "syn_res", "syn_sumres", "pk0_full", "pk0_res", "pk0_ac_lc"]
+        order += [sel[k]["chosen"] for k in ("ac_lc", "full", "res") if k in sel] + ["pk0_ac"] + ([sel["ac"]["chosen"]] if "ac" in sel else [])
+        md += ["", "**Paper rows** (each trained arm at its selected slot; the full table above has every slot):", "",
+               md[md.index("|---|---|---|---|---|---|---|---|") - 1], "|---|---|---|---|---|---|---|---|"]
+        for name in [n for n in order if n in rep["rows"]]:
+            cols = rep["rows"][name]; m, reads, how, frz, _ = NAMES[name]
+            md.append(f"| {m} | {reads} | {how} | {frz} | " + " | ".join(f"{100 * cols[g]:.1f}" for g in ("k=1", "k=2", "Mixed", "Overall")) + " |")
     if "majority" in acc:
         maj1 = defaultdict(int)
         for t in groups["k=1"]:
