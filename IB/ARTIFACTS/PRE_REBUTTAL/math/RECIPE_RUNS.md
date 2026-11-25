@@ -1398,3 +1398,9 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
   vs P0's chosen u219: +1.6 (CI −0.9 to +4.3). P3 (16:44Z) and P4 (16:55Z) are training (≈ 25 s per update → ≈ 6 h each).
   `reclaim_watch.sh` (scratchpad) sets a lost spot node up again and relaunches its run (resumes from the S3 recovery slot):
   P3, P4, P2.
+- 17:1xZ Overnight automation (scratchpad; each script stops on ORCD exit 97 and never retries):
+  - `after_slots.sh KEY`, one per arm P2 / P5 / P3 / P4. When all four dev scorings of the arm exit 0, it reruns the canonical
+    report and takes the slot with the highest dev Mixed. It then runs probes A / B on that slot on ORCD, writes
+    `READING_STAGE_PROBE_<KEY>_AFTER.md` and commits it with `CANONICAL_DEV.md`.
+  - Still to do by hand: the reports of the reading panels and the "before" probes of the P3 / P4 encoders. Their jobs are queued
+    by `p3_next.sh` / `p4_next.sh`.
