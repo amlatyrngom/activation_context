@@ -84,7 +84,7 @@ def load_synth(paths: list, tasks: set) -> dict:
 def main() -> int:
     argv = sys.argv[1:]
     split = argv[argv.index("--split") + 1]
-    pairs = argv[argv.index("--pairs") + 1].split(",") if "--pairs" in argv else []
+    pairs = list(dict.fromkeys(argv[argv.index("--pairs") + 1].split(","))) if "--pairs" in argv else []   # a pair named twice is shown once
     interim = "--interim" in argv
     specs = [x for x in argv if "=" in x and not x.startswith("--")]
     doc = json.loads((M / f"data/canonical_{split}.json").read_text())

@@ -20,10 +20,10 @@ from; "after" = the picker's chosen slot. All on canonical dev.
 |---|---|---|---|---|---|---|---|
 | P0: R → picker | – (R = `R_math_lcrec_final`) | – (base: the canonical picker, encoder only) | yes | 82.4 | 2.1 / 50.8 | 1.2 / 53.5 | done |
 | P1: R → stage 1 → picker | P0 | stage-1 synthesis training before the picker | yes | 85.0 | 81.8 / 72.0 | 54.4 / 61.3 | done |
-| P2: R → picker at r=1/5 | P0 | compression 1/5 instead of 1/10 (picker and probes) | yes | u73 80.9, u146 84.1 (k=1 73.7, k=2 90.1); slot not chosen yet | 2.4 / 49.4 (R at r 0.2) | u73: 7.3 / 50.0 (always "different") | training, mA2, ≈ 18Z; u219 / final scored on ORCD (≈ 2 h per slot at r 1/5) |
-| P3: R → reading (fixed) → picker | P0 | the reading stage with the fixed templates before the picker | yes | – | 2.1 / 50.8 (= R) | – | reading stage `M_rd_fixed` queued on mR2 (starts ≈ 16:45Z, 829 updates, ends ≈ 01:30Z 11-26), then the picker |
-| P4: R → reading (generated) → picker | P0 (and P3: only the question source differs) | the reading stage with generated questions before the picker | yes | – | 2.1 / 50.8 (= R) | – | reading stage `M_rd_gen` queued on mR1 (starts ≈ 16:55Z, 829 updates, ends ≈ 02Z 11-26), then the picker |
-| P5: R → picker + reading mix | P0 | 8 reading examples (fixed templates) added to each update of 24 picker examples | yes | – | 2.1 / 50.8 (= R) | – | training, ORCD 30463957, started ≈ 14:10Z |
+| P2: R → picker at r=1/5 | P0 | compression 1/5 instead of 1/10 (picker and probes) | yes | u73 80.9, u146 84.1 (k=1 73.7, k=2 90.1), u219 83.1 (k=1 78.0, k=2 86.1); final pending, slot not chosen yet | 2.4 / 49.4 (R at r 0.2) | u73: 7.3 / 50.0 (always "different") | trained (ended 18:17Z); final scoring on ORCD (30490063, ≈ 2 h) |
+| P3: R → reading (fixed) → picker | P0 | the reading stage with the fixed templates before the picker | yes | – | 2.1 / 50.8 (= R) | – | reading stage `M_rd_fixed` on mR2 since 16:44Z (update 217 of 829 at ≈ 19:05Z; ends ≈ 01Z 11-26), then the picker |
+| P4: R → reading (generated) → picker | P0 (and P3: only the question source differs) | the reading stage with generated questions before the picker | yes | – | 2.1 / 50.8 (= R) | – | reading stage `M_rd_gen` on mR1 since 16:55Z (update 204 of 829 at ≈ 19:05Z; ends ≈ 01–02Z 11-26), then the picker |
+| P5: R → picker + reading mix | P0 | 8 reading examples (fixed templates) added to each update of 24 picker examples | yes | u73 70.1 (k=1 54.6, k=2 79.3; −9.9 vs P0 u73) | 2.1 / 50.8 (= R) | – | ORCD 30463957: preempted after update 219, requeued; u146 scoring queued (30498718) |
 
 P5 design. The picker's 7,008 examples and 292 updates are unchanged. 2,336 reading examples are added (8 per update on average, so
 32 per update), drawn uniformly from the fixed-arm train examples (`recipe/mix_packet.py`). Picker training is SFT, so a reading
