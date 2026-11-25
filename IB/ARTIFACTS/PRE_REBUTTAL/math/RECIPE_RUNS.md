@@ -1265,3 +1265,6 @@ one pass, loss −log Σ p(correct labels).
   75.5 / 86.5 / **82.4** / 80.9 (u73: 67.4 / 87.4 / 80.0 / 80.3); Mixed by band 85.3 / 79.6 / 79.5. u146 (mC3) and final (mA1)
   still scoring.
   - 04:45Z `sky teardown mC5` (idle after u219; its outputs are on S3 and pulled). EC2: mA1 (2) + mC3 = 3 GPUs.
+- ≈05:20Z ORCD `pk_full_canon_u73` / `_u146` done (8,142.8 / 8,133.2 s; pulled, on S3). "Picker, trained: full runs (reader
+  LoRA)", k=1 / k=2 / Mixed / Overall: u73 70.3 / 91.4 / 83.6 / 81.2; u146 83.3 / 87.7 / 86.1 / 81.8 (Mixed by band 87.0 / 81.0 /
+  79.3 and 90.7 / 81.4 / 81.8). `_u219` / `_final` running (≈ 06:00Z).
