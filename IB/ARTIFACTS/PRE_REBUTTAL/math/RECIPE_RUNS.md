@@ -1286,3 +1286,22 @@ one pass, loss −log Σ p(correct labels).
     62/65, p 0.859).
   - The selected rows are picked on dev itself, so they are slightly optimistic on dev; the test split (after the user's review)
     is the clean number.
+
+## 2026-11-25: the two gaps (ours vs the full-runs reader-LoRA picker on k=1; ours vs the stage-1 ablation on k=2)
+
+New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All work is on canonical dev only.
+- 10:4xZ **Task 1, error breakdown** (`recipe/canon_errors.py`, CPU, existing picks; → `math/CANONICAL_DEV_ERRORS.md`,
+  `scores/canonical/dev_errors.json`). Ours = `pk_ac_lc_canon_u219`, vs `pk_full_canon_final` and `pk_ac_canon_u73`. Mixed n 370.
+  - Ours − full runs (reader LoRA): k=1 −8.6 (W/L/T 20 / 35 / 82), k=2 −2.5 (23 / 28 / 182). The k=1 loss is largest at 7–8
+    (−14.6, n 65) and in the 2nd length quartile (−21.4, n 35).
+  - Ours − stage-1 ablation: k=1 −0.6 (37 / 33 / 67), k=2 −3.7 (25 / 32 / 176); the k=2 loss is spread over every band (−3.6 to
+    −3.9) and is larger when the lone wrong run is the shortest (−5.2, n 58) than the longest (−3.7, n 112).
+  - Ours is consistent and over-confident: all 6 orderings give the same outcome on 86.9 % of k=1 problems, and **all 6 are wrong on
+    19.0 % of k=1 problems** (full runs 8.0 %, ablation 7.3 %). 1,546 of 2,220 Mixed picks have probability ≥ 0.9, 84 % right
+    (ablation: 308 such picks, 93 % right). ECE 0.140 / 0.119 / 0.159; AUROC of the pick probability 0.562 / 0.516 / 0.652.
+  - k=2 failures (a wrong k=2 pick is always the lone wrong run): ours 46 of 233 problems with any wrong pick (full 40, ablation 40);
+    the wrong and right answer strings are not closer on failed problems (difflib 0.16 vs 0.11). 18 k=2 problems fail only for ours.
+  - The previous agent's `picker_build.py` change (arm `ac5` = the compressed picker view at r 0.2) is kept; the r=1/5 items were
+    built by it at 10:13–10:22Z (`m_pick_ac5_canon` 7,008 items sha256 507697e8…, `ac5_canon_dev.pkl` 3,402 items 0d8b6358…; S3).
+- 10:5xZ **Task 3 check**: the lcrec packet (`packets/m_lcrec_v1/items.pkl`, the training items of `R_math_lcrec_final`) holds 2,307
+  items at r 0.1 and **2,176 at r 0.2**, so r = 1/5 was in its training. `mA2` (2× RTX PRO 6000 spot) being set up for it.

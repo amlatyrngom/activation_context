@@ -7,6 +7,7 @@ PROMPT  each arm's existing synthesis prompt, built by its own builder on the pr
           full  build_packets.synth_views -> the 9B full-runs prompt (text)               (= arm "9B full runs")
           res   build_data.results_prompt                                                 (= arm "results-only")
           ac    synth_views' student content: each run its own AC part at r 0.1          (= ac_r10)
+          ac5   the same as ac at r 0.2 (2026-11-25 capacity check; teacher view, problems, orderings and the 72k guard unchanged)
           acj   joint_views: the arm-J joint parts at r 0.1                              (= ac_r10j)
         INSTRUCTION's last sentence ("No tools are available to you: ... single best answer.") is dropped and FINAL_RULE replaced
         by PICKER; each swap is asserted to happen exactly once per prompt.
@@ -46,6 +47,7 @@ PREFIX = "Correct agent: "
 DROP = {"full": " No tools are available to you: reason about the task, their runs and their answers, then give the single best answer.",
         "res": " No tools are available to you: reason about the task and their answers, then give the single best answer."}
 PERMS = list(itertools.permutations(range(3)))
+RATIO = {"ac": 0.1, "acj": 0.1, "ac5": 0.2}          # encoder compression target of the compressed arms
 OUT = B.DATA / "picker_v1"
 
 
@@ -67,7 +69,7 @@ def swap(text: str, drop: str, counts: dict) -> str:
 
 def views(problem: dict, arm: str, ac_name: str, joint_of) -> tuple[str, object]:
     """(the full-text picker prompt (teacher view), the arm's student content) for one ordering of one problem."""
-    full, content = B.synth_views(problem, ac_name, 0.1)
+    full, content = B.synth_views(problem, ac_name, RATIO.get(arm, 0.1))
     if arm == "acj":
         full2, content = B.joint_views(problem, ac_name, 0.1, joint_of(problem))
         assert full2 == full
@@ -107,7 +109,7 @@ def item(problem: dict, perm: tuple, arm: str, split: str, ac_name: str, tok, la
         info={"family": "math_picker", "source": "math_picker", "panel_group": f"pick/{arm}", "chat_template_kwargs": {"enable_thinking": False},
               "task_id": problem["task_id"], "split": problem.get("split", split), "eval_split": split, "k": problem["k"],
               "difficulty": problem["difficulty"], "perm": order, "solver_right": p["solver_right"], "label_choices": labels,
-              "label_correct": correct, "r": 0.1, "ratio": 0.1 if arm in ("ac", "acj") else None, "arm": arm,
+              "label_correct": correct, "r": RATIO.get(arm, 0.1), "ratio": RATIO.get(arm), "arm": arm,
               "full_prompt_sha256": hashlib.sha256(teacher.encode()).hexdigest()})
 
 
@@ -163,7 +165,7 @@ def main() -> int:
             items = [item(problems[t], perm, arm, split, AC, tok, labels, joint_of) for t in sorted(problems) for perm in PERMS]
             built, failures = B.build_all(h, study, items, a.workers)
             lost = sorted({i.info["task_id"] for i in items} - {i.info["task_id"] for i in built})
-            stats = B.quantiles([i.info.get("side_tokens") and sum(i.info["side_tokens"]) or 0 for i in built]) if arm in ("ac", "acj") else None
+            stats = B.quantiles([i.info.get("side_tokens") and sum(i.info["side_tokens"]) or 0 for i in built]) if arm in RATIO else None
             report["splits"][split] = {"problems": len(problems), "items": len(items), "built": len(built), "dropped": len(items) - len(built),
                                        "problems_lost": lost, "failures": failures[:20], "k_items": {str(k): sum(i.info["k"] == k for i in built) for k in range(4)},
                                        "encoder_tokens_per_item": stats}
