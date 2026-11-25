@@ -9,6 +9,29 @@ Pipeline: `R_math_lcrec_final` → **reading stage** → the canonical picker (2
 cosine, one pass, seed 0, slots 73 / 146 / 219 + final, slot chosen by dev Mixed). Two reading-stage arms run in parallel and differ
 only in where the questions come from. Everything is dev-only; no test evals.
 
+## Arms (lineage)
+
+Every pure arm differs from its named parent by exactly one change; combinations come only after their pure parents and are labelled.
+Dev Mixed = the canonical picker's dev Mixed accuracy (n 370, slot by dev Mixed). Probes A / B (%): probe A = the run's final answer
+from the run alone (1,559 runs); probe B = "same final answer?" on 636 balanced pairs. "Before" = the encoder the picker starts
+from; "after" = the picker's chosen slot. All on canonical dev.
+
+| Arm | Parent | The one change | Reader frozen? | Dev Mixed | Probe A / B before | Probe A / B after | Status |
+|---|---|---|---|---|---|---|---|
+| P0: R → picker | – (R = `R_math_lcrec_final`) | – (base: the canonical picker, encoder only) | yes | 82.4 | 2.1 / 50.8 | 1.2 / 53.5 | done |
+| P1: R → stage 1 → picker | P0 | stage-1 synthesis training before the picker | yes | 85.0 | 81.8 / 72.0 | 54.4 / 61.3 | done |
+| P2: R → picker at r=1/5 | P0 | compression 1/5 instead of 1/10 (picker and probes) | yes | running | (R at r 0.2: queued) | – | training, mA2, ≈ 17:45Z |
+| P3: R → reading (fixed) → picker | P0 | the reading stage with the fixed templates before the picker | yes | – | – | – | answers done; training ≈ 17–18Z |
+| P4: R → reading (generated) → picker | P0 (and P3: only the question source differs) | the reading stage with generated questions before the picker | yes | – | – | – | writer running |
+| P5: R → picker + reading mix | P0 | 8 reading examples (fixed templates) added to each update of 24 picker examples | yes | – | 2.1 / 50.8 (= R) | – | packet ≈ 14:15Z, then train |
+
+P5 design. The picker's 7,008 examples and 292 updates are unchanged. 2,336 reading examples are added (8 per update on average, so
+32 per update), drawn uniformly from the fixed-arm train examples (`recipe/mix_packet.py`). Picker training is SFT, so a reading
+example's loss is the cross-entropy of the 9B's own sampled answer; its gradient is a one-sample estimate of the KL-to-the-9B gradient
+the reading stage uses. Why 8 (a quarter of each update): the trainer averages the loss per example, so a quarter of the gradient
+weight goes to readability while the picker keeps three quarters of an update. At 1:1 the picker signal would be halved, and the
+update cost doubles. A different share would be a hill-climbing step (a combination arm), decided on dev.
+
 ## What the encoder sees (the picker's encoder view, unchanged)
 
 Each run is one encoder input, compressed to 1/10 of its tokens: the run as `render_run` writes it, i.e.

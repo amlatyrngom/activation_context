@@ -600,7 +600,7 @@ def answers(folders) -> dict:
 def phase_packet(a) -> None:
     problems = split_problems("canon_train")
     specs = {s["id"]: s for s in map(json.loads, open(RD / "spec_canon_train.jsonl"))}
-    arms = ("fixed",) if a.smoke else ("fixed", "gen")
+    arms = ("fixed",) if a.smoke or a.fixed_all else ("fixed", "gen")
 
     def slim(path):                                         # streamed: the 1 GB prompt files' token ids are not kept
         out = {}
@@ -650,7 +650,7 @@ def phase_packet(a) -> None:
     for arm in arms:
         built, failures = built_all[arm]
         built = [x for x in built if x.item_id.split(":", 1)[1] in built_ids]      # the same specs in both arms
-        out = M / "packets" / ("m_read_smoke_v1" if a.smoke else f"m_read_{arm}_v1")
+        out = M / "packets" / ("m_read_smoke_v1" if a.smoke else "m_read_fixedall_v1" if a.fixed_all else f"m_read_{arm}_v1")
         out.mkdir(parents=True, exist_ok=False)
         rep = dict(report, arm=arm, items=len(built), dropped=dict(Counter(f["error"][:90] for f in failures)), failures=failures[:20],
                    problems=len({x.info["task_id"] for x in built}), runs=len({(x.info["task_id"], x.info["seeds"][0]) for x in built}),
@@ -717,6 +717,8 @@ PROBE_B = "Do these two runs reach the same final answer? Reply yes or no."
 
 
 def phase_probe(a) -> None:
+    rr = a.ratio                                           # the encoder's compression ratio (the r=1/5 picker: 0.2 -> probe*_ac5_dev.pkl)
+    tag = "" if rr == R else {0.2: "5"}[rr]
     from activation.ac_model import ActivationContextTrainingItem
     from score_synth import math_equal
     from run_synth import NO_ANSWER_CAP, NO_ANSWER_ENDED
@@ -735,7 +737,7 @@ def phase_probe(a) -> None:
             if res in (NO_ANSWER_CAP, NO_ANSWER_ENDED) or any(b in run for b in BAD):
                 continue
             for view in ("ac", "full"):
-                content = ([{"type": "text", "text": PROBE_INTRO + "\n\nIts run:\n"}, B.run_part(run, ac_name, R), {"type": "text", "text": "\n\n" + PROBE_A}]
+                content = ([{"type": "text", "text": PROBE_INTRO + "\n\nIts run:\n"}, B.run_part(run, ac_name, rr), {"type": "text", "text": "\n\n" + PROBE_A}]
                            if view == "ac" else f"{PROBE_INTRO}\n\nIts run:\n{run}\n\n{PROBE_A}")
                 output = {"role": "assistant", "content": res}
                 out["A"][view].append(ActivationContextTrainingItem(
@@ -744,8 +746,8 @@ def phase_probe(a) -> None:
                     assistant_token_ids=[tok.encode(res, add_special_tokens=False) + [tok.convert_tokens_to_ids("<|im_end|>")]], tools=None, weight=1.0,
                     dataset_id="deepmath_probe", doc_ids=[t],
                     info={"family": "math_probe", "source": "math_probe", "panel_group": f"probeA/{view}", "chat_template_kwargs": {"enable_thinking": False},
-                          "task_id": t, "k": p["k"], "difficulty": p["difficulty"], "seed": i, "answer": res, "right": p["solver_right"][i], "r": R,
-                          "ratio": R if view == "ac" else None, "eval_split": "canon_dev"}))
+                          "task_id": t, "k": p["k"], "difficulty": p["difficulty"], "seed": i, "answer": res, "right": p["solver_right"][i], "r": rr,
+                          "ratio": rr if view == "ac" else None, "eval_split": "canon_dev"}))
     yes, no = (tok.convert_tokens_to_ids(x) for x in ("yes", "no"))
     assert [tok.encode(x, add_special_tokens=False) for x in ("yes", "no")] == [[yes], [no]]
     pairs = {"same": [], "diff": []}
@@ -770,25 +772,27 @@ def phase_probe(a) -> None:
             output = {"role": "assistant", "content": tok.decode([label])}
             full = f"{PROBE_INTRO2}\n\nRun A:\n{p['runs'][x]}\n\nRun B:\n{p['runs'][y]}\n\n{PROBE_B}"
             for view in ("ac", "full"):
-                content = ([{"type": "text", "text": PROBE_INTRO2 + "\n\nRun A:\n"}, B.run_part(p["runs"][x], ac_name, R), {"type": "text", "text": "\n\nRun B:\n"},
-                            B.run_part(p["runs"][y], ac_name, R), {"type": "text", "text": "\n\n" + PROBE_B}] if view == "ac" else full)
+                content = ([{"type": "text", "text": PROBE_INTRO2 + "\n\nRun A:\n"}, B.run_part(p["runs"][x], ac_name, rr), {"type": "text", "text": "\n\nRun B:\n"},
+                            B.run_part(p["runs"][y], ac_name, rr), {"type": "text", "text": "\n\n" + PROBE_B}] if view == "ac" else full)
                 out["B"][view].append(ActivationContextTrainingItem(
                     item_id=f"pb/{view}/{t}/s{x}s{y}", kind="picker", in_context_messages=[{"role": "user", "content": full}, deepcopy(output)],
                     ac_messages=[{"role": "user", "content": content}, deepcopy(output)], in_context_start=1, ac_start=1,
                     assistant_token_ids=[[label]], tools=None, weight=1.0, dataset_id="deepmath_probe", doc_ids=[t],
                     info={"family": "math_probe", "source": "math_probe", "panel_group": f"probeB/{view}", "chat_template_kwargs": {"enable_thinking": False},
                           "task_id": t, "eval_split": "canon_dev", "perm": f"s{x}s{y}", "k": p["k"], "difficulty": p["difficulty"], "same": kind == "same",
-                          "solver_right": [kind == "same", kind != "same"], "label_choices": [yes, no], "label_correct": [label], "r": R,
-                          "ratio": R if view == "ac" else None}))
+                          "solver_right": [kind == "same", kind != "same"], "label_choices": [yes, no], "label_correct": [label], "r": rr,
+                          "ratio": rr if view == "ac" else None}))
     rep = {"A_runs": len(out["A"]["ac"]), "B_pairs_per_kind": n, "B_pool": {k: len(v) for k, v in pairs.items()}}
     import subprocess
     for probe, folder in (("A", M / "data/reading_probe"), ("B", M / "data/picker_v1")):
         folder.mkdir(parents=True, exist_ok=True)
         for view, items in out[probe].items():
+            if tag and view == "full":                     # the full-text view does not depend on the ratio (built with r 0.1)
+                continue
             built, failures = B.build_all(h, study, items, a.workers)
-            rep[f"{probe}_{view}"] = {"built": len(built), "failures": len(failures), "sha256": B.dump(folder / f"probe{probe}_{view}_dev.pkl", {"items": built})}
-            subprocess.run(f"sha256sum probe{probe}_{view}_dev.pkl >> SHA256SUMS", shell=True, cwd=folder, check=True)
-    (M / "data/reading_probe/probe_build.json").write_text(json.dumps(rep, indent=1))
+            rep[f"{probe}_{view}"] = {"built": len(built), "failures": len(failures), "sha256": B.dump(folder / f"probe{probe}_{view}{tag if view == 'ac' else ''}_dev.pkl", {"items": built})}
+            subprocess.run(f"sha256sum probe{probe}_{view}{tag if view == 'ac' else ''}_dev.pkl >> SHA256SUMS", shell=True, cwd=folder, check=True)
+    (M / f"data/reading_probe/probe_build{tag}.json").write_text(json.dumps(rep, indent=1))
     print(json.dumps(rep), flush=True)
 
 
@@ -801,6 +805,9 @@ def main() -> int:
     p.add_argument("--answers", type=Path, nargs="+", default=[], help="packet / panel: the answer generation folders")
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--epu", type=int, default=24)
+    p.add_argument("--ratio", type=float, default=R, help="probe: the encoder view's compression ratio (0.1; 0.2 for the r=1/5 picker)")
+    p.add_argument("--fixed-all", action="store_true", help="packet: every answered fixed-arm spec (m_read_fixedall_v1), only to precompute the "
+                   "teacher targets early (the final packets are subsets; a target depends only on the teacher view)")
     p.add_argument("--smoke", type=int, default=0, help="packet: a speed-smoke packet m_read_smoke_v1 (fixed arm, the first N specs)")
     a = p.parse_args()
     RD.mkdir(parents=True, exist_ok=True)
