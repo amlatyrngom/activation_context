@@ -1346,3 +1346,13 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
   30460949) and the 2-GPU path: `recipe/teacher_targets.py` precomputes the frozen 9B's top-32 targets (the trainer's own
   `_store_teacher_targets`; reader asserted zero), `sec45_train.py --teacher-targets`, `math_job.sh tteach / tmerge`, bundle
   `math_code_v15`; `tt_smoke` 30460996 → `M_read_smoke2g` 30461016 (afterok). The faster path is used for both arms.
+- 13:2x–13:40Z Fixed-arm train answers complete: 31,306 (26,502 ended on their own, 4,804 at the 320-token cap; EC2 shard 0 4,642 s,
+  ORCD shard 1). Built `packets/m_read_fixedall_v1` (all 31,306; 0 dropped) for the mix arm. Held-out reading panel of the base
+  encoders (`READING_STAGE_PANEL_BASE.md`): `R_math_lcrec_final` gap closed −0.56 to −0.90 per kind (worse than no run at all);
+  `M_s1_r10_final` 0.71–0.78 on every kind, held-out 8 and 10 included.
+- 13:3xZ Smoke `M_read_smoke1g` (1 GPU, online teacher): the first 8 updates of 24 took 31–43 s. So the reading arms train on 1 GPU
+  each (24 per update = the same update as 2 × 12); the precompute path stays unused. `M_read_smoke2g` was cancelled.
+- 13:4xZ Coordinator / user: pure arms with a lineage table (`READING_STAGE.md`), hill-climbing allowed if explainable, probes A / B
+  before and after every picker. **P5 `M_pk_ac_mix8_canon`** (ORCD 30463957): the canonical picker packet + 2,336 fixed-arm reading
+  examples (8 per update, 32 per update, 292 updates; `recipe/mix_packet.py`, `packets/m_pick_ac_canon_mix8_v1`), SFT, init R.
+  Probe items at r 0.2 for P2 (`probe*_ac5_dev.pkl`); R at r 0.2 probes queued (30464022/3).
