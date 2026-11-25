@@ -1404,3 +1404,16 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
     `READING_STAGE_PROBE_<KEY>_AFTER.md` and commits it with `CANONICAL_DEV.md`.
   - Still to do by hand: the reports of the reading panels and the "before" probes of the P3 / P4 encoders. Their jobs are queued
     by `p3_next.sh` / `p4_next.sh`.
+- 17:1x–17:32Z **Run-substitution ablation** (coordinator's dev diagnosis: does our picker use the run content?).
+  `picker_build.py --ablate xprob|swap` builds the variants for the canon_dev Mixed problems × 6 orderings, arms ac and full. The
+  answer lines and labels stay real; only the runs change. They are written as `data/picker_v1/<arm>_canon_dev_<ablation>.pkl`.
+  - **xprob, "runs from another problem"**: a seed-0 derangement over the 378 Mixed problems, each run kept at its position.
+  - **swap, "runs swapped between agents"**: agent i shows the run of agent i+1 mod 3.
+  - **Items built**: 2,220 of 2,268 for each file. The 72k guard drops 8 problems: for swap the same 8 as the unablated items, for
+    xprob a different 8.
+  - **Scoring**, ORCD at `--nice=10000` (behind the lineage arms): `ab_ours_xprob` 30485865, `ab_ours_swap` 30485867 (ours u219,
+    reader asserted zero), `ab_full_xprob` 30485868 and `ab_full_swap` 30485869 (`M_pk_full_canon` final).
+  - **Report**: `canon_run_ablation.py` → `CANONICAL_DEV_RUN_ABLATION.md`, written and committed by `ablate_chain.sh` /
+    `ablate_finish.sh` when the jobs end.
+  - The empty `cluster/orcd/eval/pk_rd_*_canon_u73` folders on the host are placeholders made by `after_slots.sh`'s polling
+    (`orcd_pull.sh` creates the local folder before its rsync). Nothing exists on ORCD or S3.
