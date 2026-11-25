@@ -1462,3 +1462,6 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
     submits each slot and lets the QOS enforce the cap: u146 is 30498718 (pending); u219 and final follow.
   - Reading panel of P0 at u219 added to `READING_STAGE_PANEL_LINEAGE.md`: gap closed +0.02 to +0.06 on every kind (u73: −0.02 to
     +0.04). The picker encoder stays far from stage 1 (0.71–0.78).
+- 21:1xZ **P2 complete on dev.** The final slot was scored (30490063). Slot by dev Mixed: u73 80.9, u146 84.1, u219 83.1, final 83.8.
+  `after_slots.sh` chose **u146**: +1.6 vs P0 u219 (CI −0.9 to +4.3, p 0.53). Its probes A / B (after) were submitted on ORCD as
+  30510948 / 30510950 and are waiting on partition priority. P3 reading at update 402/829 (21:1xZ).
