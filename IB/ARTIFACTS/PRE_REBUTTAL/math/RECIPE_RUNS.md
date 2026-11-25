@@ -1361,3 +1361,12 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
   (`prompts_answer_gen_q3_canon_train.jsonl` 26.6M tokens, `_q1_` 26.0M) run per shard: q3 on ORCD 30467637 (pending), q1 on mR1
   (`rd_a_gen_train_q1`). P5 `M_pk_ac_mix8_canon` started on ORCD ≈ 14:10Z. R at r 0.2 probes (P2's "before";
   `READING_STAGE_PROBE_BASE5.md`): probe A 2.4%, probe B 49.4% (same 5.7 / different 93.1), the same as R at r 0.1 (2.1 / 50.8).
+- 14:49–15:22Z Generated-arm answers q1 (mR1, 4,932 rows) and q3 (ORCD 30467637, 4,941) done. Writer shard 0/2 done 15:13Z
+  (mR2, 188,352 candidate rows; 10,031 of 15,696 specs get a question, 63.9%). Its answers run as two shards of one prompt file
+  (`prompts_answer_gen_s0_canon_train.jsonl`, 52.6M tokens): 0/4 on mR2 (`rd_a_gen_train_s0a`), 2/4 on mR1 (`rd_a_gen_train_s0b`;
+  the file holds only the runs of writer shard 0/2, i.e. sha1 ≡ 0 mod 2). A chain (`read_chain.sh`, scratchpad) then rebuilds the full
+  generated answer prompts, builds `m_read_fixed_v1` / `m_read_gen_v1` and starts P3 / P4 (1 GPU each on mR2 / mR1). A first chain
+  run passed relative paths after a `cd` and built 0 prompts; it was stopped before any job was queued and rerun with absolute paths.
+  While mR1 waits: probes A / B of the P2 slot u73 (`prA_ac5_u73`, `prB_ac5_u73`). P5 slots are scored on ORCD as they land
+  (`p5_slots.sh`, only while our ORCD jobs hold < 4 GPUs). P2 u73 / u146 scoring on ORCD (30466322, 30469663). CSAIL 14:2xZ: h200 7/7
+  and gh200 4/4 in use.
