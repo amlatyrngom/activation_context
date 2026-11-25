@@ -1356,3 +1356,8 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
   before and after every picker. **P5 `M_pk_ac_mix8_canon`** (ORCD 30463957): the canonical picker packet + 2,336 fixed-arm reading
   examples (8 per update, 32 per update, 292 updates; `recipe/mix_packet.py`, `packets/m_pick_ac_canon_mix8_v1`), SFT, init R.
   Probe items at r 0.2 for P2 (`probe*_ac5_dev.pkl`); R at r 0.2 probes queued (30464022/3).
+- 14:0x–14:25Z Writer train shards 3/4 (ORCD, 94,104 candidate rows) and 1/4 (mR1, 93,216) done. Train pass rate (version 4):
+  3/4 4,941 of 7,842 specs (63.0%), 1/4 4,932 of 7,768 (63.5%); about the dev rate, above the 50% line. Their answer prompts
+  (`prompts_answer_gen_q3_canon_train.jsonl` 26.6M tokens, `_q1_` 26.0M) run per shard: q3 on ORCD 30467637 (pending), q1 on mR1
+  (`rd_a_gen_train_q1`). P5 `M_pk_ac_mix8_canon` started on ORCD ≈ 14:10Z. R at r 0.2 probes (P2's "before";
+  `READING_STAGE_PROBE_BASE5.md`): probe A 2.4%, probe B 49.4% (same 5.7 / different 93.1), the same as R at r 0.1 (2.1 / 50.8).
