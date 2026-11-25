@@ -1454,3 +1454,11 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
   - Each example's objective is its token mean; a picker example's is −log p(correct label).
   - Update loss = Σ objective × weight / 32. All weights are 1.0, so picker examples hold 24/32 of each update.
   - Reading examples in `m_pick_ac_canon_mix8_v1`: 2,336, target tokens mean 251.0, median 252, 380 at the 320 cap.
+- 19:3xZ ORCD:
+  - P2 u219 scoring finished (30480651, 2:00 h). `rp_u219` finished (30482351, 31 min).
+  - P5 `M_pk_ac_mix8_canon` (30463957) was preempted after it saved update 219 and is requeued (pending). The trainer resumes from
+    its last kept slot.
+  - `p5_slots.sh` counted pending jobs as GPUs in use, so u146 / u219 had not been submitted. It is replaced by `p5_slots2.sh`, which
+    submits each slot and lets the QOS enforce the cap: u146 is 30498718 (pending); u219 and final follow.
+  - Reading panel of P0 at u219 added to `READING_STAGE_PANEL_LINEAGE.md`: gap closed +0.02 to +0.06 on every kind (u73: −0.02 to
+    +0.04). The picker encoder stays far from stage 1 (0.71–0.78).
