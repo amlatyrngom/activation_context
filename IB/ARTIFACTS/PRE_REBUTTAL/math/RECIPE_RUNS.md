@@ -1394,3 +1394,7 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
   - `p4_next.sh`: after `M_rd_gen`, it does the same with mR1 for the panel and probes. The P4 picker `M_pk_rd_gen_canon` trains
     on ORCD (2 GPUs) and its slots are scored there.
   - `orcd_backup_runs.sh`: copies the ORCD runs P5 and P4 to S3 when their final lands.
+- 17:0xZ P2 slot u146 scored: dev Mixed **84.1** (k=1 73.7, k=2 90.1). Paired vs P0 at u146: +2.9 (CI +0.2 to +5.7, sign-test p 0.33);
+  vs P0's chosen u219: +1.6 (CI −0.9 to +4.3). P3 (16:44Z) and P4 (16:55Z) are training (≈ 25 s per update → ≈ 6 h each).
+  `reclaim_watch.sh` (scratchpad) sets a lost spot node up again and relaunches its run (resumes from the S3 recovery slot):
+  P3, P4, P2.
