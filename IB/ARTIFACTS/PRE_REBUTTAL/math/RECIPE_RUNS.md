@@ -1341,3 +1341,8 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
   withheld; S3 + ORCD). Panels of the base encoders queued on ORCD: `rp_lcrec` 30460136, `rp_s1r10` 30460137.
 - 12:4xZ Training-speed smoke `M_read_smoke` (ORCD 30459385, 2 GPUs, 600 fixed-arm train items = 25 updates of 24, from the
   partial shard-0 answers; packet `m_read_smoke_v1`, discarded after timing).
+- 12:52Z `M_read_smoke` (2 GPUs) failed at start: the trainer's distributed path accepts KL only from a precomputed
+  `teacher_targets_file` (`ac_model_training.py` __post_init__). Two smokes now: `M_read_smoke1g` (1 GPU, online teacher,
+  30460949) and the 2-GPU path: `recipe/teacher_targets.py` precomputes the frozen 9B's top-32 targets (the trainer's own
+  `_store_teacher_targets`; reader asserted zero), `sec45_train.py --teacher-targets`, `math_job.sh tteach / tmerge`, bundle
+  `math_code_v15`; `tt_smoke` 30460996 → `M_read_smoke2g` 30461016 (afterok). The faster path is used for both arms.
