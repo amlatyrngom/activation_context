@@ -191,5 +191,37 @@ summ)
   export PATH=$(dirname $PY):$PATH
   MAX_JOBS=3 $PY $C/math/gen_summaries_vllm.py --prompts $W/data/$PROMPTS --tag $TAG --sync-root $S ${MATH_EVAL_LIMIT:+--limit $MATH_EVAL_LIMIT}
   RC=$?; say $TAG "exit $RC; $(cat $S/ROLLOUTS/${TAG}_summaries/rollouts.jsonl 2>/dev/null | wc -l) rows"; exit $RC;;
+rgen)
+  # rgen NAME PROMPTS [SHARD] (2026-11-25, reading stage): reading_gen.py (plain vLLM, the untuned 9B or MATH_MODEL; no thinking) of
+  # data/PROMPTS (reading_build.py's writer / answer prompts) -> gen/NAME/gen_NAME.<shard>.jsonl (resumes). MATH_SEED_OFFSET: a retry
+  # round's seed offset; MATH_IDS: a JSON list of prompt ids under data/ (only those); MATH_N: samples per prompt.
+  NAME=${1:?NAME}; PROMPTS=${2:?PROMPTS}; SHARD=${3:-0/1}; O=$W/gen/$NAME; mkdir -p $O
+  exec > >(tee -a $O/job_${SHARD/\//of}.log) 2>&1
+  say $NAME "start on $(hostname) job $JOB GPU '$GPU' prompts $PROMPTS shard $SHARD"
+  (cd $W/data && sha256sum -c $PROMPTS.sha256) || { say $NAME "prompts checksum failed"; exit 2; }
+  export PATH=$(dirname $PY):$PATH
+  MAX_JOBS=3 $PY $C/math/reading_gen.py --prompts $W/data/$PROMPTS --out $O --name $NAME --shard $SHARD ${MATH_SEED_OFFSET:+--seed-offset $MATH_SEED_OFFSET} \
+    ${MATH_IDS:+--ids-file $W/data/$MATH_IDS} ${MATH_MODEL:+--model $MATH_MODEL} ${MATH_N:+--n $MATH_N} ${MATH_GPU_UTIL:+--gpu-memory-utilization $MATH_GPU_UTIL} ${MATH_EVAL_LIMIT:+--limit $MATH_EVAL_LIMIT}
+  RC=$?; say $NAME "exit $RC; $(cat $O/gen_$NAME.${SHARD/\//of}.jsonl 2>/dev/null | wc -l) rows"; exit $RC;;
+probe)
+  # probe NAME PAIR ITEMS (2026-11-25): probe_gen.py (answer-fidelity probe A: greedy HF decode, reader adapter asserted zero) of the pair
+  # W/PAIR on data/reading_probe/<ITEMS>.pkl -> eval/NAME/probe.jsonl (resumes)
+  NAME=${1:?NAME}; PAIR=$W/${2:?PAIR}; ITEMS=${3:?ITEMS}; O=$W/eval/$NAME; mkdir -p $O
+  exec > >(tee -a $O/job.log) 2>&1
+  (cd $W/data/reading_probe && sha256sum -c --ignore-missing SHA256SUMS) || { say $NAME "probe items checksum failed"; exit 2; }
+  say $NAME "start on $(hostname) job $JOB GPU '$GPU' pair $PAIR items $ITEMS"
+  $PY $C/math/probe_gen.py --pair $PAIR/ac $PAIR/reader --items $W/data/reading_probe/$ITEMS.pkl --out $O/probe.jsonl ${MATH_EVAL_LIMIT:+--limit $MATH_EVAL_LIMIT} > $O/probe_$JOB.log 2>&1
+  RC=$?; say $NAME "exit $RC: $(tail -n 1 $O/probe_$JOB.log | cut -c1-400)"; exit $RC;;
+rpanel)
+  # rpanel NAME PAIR [GROUPS] (2026-11-25): the reading stage's dev held-out panel (data/m_read_panel_v1, reading_build.py panel):
+  # math_proxy_eval.py of the pair W/PAIR, per item KL(teacher || student) and the student's NLL of the untuned 9B's answer, teacher =
+  # the 9B reading the full run(s) (computed here: eval/NAME/teacher.pt) -> eval/NAME/panel.json + panel.items.jsonl
+  NAME=${1:?NAME}; PAIR=$W/${2:?PAIR}; GRP=${3:-rd,rdnone}; O=$W/eval/$NAME; P=$W/data/m_read_panel_v1; mkdir -p $O
+  exec > >(tee -a $O/job.log) 2>&1
+  (cd $P && sha256sum -c SHA256SUMS) || { say $NAME "panel checksum failed"; exit 2; }
+  say $NAME "start on $(hostname) job $JOB GPU '$GPU' pair $PAIR groups $GRP"
+  ARGS=(--pair $PAIR/ac $PAIR/reader --panel $P --groups $GRP --teacher-targets $O/teacher.pt --out $O/panel.json --label $NAME ${MATH_EVAL_LIMIT:+--limit $MATH_EVAL_LIMIT})
+  $PY $C/math/math_proxy_eval.py "${ARGS[@]}" > $O/panel_$JOB.log 2>&1 || $PY $C/math/math_proxy_eval.py "${ARGS[@]}" --no-deterministic > $O/panel_${JOB}_nodet.log 2>&1
+  RC=$?; say $NAME "exit $RC"; exit $RC;;
 *) echo "unknown mode $MODE"; exit 2;;
 esac
