@@ -1496,3 +1496,10 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
   - P3: probe A 87.0, probe B 70.9 (same 96.2 / different 45.6).
   - P4: probe A 87.1, probe B 73.0 (same 95.9 / different 50.0).
   - For comparison: R 2.1 / 50.8, stage 1 81.8 / 72.0, full text 88.4 / 77.4.
+- 04:1xZ **Compaction re-time done** (`compaction/TIMING_NEW_RECIPE.md`; 94aca9b, then the cold-start row). mR2, dev-206 first
+  30 prefixes, one run at a time.
+  - Text summary write (untuned 9B, uncapped): 6.16 s [5.92, 6.40].
+  - AC encode (`S2_ce_r10_c20_s012`, 1/10): 1.94 s [1.09, 3.63] with all 30 encodes, so 3.2× [1.7, 5.8].
+  - The first encode of the process took 26.37 s (cold start); the other 29 took 1.06–1.16 s. Without it: 1.09 s [1.09, 1.10], so
+    5.6× [5.4, 5.8] (paper: 5.5×).
+  - The text writes show no cold start: vLLM warms up before the first request.
