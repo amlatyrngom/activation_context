@@ -1492,3 +1492,7 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
   - P4 `M_rd_gen_final`: 0.72–0.80; KL 0.084–0.132.
   - For comparison, stage 1 0.71–0.78 and R −0.90 to −0.56.
   - The held-out kinds also transfer: kind 8 is 0.72 for both, kind 10 is 0.79 for both, generated questions on dev spans 0.74 / 0.76.
+- 03:2xZ **Probes A / B of the P3 / P4 reading encoders** (before the picker; `READING_STAGE_PROBE_READING_BEFORE.md`):
+  - P3: probe A 87.0, probe B 70.9 (same 96.2 / different 45.6).
+  - P4: probe A 87.1, probe B 73.0 (same 95.9 / different 50.0).
+  - For comparison: R 2.1 / 50.8, stage 1 81.8 / 72.0, full text 88.4 / 77.4.
