@@ -1470,3 +1470,9 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
   - Expected end ≈ 01Z, before the P3 reading stage ends (update 402/829 at 21:1xZ, ≈ 33 s per update).
   - Interim results (not committed): ours u219, dev Mixed 82.3 with the real runs, 75.2 with runs from another problem, 73.9 with
     runs swapped between agents.
+- 00:56Z **Run-substitution ablation complete** (`CANONICAL_DEV_RUN_ABLATION.md`, df96625). All four ablated scorings ran on EC2 mA2
+  (bundle v15); the unablated rows are the existing scorings. Common set: 362 Mixed problems × 6 orderings.
+  - Dev Mixed for ours u219: 82.3 with the real runs, 75.2 with runs from another problem, 73.9 with runs swapped.
+  - Dev Mixed for the full-runs LoRA picker: 87.5 real, 69.6 from another problem, 78.4 swapped.
+  - On k=1 with swapped runs, ours follows the right answer line in 61.4 % of picks and the right run in 25.5 %; the full-runs
+    picker 52.2 % / 25.1 %.
