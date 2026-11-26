@@ -1476,3 +1476,14 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
   - Dev Mixed for the full-runs LoRA picker: 87.5 real, 69.6 from another problem, 78.4 swapped.
   - On k=1 with swapped runs, ours follows the right answer line in 61.4 % of picks and the right run in 25.5 %; the full-runs
     picker 52.2 % / 25.1 %.
+- 02:04Z / 02:09Z **P3 / P4 reading stages done** (829 updates each; `init/M_rd_fixed_final`, `init/M_rd_gen_final`). Their
+  reading panels and before-probes are queued: `rp/prA/prB_rd_fixed` on mR2, `rp/prA/prB_rd_gen` on mR1. The compaction re-time is
+  queued on mR2 behind them.
+- 02:09Z **The P3 picker launch failed: mA2 no longer existed.** The node has SkyPilot's 30-min idle auto-down. It went idle when the
+  last ablation job ended (00:54Z) and was torn down before P3's reading ended. My scheduling error (the gap fill did not account
+  for the auto-down).
+  - 02:13Z mA2 was set up again: 2 spot GPUs, us-east-2c; `sky ls` showed 2 GPUs before, so 4 in total.
+  - 02:2xZ `M_pk_rd_fixed_canon` launched there with p3_next's exact command (sky job 2). Started at 02:25Z, about 20 min later
+    than planned.
+  - `p3_next.sh` still runs and picks up the slots from S3 under the same run name.
+  - `reclaim_watch.sh M_pk_rd_fixed_canon` now watches the run (relaunch/M_pk_rd_fixed_canon.sh).
