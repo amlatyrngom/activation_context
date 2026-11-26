@@ -1487,3 +1487,8 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
     than planned.
   - `p3_next.sh` still runs and picks up the slots from S3 under the same run name.
   - `reclaim_watch.sh M_pk_rd_fixed_canon` now watches the run (relaunch/M_pk_rd_fixed_canon.sh).
+- 02:4xZ **Reading panels of the P3 / P4 encoders** (`READING_STAGE_PANEL_LINEAGE.md`). Gap closed:
+  - P3 `M_rd_fixed_final`: 0.72–0.80 on every kind; KL 0.086–0.130.
+  - P4 `M_rd_gen_final`: 0.72–0.80; KL 0.084–0.132.
+  - For comparison, stage 1 0.71–0.78 and R −0.90 to −0.56.
+  - The held-out kinds also transfer: kind 8 is 0.72 for both, kind 10 is 0.79 for both, generated questions on dev spans 0.74 / 0.76.
