@@ -21,7 +21,9 @@
 set -uo pipefail
 MODE=$1; shift
 DEVSET=${DEVSET:-prefixes_dev9_75}; DEVN=${DEVN:-75}
-case $DEVSET in prefixes_dev9_75|prefixes_dev9_206|prefixes_s2gen_c20_s[012]) ;; *) echo "DEVSET must be a dev set or a stage-2 generation set" >&2; exit 2;; esac   # never eval-200
+# eval-200 (prefixes_eval9c_200) = the held-out TEST set: allowed only for the C5 test run the user authorized on 2026-12-07
+# (AGENT_EVAL_TEST200.md); its folder holds 278 prefix files, run_resume.py reads the 200 listed in index.json["prefixes"].
+case $DEVSET in prefixes_dev9_75|prefixes_dev9_206|prefixes_s2gen_c20_s[012]|prefixes_eval9c_200) ;; *) echo "DEVSET must be a dev set, a stage-2 generation set or eval-200 (C5 test)" >&2; exit 2;; esac
 S3C=s3://general-bucket-aln/activation-context-data/pre_rebuttal_20261109/compaction
 S3=$S3C/agent_eval_dev75
 A=/root/activation_artifacts; P=$A/pc; E=$A/agent_eval; PY=/opt/activation/.venv/bin/python; HERE=$A/agent_eval/code   # fetched from S3 by launch.sh (IB/ is not in the sky mirror)

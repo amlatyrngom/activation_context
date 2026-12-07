@@ -18,7 +18,7 @@ ensure_node() {
 }
 for job in "$@"; do
   read -r DEVSET TAG VARIANTS AGENTS PAIR SEED <<< "$job"
-  case $DEVSET in prefixes_dev9_75) N=75;; prefixes_dev9_206) N=206;; prefixes_s2gen_c20_s0) N=1261;; prefixes_s2gen_c20_s1) N=1360;; prefixes_s2gen_c20_s2) N=1364;; *) say "bad set $DEVSET"; continue;; esac
+  case $DEVSET in prefixes_dev9_75) N=75;; prefixes_dev9_206) N=206;; prefixes_s2gen_c20_s0) N=1261;; prefixes_s2gen_c20_s1) N=1360;; prefixes_s2gen_c20_s2) N=1364;; prefixes_eval9c_200) N=278;; *) say "bad set $DEVSET"; continue;; esac   # eval-200 = C5 test (2026-12-07): 278 prefix files, run_resume reads the 200 of index.json
   for a in 1 2 3 4 5 6 7 8; do
     done_all $TAG $VARIANTS && { say "$TAG DONE"; break; }
     ensure_node || { say "cannot create $NODE; giving up"; exit 1; }

@@ -5,8 +5,9 @@ On a lone-right-run problem (k=1) the two wrong runs either give the same final 
 overrule) or all three answers differ (no majority to follow). This splits every arm's k=1 accuracy by that, and reports how often
 each picker names a run of the wrong majority. Answers are grouped with math_equal, as majority vote is. k=2 for reference.
 
-    python -I canon_majority.py NAME=pick:DIR ... [NAME=synth:GEN+GEN]
-      -> math/CANONICAL_DEV_MAJORITY.md, scores/canonical/dev_majority.json
+    python -I canon_majority.py [--split dev|test] NAME=pick:DIR ... [NAME=synth:GEN+GEN]
+      -> math/CANONICAL_<SPLIT>_MAJORITY.md, scores/canonical/<split>_majority.json (default dev; test added 2026-12-07 so the
+         held-out test run never overwrites the dev files)
 """
 import json
 import random
@@ -30,12 +31,15 @@ def boot(d: list, n: int = 10000) -> tuple:
 
 
 def main() -> int:
-    meta = {r["task_id"]: r for r in map(json.loads, open(M / "data/problems_canon_dev.jsonl"))}
+    argv = sys.argv[1:]
+    split = argv[argv.index("--split") + 1] if "--split" in argv else "dev"
+    assert split in ("dev", "test"), split
+    meta = {r["task_id"]: r for r in map(json.loads, open(M / f"data/problems_canon_{split}.jsonl"))}
     picks, acc = {}, {}
-    for spec in sys.argv[1:]:
+    for spec in [x for x in argv if "=" in x and not x.startswith("--")]:
         name, rest = spec.split("=", 1)
         if rest.startswith("pick:"):
-            picks[name] = E.per_problem(Path(rest[5:]))
+            picks[name] = E.per_problem(Path(rest[5:]), f"canon_{split}")
             acc[name] = {t: sum(x["right"] for x in v) / len(v) for t, v in picks[name].items()}
         else:                                              # synth:PATH+PATH (gen_*.jsonl, 5 seeds), scored as canon_report does
             paths = [Path(x) for x in rest[6:].split("+")]
@@ -54,8 +58,8 @@ def main() -> int:
         kind[t] = "wrong pair agrees" if isinstance(a, str) and isinstance(b, str) and F.math_equal(a, b) else "all three differ"
     groups = {g: [t for t in k1 if kind[t] == g] for g in ("wrong pair agrees", "all three differ")}
     out = {"n": {g: len(v) for g, v in groups.items()} | {"k=2": len(k2)}, "acc": {}, "follow": {}}
-    md = ["# Math canonical dev: lone right run vs a wrong majority", "",
-          f"Lone right run (k=1), {len(k1)} of the {len(common)} common dev problems, split by whether the two wrong runs give the same "
+    md = [f"# Math canonical {split}: lone right run vs a wrong majority", "",
+          f"Lone right run (k=1), {len(k1)} of the {len(common)} common {split} problems, split by whether the two wrong runs give the same "
           "final answer (math_equal, as majority vote groups answers). When they agree, the answer lines alone point to the wrong "
           "answer 2 to 1, so a picker must read the runs to overrule it. Accuracy = per problem, mean over the 6 orderings (pickers) "
           "or 5 seeds (synthesis), %. k=2 for reference.", "",
@@ -83,8 +87,8 @@ def main() -> int:
                 lo, hi = boot(d)
                 cells.append(f"{100 * sum(d) / len(d):+.1f} ({100 * lo:+.1f}, {100 * hi:+.1f})")
             md.append(f"| {other} | {' | '.join(cells)} |")
-    (ART / "CANONICAL_DEV_MAJORITY.md").write_text("\n".join(md) + "\n")
-    (M / "scores/canonical/dev_majority.json").write_text(json.dumps(out, indent=1))
+    (ART / f"CANONICAL_{split.upper()}_MAJORITY.md").write_text("\n".join(md) + "\n")
+    (M / f"scores/canonical/{split}_majority.json").write_text(json.dumps(out, indent=1))
     print("\n".join(md))
     return 0
 

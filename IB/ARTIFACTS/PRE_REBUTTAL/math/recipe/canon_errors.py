@@ -34,11 +34,11 @@ LABEL = {"ours": "Picker, trained: compressed (encoder only, reader frozen), upd
          "res": "Picker, trained: results only (reader LoRA), update 73"}
 
 
-def per_problem(folder: Path) -> dict:
+def per_problem(folder: Path, split: str = "canon_dev") -> dict:
     rows = P.load(folder)
     out = defaultdict(list)
     for r in rows.values():
-        if r["eval_split"] != "canon_dev":
+        if r["eval_split"] != split:
             continue
         s = P.item_stats(r)
         perm = [int(c) for c in r["perm"][1:]]            # position i holds original run perm[i]

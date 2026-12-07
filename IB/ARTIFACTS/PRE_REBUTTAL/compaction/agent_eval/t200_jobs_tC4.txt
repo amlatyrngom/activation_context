@@ -1,0 +1,4 @@
+# C5 test, eval-200 (2026-12-07): AC 1/5
+prefixes_eval9c_200 t200R5_s2 ac_4000 40 S2_ce_r5_c20_s012 2
+prefixes_eval9c_200 t200R5_s3 ac_4000 40 S2_ce_r5_c20_s012 3
+prefixes_eval9c_200 t200R5_s4 ac_4000 40 S2_ce_r5_c20_s012 4

@@ -1,0 +1,8 @@
+# math test, EC2 tS0 (after its solver shard): summaries, then synthesis (full runs s0; results + summary s0, s1)
+WAIT SUMM_UP
+sumres canon_test data:math_sum_canon_test_summary_prompts.jsonl -- summ canon_test
+WAIT INPUTS_UP
+eval ct_syn_full_s0 init:R_res_rq9fr_final,data:eval_inputs_canon_test.jsonl -- eval ct_syn_full_s0 init/R_res_rq9fr_final full eval_inputs_canon_test.jsonl 0
+WAIT SUMRES_UP
+eval ct_syn_sumres_s0 init:R_res_rq9fr_final,data:eval_inputs_canon_test_sumres.jsonl -- eval ct_syn_sumres_s0 init/R_res_rq9fr_final sumres eval_inputs_canon_test_sumres.jsonl 0
+eval ct_syn_sumres_s1 init:R_res_rq9fr_final,data:eval_inputs_canon_test_sumres.jsonl -- eval ct_syn_sumres_s1 init/R_res_rq9fr_final sumres eval_inputs_canon_test_sumres.jsonl 1

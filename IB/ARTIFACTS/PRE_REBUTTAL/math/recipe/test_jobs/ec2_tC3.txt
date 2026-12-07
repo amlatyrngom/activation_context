@@ -1,0 +1,5 @@
+# math test, EC2 tC3: synthesis full runs s1, then results + summary s4
+WAIT INPUTS_UP
+eval ct_syn_full_s1 init:R_res_rq9fr_final,data:eval_inputs_canon_test.jsonl -- eval ct_syn_full_s1 init/R_res_rq9fr_final full eval_inputs_canon_test.jsonl 1
+WAIT SUMRES_UP
+eval ct_syn_sumres_s4 init:R_res_rq9fr_final,data:eval_inputs_canon_test_sumres.jsonl -- eval ct_syn_sumres_s4 init/R_res_rq9fr_final sumres eval_inputs_canon_test_sumres.jsonl 4
