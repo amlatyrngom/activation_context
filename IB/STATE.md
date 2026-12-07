@@ -123,3 +123,15 @@ updates) +0.078 / +0.076. 69 s/update median, 100 s effective (teacher blocks in
 - 2026-11-17 00:30Z: first compaction AGENT eval of a res pair via vLLM residuals (dev-75, seeds 2-4, 50k; `compaction/AGENT_EVAL_DEV75.md`): S1_lcrec100_kl_both_c20 final ac_4000 67.56 % solved (full 75.56, none 58.67, uncapped summary 70.22; −8.0 vs full p 0.006, −2.7 vs summary p 0.41), ac_2000 59.56 % (= none). Main defect: the reader garbles tool calls ("[/shell]" … without "<tool_call>", 43/225 and 51/225 runs; HF reproduces it, so the pair not vLLM; "</think>" is the competing token). Open hypothesis: the encoder view escapes reasoning as "[Reasoning]…[/Reasoning]" and the reader imitates "[/". Probe + larger-run dev-75 eval queued (agent).
 
 - 2026-11-17 ~21Z (user): CSAIL is a standing GPU source rechecked through every long run, GH200 included (aarch64 solved); rule in ROOT_CANON "CSAIL is a standing GPU source". At this check: quanta-h200-1 has 2 of 7 H200s on preemptible shared jobs (5 held by our group); all 4 GH200s held by our group.
+
+## arXiv version (user, 2026-12-07)
+
+Goal: make the paper arXiv-ready by updating the evaluation sections with the pre-rebuttal results.
+- §3.5 Training and Ablations stays HotpotQA only ("it shows the fundamentals"). The math lineage (P0–P5, reading
+  stage, probes, run-substitution) feeds §3.4 Multi-Agent only; the user may add it back later as a full ablation.
+- Math main row candidate: P3 (reconstruction → reading stage, fixed questions → picker, reader frozen), final checkpoint,
+  canonical dev Mixed 87.5 (full-context reader-LoRA picker 87.2; synthesis 75.7 / 77.6 / 77.5). Dev only so far.
+- Open: whether to run the held-out test sets for math and compaction before posting (compaction and math are dev-only).
+- GitHub: the token in `.env` (renewed 2026-12-07) works for both repos; `gh`'s stored login is still the old invalid one, so
+  git commands pass the `.env` token per command (credential helper override) and `gh` runs with `GH_TOKEN` from `.env`.
+  Paper repo had no Overleaf commits after `16a0260`. The 169 unpushed main commits were pushed (secret scan clean).
