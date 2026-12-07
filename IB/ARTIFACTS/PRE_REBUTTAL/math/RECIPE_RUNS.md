@@ -1503,3 +1503,21 @@ New agent took over at ≈10:30Z (the previous one was cancelled mid-task). All 
   - The first encode of the process took 26.37 s (cold start); the other 29 took 1.06–1.16 s. Without it: 1.09 s [1.09, 1.10], so
     5.6× [5.4, 5.8] (paper: 5.5×).
   - The text writes show no cold start: vLLM warms up before the first request.
+
+## 2026-12-07: held-out canonical TEST (user-authorized: "Oh we haven't done the held out test yet Okay you can do it now")
+Read once. Every slot and recipe is fixed by dev; nothing is chosen on test. Report: `math/CANONICAL_TEST.md` (pending).
+- Solver shards `dev_hard/tqa_math_canon_test_{0..3}` (9,612 rows, untuned 9B, seeds 0..2, 40k cap, EC2 Podman).
+  - 2 and 3 were already DONE on S3 (Nov 24) and are built: any-of-3 0.814 / 0.853.
+  - 0 and 1 run on tS0 / tS1 (11:48Z, ETA ≈ 13:40Z), driven by `recipe/test_solver_keeper.sh`.
+- `recipe/test_freeze.sh` is idempotent, with one marker per step under IB/TMP/PRE_REBUTTAL/math_test/. Its steps:
+  - build the shards, then finalize test;
+  - build the eval set (every Mixed problem + 300 at k=0 + 300 at k=3, as in CANONICAL_SPLIT.md);
+  - run the leakage asserts (`test_leakage.py`: ids and normalised text vs the picker train packets, `m_lcrec_v1` and the P3 reading packet `m_read_fixed_v1`, plus canonical_train);
+  - build the eval inputs, the summary prompts and the picker items (full / res / ac), and upload them to S3.
+- GPU placement (bundle `math_code_v15`, the bundle of dev's final scorings; same pairs as dev):
+  - EC2 (`test_ec2_queue.sh`, `test_jobs/ec2_*.txt`): summaries; synthesis full runs s0–4 and results + summary s0–4; results only s4, split into two halves.
+  - CSAIL H200 (`test_csail_submit.sh`): synthesis results only s0–3, then the untuned full-runs picker.
+  - CSAIL GH200: untuned results-only picker, then the results-only reader LoRA at u73.
+  - ORCD (`test_orcd_submit.sh`): P3 `M_pk_rd_fixed_canon_final`, P0 `M_pk_ac_lc_canon_u219`, full-runs reader LoRA `runs/M_pk_full_canon/sync/ckpt/final`, and the untuned compressed picker `R_math_lcrec_final`.
+  - The ORCD pair weights were checked by sha256 against the CSAIL copies staged from this host / S3 (identical).
+- `canon_majority.py --split test` and `canon_errors.per_problem(split=...)` give the majority k=1 split for test. The dev rerun is byte-identical.
