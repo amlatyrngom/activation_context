@@ -139,3 +139,6 @@ Goal: make the paper arXiv-ready by updating the evaluation sections with the pr
   results + summary (results only also shown). The trained full-runs reader-LoRA picker is a *reference* row (it changes the
   reader), not the bar to beat, so the text must not read as "ours vs the strongest picker". No trained results + summary
   picker (user: "let's not bother with the gap").
+- ORCD access (2026-12-07): the pinned login node login010 (10.1.221.10 via orcd-hop) hung; `Host orcd` in ~/.ssh/config now goes
+  directly to orcd-login.mit.edu (landed on login007), backup `~/.ssh/config.bak_20261207`. orcd_ssh.sh reads the socket path from
+  `ssh -G orcd`, so it followed automatically. vLLM is allowed on CSAIL (user: the no-vLLM rule was ours, not CSAIL's).
