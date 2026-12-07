@@ -1521,3 +1521,13 @@ Read once. Every slot and recipe is fixed by dev; nothing is chosen on test. Rep
   - ORCD (`test_orcd_submit.sh`): P3 `M_pk_rd_fixed_canon_final`, P0 `M_pk_ac_lc_canon_u219`, full-runs reader LoRA `runs/M_pk_full_canon/sync/ckpt/final`, and the untuned compressed picker `R_math_lcrec_final`.
   - The ORCD pair weights were checked by sha256 against the CSAIL copies staged from this host / S3 (identical).
 - `canon_majority.py --split test` and `canon_errors.per_problem(split=...)` give the majority k=1 split for test. The dev rerun is byte-identical.
+- 15:4xZ **`test_report.py` completeness guards** (user/coordinator: a failure must never silently drop items or count as wrong; the
+  report is not written on any gap):
+  - pickers: all 6 orderings per problem, finite log-probs, no duplicate rows, problems = eval set minus the item arm's 72k-guard list;
+  - guard list from the frozen picker items' build report (dropped = 6 × lost problems, every recorded failure is the guard);
+    eval set minus `common` must equal it;
+  - synthesis: all eval problems × 5 seeds, 0 error / unknown-finish / empty rows (length-capped counted apart);
+  - Expected / Got / Errors columns per row, and infrastructure reruns from `math_test/reruns.json`.
+  - Checked on dev (`--split dev`, scratch output): all 13 rows identical to scores/canonical/dev.json (max |Δ| 3e-16), the 4
+    shared Mixed pairs identical, every arm complete (pickers 3,402 = 6 × 567, guard 11; synthesis 2,890 = 5 × 578). Negative tests
+    (an ordering removed, a NaN log-prob, a wrong guard list, a missing / error / empty generation) all stop the report.
