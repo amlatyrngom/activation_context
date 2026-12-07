@@ -135,3 +135,7 @@ Goal: make the paper arXiv-ready by updating the evaluation sections with the pr
 - GitHub: the token in `.env` (renewed 2026-12-07) works for both repos; `gh`'s stored login is still the old invalid one, so
   git commands pass the `.env` token per command (credential helper override) and `gh` runs with `GH_TOKEN` from `.env`.
   Paper repo had no Overleaf commits after `16a0260`. The 169 unpushed main commits were pushed (secret scan clean).
+- §3.4 framing (user, 2026-12-07): the baselines are the frozen-reader ones, i.e. untuned synthesis with full runs and with
+  results + summary (results only also shown). The trained full-runs reader-LoRA picker is a *reference* row (it changes the
+  reader), not the bar to beat, so the text must not read as "ours vs the strongest picker". No trained results + summary
+  picker (user: "let's not bother with the gap").
