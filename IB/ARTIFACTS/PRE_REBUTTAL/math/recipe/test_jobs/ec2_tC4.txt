@@ -2,6 +2,6 @@
 WAIT INPUTS_UP
 eval ct_syn_full_s2 init:R_res_rq9fr_final,data:eval_inputs_canon_test.jsonl -- eval ct_syn_full_s2 init/R_res_rq9fr_final full eval_inputs_canon_test.jsonl 2
 eval ct_syn_full_s3 init:R_res_rq9fr_final,data:eval_inputs_canon_test.jsonl -- eval ct_syn_full_s3 init/R_res_rq9fr_final full eval_inputs_canon_test.jsonl 3
-eval ct_syn_full_s4 init:R_res_rq9fr_final,data:eval_inputs_canon_test.jsonl -- eval ct_syn_full_s4 init/R_res_rq9fr_final full eval_inputs_canon_test.jsonl 4
+# 15:5xZ ct_syn_full_s4 moved to tC1 (balance: tC4 had 3 full-runs seeds + a results-only half)
 # 14:5xZ CSAIL slurm unreachable: results-only synthesis seeds 0-3 moved here as halves
 eval ct_syn_res_s2h1 init:R_res_rq9fr_final,data:eval_inputs_canon_test_h1.jsonl -- eval ct_syn_res_s2h1 init/R_res_rq9fr_final results eval_inputs_canon_test_h1.jsonl 2
