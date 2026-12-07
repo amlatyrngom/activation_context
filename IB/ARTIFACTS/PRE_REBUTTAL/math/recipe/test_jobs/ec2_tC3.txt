@@ -3,3 +3,6 @@ WAIT INPUTS_UP
 eval ct_syn_full_s1 init:R_res_rq9fr_final,data:eval_inputs_canon_test.jsonl -- eval ct_syn_full_s1 init/R_res_rq9fr_final full eval_inputs_canon_test.jsonl 1
 WAIT SUMRES_UP
 eval ct_syn_sumres_s4 init:R_res_rq9fr_final,data:eval_inputs_canon_test_sumres.jsonl -- eval ct_syn_sumres_s4 init/R_res_rq9fr_final sumres eval_inputs_canon_test_sumres.jsonl 4
+# 14:5xZ CSAIL slurm unreachable: results-only synthesis seeds 0-3 moved here as halves
+eval ct_syn_res_s1h1 init:R_res_rq9fr_final,data:eval_inputs_canon_test_h1.jsonl -- eval ct_syn_res_s1h1 init/R_res_rq9fr_final results eval_inputs_canon_test_h1.jsonl 1
+eval ct_syn_res_s3h1 init:R_res_rq9fr_final,data:eval_inputs_canon_test_h1.jsonl -- eval ct_syn_res_s3h1 init/R_res_rq9fr_final results eval_inputs_canon_test_h1.jsonl 3
