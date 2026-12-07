@@ -51,6 +51,44 @@ def run_report(dl: Path, index: Path, specs: list[str], compares: tuple = ()) ->
     return data
 
 
+def error_check(dl: Path, cfg: dict, index: set) -> dict:
+    """Runs that ended in `error`: count per arm and seed, the last traceback line class, and (sensitivity only, not the headline)
+    each AC arm's paired differences over the pairs where neither arm errored (same task bootstrap / McNemar as report.py)."""
+    import random
+    from collections import Counter, defaultdict
+    sys.path.insert(0, str(HERE / "agent_eval"))
+    import report as RP
+    runs, causes = {}, {}
+    for arm in ORDER:
+        runs[arm], causes[arm] = {}, Counter()
+        for s in SEEDS:
+            path = dl / cfg["caches"][arm].format(s=s) / "rollouts.jsonl"
+            for task, r in RP.load(str(path), 50_000).items():
+                if task in index:
+                    runs[arm][(task, s)] = r
+            for line in open(path):
+                row = json.loads(line)
+                if row.get("finish_reason") == "error" and RP.task_of(row) in index:
+                    last = ((row.get("score_feedback") or "").strip().splitlines() or [""])[-1]
+                    causes[arm][(s, "CUDA out of memory" if "OutOfMemoryError" in last else last[:80])] += 1
+    sens = {}
+    for c in COMPARES:
+        a, b = c.split(":")
+        keys = sorted(k for k in set(runs[a]) & set(runs[b]) if runs[a][k]["finish"] != "error" and runs[b][k]["finish"] != "error")
+        by = defaultdict(list)
+        for k in keys:
+            by[k[0]].append(k)
+        pre = sorted(by)
+        delta = lambda ch: 100 * sum(runs[a][k]["solved"] - runs[b][k]["solved"] for p_ in ch for k in by[p_]) / sum(len(by[p_]) for p_ in ch)
+        rng = random.Random(0)
+        draws = sorted(delta([rng.choice(pre) for _ in pre]) for _ in range(10_000))
+        x = sum(runs[a][k]["solved"] and not runs[b][k]["solved"] for k in keys)
+        y = sum(runs[b][k]["solved"] and not runs[a][k]["solved"] for k in keys)
+        sens[c] = {"pairs": len(keys), "delta": delta(pre), "ci": (draws[249], draws[9749]), "a_only": x, "b_only": y,
+                   "p": RP.mcnemar_exact(x, y), "solved_a": 100 * sum(runs[a][k]["solved"] for k in keys) / len(keys)}
+    return {"errors": {arm: {f"s{s} {cause}": n for (s, cause), n in sorted(causes[arm].items())} for arm in ORDER}, "sensitivity": sens}
+
+
 def evaluate(dl: Path, key: str) -> dict:
     cfg = SETS[key]
     n_index = len(json.loads(cfg["index"].read_text())["prefixes"])
@@ -62,7 +100,8 @@ def evaluate(dl: Path, key: str) -> dict:
     for arm in ORDER:
         assert pooled["arms"][arm]["runs"] == n_index * len(SEEDS), f"{key} {arm}: {pooled['arms'][arm]['runs']} runs, want {n_index * len(SEEDS)}"
     per_seed = {s: run_report(dl, cfg["index"], [f"{arm}:{s}:{path(arm, s)}" for arm in ORDER])["arms"] for s in SEEDS}
-    return {"label": cfg["label"], "n_prefixes": n_index, "pooled": pooled, "per_seed": per_seed,
+    index = {e["task_id"] for e in json.loads(cfg["index"].read_text())["prefixes"]}
+    return {"label": cfg["label"], "n_prefixes": n_index, "pooled": pooled, "per_seed": per_seed, "error_check": error_check(dl, cfg, index),
             "caches": {arm: [cfg["caches"][arm].format(s=s) for s in SEEDS] for arm in ORDER}}
 
 
@@ -126,6 +165,22 @@ def main() -> int:
     w("Paired differences (test):")
     w("")
     cmp_table(t)
+    w("")
+    w("### Runs that ended in an error (counted as unsolved, as on dev)")
+    for label, r in (("Test", t), ("Dev-206", d)):
+        errs = {arm: e for arm, e in r["error_check"]["errors"].items() if e}
+        w(f"- {label}: " + ("; ".join(f"{SHORT[arm]}: " + ", ".join(f"{k} × {n}" for k, n in e.items()) for arm, e in errs.items()) or "none") + ".")
+    w("- These are engine failures during the AC encode with 40 agents on one GPU (`torch.OutOfMemoryError`), not model output; the "
+      "same failure hit dev-206's AC 1/5 seed 2. The headline keeps them as unsolved, exactly as dev did. Sensitivity only (pairs where "
+      "neither arm errored; not used for any choice):")
+    w("")
+    w("| A − B (no-error pairs) | Pairs | A solved % | Δ solved (pts) [95 % CI] | A only / B only | p |")
+    w("|---|---|---|---|---|---|")
+    for c in COMPARES:
+        x = t["error_check"]["sensitivity"][c]
+        a, b = c.split(":")
+        w(f"| {SHORT[a]} − {SHORT[b]} | {x['pairs']} | {x['solved_a']:.2f} | {x['delta']:+.2f} [{x['ci'][0]:+.2f}, {x['ci'][1]:+.2f}] | "
+          f"{x['a_only']} / {x['b_only']} | {x['p']:.3f} |")
     w("")
     w(f"## Dev-206 alongside ({d['n_prefixes']} tasks × 3 seeds; recomputed here with the same scorer)")
     arm_table(d)
