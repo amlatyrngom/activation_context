@@ -3,23 +3,23 @@
 The held-out canonical test, run once on 2026-12-07 after the user's go-ahead ("Oh we haven't done the held out test yet Okay you can do it now and get back to me with the results"). Nothing was chosen on test: every trained picker is the checkpoint the canonical dev chose (`CANONICAL_DEV.md`), and every arm uses dev's settings and code path.
 
 Frozen test eval set `data/canonical_test.json` (assignment sha256 `34545b76…`; every Mixed problem + 300 at k = 0 + 300 at k = 3). 1709 problems in every row (eval set 1747; 38 are out of every picker arm by the 72k-token guard): k = 0 / 1 / 2 / 3 = 286 / 376 / 748 / 299.
-Accuracy in %. Pickers: greedy pick, averaged over the 6 orderings. Synthesis: mean@5. Overall: reweighted to the natural test k mix by band, over all 4,720 problems assigned to test (k = 0 / 1 / 2 / 3 = 543 / 396 / 751 / 3,030).
+Accuracy in %. Pickers: greedy pick, averaged over the 6 orderings. Synthesis: mean@5. Overall: reweighted to the natural test k mix by band, over all 4,720 problems assigned to test (k = 0 / 1 / 2 / 3 = 543 / 396 / 751 / 3,030). Plain: the plain mean over the 1,709 evaluated problems (the paper's Overall since 2026-12-08).
 
-| Method | What the 9B reads | Trained to pick? | Reader frozen? | Lone right run (k=1, n 376) | 2 of 3 right (k=2, n 748) | Mixed (k=1+2, n 1124) | Overall (n 1709, reweighted) |
-|---|---|---|---|---|---|---|---|
-| Majority vote of the 3 runs | final answers | – | – | 12.2 | 98.4 | 69.5 | 80.9 |
-| Random pick | – | – | – | 33.3 | 66.7 | 55.5 | 77.6 |
-| Any-of-3 ceiling | – | – | – | 100.0 | 100.0 | 100.0 | 88.5 |
-| Synthesis: full runs (K = 5) | full runs | no | yes (untuned) | 52.6 | 88.5 | 76.5 | 82.8 |
-| Synthesis: results only (K = 5) | results only | no | yes (untuned) | 56.7 | 87.5 | 77.2 | 82.9 |
-| Synthesis: results + summary (K = 5) | results + summary | no | yes (untuned) | 57.3 | 86.3 | 76.6 | 83.0 |
-| Picker, untuned: full runs | full runs | no | yes (untuned) | 43.7 | 76.1 | 65.3 | 80.0 |
-| Picker, untuned: results only | results only | no | yes (untuned) | 53.9 | 61.2 | 58.8 | 78.5 |
-| Picker, untuned: compressed (reconstruction encoder, not trained to pick) | compressed runs | no (encoder = R_math_lcrec_final, trained only to reconstruct runs) | yes (untuned) | 44.1 | 82.5 | 69.7 | 81.0 |
-| **Ours (P3): picker, trained: compressed, reading stage (fixed questions) first (encoder only, reader frozen), final** | compressed runs | yes (encoder only) | **yes** | 71.5 | 94.2 | 86.6 | 85.2 |
-| Picker, trained: compressed, no reading stage (P0; encoder only, reader frozen), update 219 of 292 | compressed runs | yes (encoder only) | yes | 65.1 | 87.1 | 79.7 | 83.5 |
-| Picker, trained: full runs (reader LoRA), final | full runs | yes (reader LoRA) | no | 77.2 | 93.9 | 88.3 | 85.6 |
-| Picker, trained: results only (reader LoRA), update 73 of 292 | results only | yes (reader LoRA) | no | 62.7 | 91.9 | 82.2 | 84.1 |
+| Method | What the 9B reads | Trained to pick? | Reader frozen? | Lone right run (k=1, n 376) | 2 of 3 right (k=2, n 748) | Mixed (k=1+2, n 1124) | Overall (n 1709, reweighted) | Overall (n 1709, plain mean) |
+|---|---|---|---|---|---|---|---|---|
+| Majority vote of the 3 runs | final answers | – | – | 12.2 | 98.4 | 69.5 | 80.9 | 63.2 |
+| Random pick | – | – | – | 33.3 | 66.7 | 55.5 | 77.6 | 54.0 |
+| Any-of-3 ceiling | – | – | – | 100.0 | 100.0 | 100.0 | 88.5 | 83.3 |
+| Synthesis: full runs (K = 5) | full runs | no | yes (untuned) | 52.6 | 88.5 | 76.5 | 82.8 | 68.2 |
+| Synthesis: results only (K = 5) | results only | no | yes (untuned) | 56.7 | 87.5 | 77.2 | 82.9 | 68.6 |
+| Synthesis: results + summary (K = 5) | results + summary | no | yes (untuned) | 57.3 | 86.3 | 76.6 | 83.0 | 68.3 |
+| Picker, untuned: full runs | full runs | no | yes (untuned) | 43.7 | 76.1 | 65.3 | 80.0 | 60.4 |
+| Picker, untuned: results only | results only | no | yes (untuned) | 53.9 | 61.2 | 58.8 | 78.5 | 56.2 |
+| Picker, untuned: compressed (reconstruction encoder, not trained to pick) | compressed runs | no (encoder = R_math_lcrec_final, trained only to reconstruct runs) | yes (untuned) | 44.1 | 82.5 | 69.7 | 81.0 | 63.3 |
+| **Ours (P3): picker, trained: compressed, reading stage (fixed questions) first (encoder only, reader frozen), final** | compressed runs | yes (encoder only) | **yes** | 71.5 | 94.2 | 86.6 | 85.2 | 74.4 |
+| Picker, trained: compressed, no reading stage (P0; encoder only, reader frozen), update 219 of 292 | compressed runs | yes (encoder only) | yes | 65.1 | 87.1 | 79.7 | 83.5 | 69.9 |
+| Picker, trained: full runs (reader LoRA), final | full runs | yes (reader LoRA) | no | 77.2 | 93.9 | 88.3 | 85.6 | 75.6 |
+| Picker, trained: results only (reader LoRA), update 73 of 292 | results only | yes (reader LoRA) | no | 62.7 | 91.9 | 82.2 | 84.1 | 71.5 |
 
 Main row (Ours, P3): reconstruction encoder `R_math_lcrec_final` → reading stage with fixed questions (`M_rd_fixed`, reader frozen) → picker training on the canonical train split (`M_pk_rd_fixed_canon`, final = dev's choice). P0 is the earlier main row without the reading stage (`M_pk_ac_lc_canon`, update 219 = dev's choice). The untuned compressed picker is the reconstruction encoder before any picker training. The reader-LoRA pickers are references, not the bar to beat (results only at update 73 = dev's choice; full runs final = dev's choice).
 

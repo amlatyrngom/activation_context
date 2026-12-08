@@ -3,7 +3,7 @@ style of PAPER_WRITING/figs_compact_1028/make_r2_compact.py. Three layouts for t
   A  (a) accuracy at k=1 / k=2 / Mixed            + (b) seconds per decision
   B  (a) Mixed accuracy by difficulty band          + (b) seconds per decision
   C  (a) by k  + (b) Mixed by difficulty band       + (c) seconds per decision
-Overall = accuracy reweighted to every problem assigned to test (k = 0 / 1 / 2 / 3 = 543 / 396 / 751 / 3,030).
+Overall = plain mean over the 1,709 evaluated problems (k = 0 / 1 / 2 / 3 = 286 / 376 / 748 / 299; CANONICAL_TEST.md plain column).
 Accuracy: pickers = greedy pick averaged over the 6 orderings; textual synthesis = mean@5 (CANONICAL_TEST.md tables).
 Speed: CANONICAL_DEV.md speed pass (30 dev problems, one request at a time, one RTX PRO 6000): mean wall seconds per decision;
 synthesis = one generation (results + summary adds the amortized summary, 2.46 s); AC = one pick of P0 u219 (same encoder and
@@ -19,15 +19,15 @@ import make_r2_compact as M  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.gridspec import GridSpec  # noqa: E402
 
-K_GROUPS = ["$k=1$\n(n=376)", "$k=2$\n(n=748)", "Mixed\n(n=1,124)", "Overall\n(all test)"]
+K_GROUPS = ["$k=1$\n(n=376)", "$k=2$\n(n=748)", "Mixed\n(n=1,124)", "Overall\n(n=1,709)"]
 BAND_GROUPS = ["7–8\n(n=639)", "8.5\n(n=379)", "≥ 9\n(n=106)"]
 ARMS = {  # name: (by k: k=1, k=2, Mixed), (Mixed by band), style
-    "Majority Vote": ([12.2, 98.4, 69.5, 80.9], [70.4, 67.2, 72.6], dict(color=M.G_LIGHT)),
-    "Textual: Full Runs": ([52.6, 88.5, 76.5, 82.8], [78.9, 72.5, 76.2], dict(color=M.G_DARK)),
-    "Textual: Results + Summary": ([57.3, 86.3, 76.6, 83.0], [78.1, 73.8, 78.1], dict(color=M.G_MID)),
-    "Textual: Results Only": ([56.7, 87.5, 77.2, 82.9], [77.4, 76.7, 77.4], dict(color="white", hatch="//////", edgecolor=M.G_MID)),
-    "AC (ours)": ([71.5, 94.2, 86.6, 85.2], [88.4, 83.1, 88.4], dict(color=M.OURS)),
-    "Reference: Full Runs + Reader LoRA": ([77.2, 93.9, 88.3, 85.6], [90.1, 84.7, 90.3],
+    "Majority Vote": ([12.2, 98.4, 69.5, 63.2], [70.4, 67.2, 72.6], dict(color=M.G_LIGHT)),
+    "Textual: Full Runs": ([52.6, 88.5, 76.5, 68.2], [78.9, 72.5, 76.2], dict(color=M.G_DARK)),
+    "Textual: Results + Summary": ([57.3, 86.3, 76.6, 68.3], [78.1, 73.8, 78.1], dict(color=M.G_MID)),
+    "Textual: Results Only": ([56.7, 87.5, 77.2, 68.6], [77.4, 76.7, 77.4], dict(color="white", hatch="//////", edgecolor=M.G_MID)),
+    "AC (ours)": ([71.5, 94.2, 86.6, 74.4], [88.4, 83.1, 88.4], dict(color=M.OURS)),
+    "Reference: Full Runs + Reader LoRA": ([77.2, 93.9, 88.3, 75.6], [90.1, 84.7, 90.3],
                                            dict(color="white", hatch="......", edgecolor=M.OURS_DARK)),
 }
 SPEED = [("Full\nRuns", 43.6, M.G_DARK), ("Res. +\nSum.", 87.0 + 2.46, M.G_MID), ("AC", 1.45, M.OURS)]

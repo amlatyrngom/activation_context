@@ -1,7 +1,8 @@
 """
 Math canonical TEST report (2026-12-07; the held-out test the user authorized, read once). Same scoring as canon_report.py (it is
 imported: synthesis mean@5 with final_compare_report's scorer, pickers greedy over the 6 orderings, majority vote with math_equal,
-Overall reweighted to the split's natural k mix by band), on the frozen data/canonical_test.json. Every trained picker is the
+Overall reweighted to the split's natural k mix by band; Plain = the plain mean over the evaluated problems, added 2026-12-08
+for the paper), on the frozen data/canonical_test.json. Every trained picker is the
 checkpoint dev chose (CANONICAL_DEV.md); nothing is selected here. Run with python -I (it reads downloaded picks / generations).
 
 Rows (run names): majority, random, any3, syn_full, syn_res, syn_sumres (K = 5), pk0_full, pk0_res, pk0_ac_lc (untuned pickers),
@@ -58,7 +59,7 @@ ROWS = {
     "pk_res": ("Picker, trained: results only (reader LoRA), update 73 of 292", "results only", "yes (reader LoRA)", "no",
                "Trained picker (results only, reader LoRA)", "pk_res_u73"),
 }
-COLS = ("k=1", "k=2", "Mixed", "Overall")
+COLS = ("k=1", "k=2", "Mixed", "Overall", "Plain")
 ITEM_ARM = {"pk0_full": "full", "pk_full": "full", "pk0_res": "res", "pk_res": "res", "pk0_ac_lc": "ac", "p3": "ac", "p0": "ac"}
 PERMS = {"p012", "p021", "p102", "p120", "p201", "p210"}
 GUARD = "exceeding max_example_tokens=72000"
@@ -185,12 +186,12 @@ def main() -> int:
         return sum(n / total * sum(cell.get((b, k)) or pooled[k]) / len(cell.get((b, k)) or pooled[k]) for b, v in natural.items() for k, n in v.items())
 
     order = [n for n in ROWS if n in acc]
-    res = {n: {g: sum(acc[n][t] for t in ts) / len(ts) for g, ts in groups.items()} | {"Overall": overall(acc[n])} for n in order}
+    res = {n: {g: sum(acc[n][t] for t in ts) / len(ts) for g, ts in groups.items()} | {"Overall": overall(acc[n]), "Plain": sum(acc[n][t] for t in common) / len(common)} for n in order}
     n_by_k = {k: sum(k_of[t] == k for t in common) for k in range(4)}
     leak = json.loads((T / "leakage.json").read_text()) if split == "test" else None
     reruns = json.loads((T / "reruns.json").read_text()) if split == "test" and (T / "reruns.json").exists() else []
     head = "| Method | What the 9B reads | Trained to pick? | Reader frozen? | " + \
-        f"Lone right run (k=1, n {len(groups['k=1'])}) | 2 of 3 right (k=2, n {len(groups['k=2'])}) | Mixed (k=1+2, n {len(groups['Mixed'])}) | Overall (n {len(common)}, reweighted) |"
+        f"Lone right run (k=1, n {len(groups['k=1'])}) | 2 of 3 right (k=2, n {len(groups['k=2'])}) | Mixed (k=1+2, n {len(groups['Mixed'])}) | Overall (n {len(common)}, reweighted) | Overall (n {len(common)}, plain mean) |"
     md = ["# Math canonical test: held-out report (read once)" if split == "test" else "# DEV CHECK of test_report.py (not a report)", "",
           "The held-out canonical test, run once on 2026-12-07 after the user's go-ahead (\"Oh we haven't done the held out test yet Okay you "
           "can do it now and get back to me with the results\"). Nothing was chosen on test: every trained picker is the checkpoint the "
@@ -200,7 +201,7 @@ def main() -> int:
           f"are out of every picker arm by the 72k-token guard): k = 0 / 1 / 2 / 3 = {n_by_k[0]} / {n_by_k[1]} / {n_by_k[2]} / {n_by_k[3]}.",
           "Accuracy in %. Pickers: greedy pick, averaged over the 6 orderings. Synthesis: mean@5. Overall: reweighted to the natural "
           f"{split} k mix by band, over all {total:,} problems assigned to {split} (k = 0 / 1 / 2 / 3 = "
-          + " / ".join(f"{doc['natural_k_all'][str(k)]:,}" for k in range(4)) + ").", "", head, "|---|---|---|---|---|---|---|---|"]
+          + " / ".join(f"{doc['natural_k_all'][str(k)]:,}" for k in range(4)) + "). Plain: the plain mean over the " + f"{len(common):,} evaluated problems (the paper's Overall since 2026-12-08).", "", head, "|---|---|---|---|---|---|---|---|---|"]
     for n in order:
         m, reads, how, frz = ROWS[n][:4]
         md.append(f"| {m} | {reads} | {how} | {frz} | " + " | ".join(f"{100 * res[n][g]:.1f}" for g in COLS) + " |")
