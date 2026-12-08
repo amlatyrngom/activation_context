@@ -38,6 +38,13 @@ K = [20, 100, 200]
 _rp = HERE.parent / "refs.json"
 REF = json.loads(_rp.read_text()).get("test1000" if SPLIT == "test" else "dev1000", {}) if _rp.exists() else {}
 TOK = dict(text_bm25=[2.396, 11.996, 24.351], text_ideal=[2.402, 11.996, 24.350], ac=[0.331, 1.306, 2.559])
+SEL = None
+if SPLIT == "test":   # 2026-12-08: test1000 token means (select_test/tokens_test1000.json) and the select -> text test read (SELECT_TEST.md)
+    _t = json.loads((HERE.parent / "select_test/tokens_test1000.json").read_text())
+    TOK = dict(text_bm25=[_t[f"plain_k{k}"]["text_tokens"] / 1000 for k in K], text_ideal=[_t[c]["text_tokens"] / 1000 for c in ("20I", "100I", "200I")],
+               ac=[_t[f"plain_k{k}"]["ac_reader_tokens"] / 1000 for k in K])
+    SEL = dict(k=[100, 200], tok=[_t[f"select_k{k}"]["reader_tokens"] / 1000 for k in (100, 200)],
+               acc=[json.loads((HERE.parent / f"select_test/results/select_r.test1000.k{k}.summary.json").read_text())["acc"] for k in (100, 200)])
 
 
 def accs(run, kind):
@@ -61,6 +68,10 @@ def panel_acc(ax):
     F.labels(ax, TOK["ac"], ab, K, R.OURS, {})
     F.labels(ax, TOK["text_ideal"], ti, K, "#666666", {0: (2, 5)} if "gold" not in REF else {0: (-11, -1)})
     F.labels(ax, TOK["ac"], ai, K, R.OURS, {})
+    if SEL:
+        ax.plot(SEL["tok"], SEL["acc"], marker="^", color=R.G_DARK, ms=3.8, lw=1.0, zorder=3)
+        F.labels(ax, SEL["tok"], SEL["acc"], SEL["k"], R.G_DARK, {0: (-9, -6), 1: (9, -8)})
+        ax.text(SEL["tok"][0] * 1.02, SEL["acc"][0] - 6.0, "Select → text", color=R.G_DARK, fontsize=R.SMALL, va="center")
     # as the paper's Fig. 3: one name per system + a BM25 / ideal-recall legend (the gold line leaves no room for per-line labels)
     ax.text(0.215, ab[0] - 8.0, "AC (ours)", color=R.OURS, fontsize=R.LAB, fontweight="bold", va="center")
     ax.text(TOK["text_bm25"][2] * 1.35, tb[2], "Text", color="#666666", fontsize=R.LAB, ha="left", va="center")
@@ -76,8 +87,11 @@ if __name__ == "__main__":
     a200, t200 = SB[AC_RUN]["bm25_k200"]["acc"], SB[TEXT_RUN]["bm25_k200"]["acc"]
     V.BARS = [("Text", {"prefill": 1545.5}, 17.7, t200, False),
               ("AC (ours)", {"encode": 665.7 * 808.0 / 809.3, "prefill": 143.6 * 808.0 / 809.3}, 16.2, a200, True)]
+    if SEL:   # the paper's select bar (same sky job 33: exact replay of the select pipeline, medians scaled to the 1,002.2 ms end-to-end median)
+        _st = {"sprefill": 562.2, "sdecode": 261.6, "prefill": 140.8}; _f = 1002.2 / sum(_st.values())
+        V.BARS.insert(1, ("Select → text", {k: v * _f for k, v in _st.items()}, 16.2, SEL["acc"][1], False))
     V.ST["encode"] = ("Encode (AC)", "#D9A441", None)
-    V.ORDER = ["encode", "prefill"]
+    V.ORDER = ["encode", "sprefill", "sdecode", "prefill"] if SEL else ["encode", "prefill"]
     R.setup()
     f = plt.figure(figsize=(R.COL, 3.2))
     gs = GridSpec(2, 1, height_ratios=[2.3, 0.75], hspace=0.78, figure=f)

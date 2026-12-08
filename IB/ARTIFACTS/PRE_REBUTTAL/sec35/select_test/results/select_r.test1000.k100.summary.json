@@ -1,0 +1,14 @@
+{
+ "acc": 44.3,
+ "em": 38.9,
+ "f1": 50.19,
+ "answered": 96.3,
+ "n": 1000,
+ "length_stops": 38,
+ "new_tokens_mean": 128.4,
+ "label": "select_r_k100",
+ "adapter": "base",
+ "split": "test1000",
+ "max_new": 1024,
+ "seconds": 1840
+}

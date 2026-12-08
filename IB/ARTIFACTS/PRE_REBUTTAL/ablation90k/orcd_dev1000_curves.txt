@@ -1,0 +1,106 @@
+T_res_fr90k/eval/final.summary.json "acc": 73.8 "n": 1000
+T_res_fr90k/eval/u00000.summary.json "acc": 0.0 "n": 1000
+T_res_fr90k/eval/u00800.summary.json "acc": 58.8 "n": 1000
+T_res_fr90k/eval/u01600.summary.json "acc": 64.0 "n": 1000
+T_res_fr90k/eval/u02400.summary.json "acc": 70.9 "n": 1000
+T_res_fr90k/eval/u03200.summary.json "acc": 68.1 "n": 1000
+T_res_fr90k/eval/u04000.summary.json "acc": 71.8 "n": 1000
+T_res_fr90k/eval/u04800.summary.json "acc": 69.7 "n": 1000
+T_res_fr90k/eval/u05600.summary.json "acc": 73.2 "n": 1000
+T_res_fr90k/eval/u06400.summary.json "acc": 73.9 "n": 1000
+T_res_fr90k/eval/u07200.summary.json "acc": 72.4 "n": 1000
+T_res_fr90k/eval/u08000.summary.json "acc": 73.6 "n": 1000
+T_res_fr90k/eval/u08800.summary.json "acc": 76.5 "n": 1000
+T_res_fr90k/eval/u09600.summary.json "acc": 74.1 "n": 1000
+T_res_fr90k/eval/u10400.summary.json "acc": 73.8 "n": 1000
+T_in_L90k/eval/final.summary.json "acc": 73.5 "n": 1000
+T_in_L90k/eval/u00000.summary.json "acc": 15.5 "n": 1000
+T_in_L90k/eval/u00800.summary.json "acc": 60.4 "n": 1000
+T_in_L90k/eval/u01600.summary.json "acc": 65.9 "n": 1000
+T_in_L90k/eval/u02400.summary.json "acc": 70.3 "n": 1000
+T_in_L90k/eval/u03200.summary.json "acc": 68.7 "n": 1000
+T_in_L90k/eval/u04000.summary.json "acc": 67.4 "n": 1000
+T_in_L90k/eval/u04800.summary.json "acc": 68.0 "n": 1000
+T_in_L90k/eval/u05600.summary.json "acc": 72.7 "n": 1000
+T_in_L90k/eval/u06400.summary.json "acc": 72.0 "n": 1000
+T_in_L90k/eval/u07200.summary.json "acc": 74.5 "n": 1000
+T_in_L90k/eval/u08000.summary.json "acc": 74.1 "n": 1000
+T_in_L90k/eval/u08800.summary.json "acc": 74.5 "n": 1000
+T_in_L90k/eval/u09600.summary.json "acc": 72.1 "n": 1000
+T_in_L90k/eval/u10400.summary.json "acc": 73.3 "n": 1000
+X_text_90k/eval/u00000.summary.json "acc": 29.6 "n": 1000
+X_text_90k/eval/u00800.summary.json "acc": 71.3 "n": 1000
+X_text_90k/eval/u01600.summary.json "acc": 70.3 "n": 1000
+X_text_90k/eval/u02400.summary.json "acc": 75.3 "n": 1000
+X_text_90k/eval/u03200.summary.json "acc": 73.2 "n": 1000
+X_text_90k/eval/u04000.summary.json "acc": 74.6 "n": 1000
+X_text_90k/eval/u04800.summary.json "acc": 73.3 "n": 1000
+X_text_90k/eval/u05600.summary.json "acc": 76.0 "n": 1000
+X_text_90k/eval/u06400.summary.json "acc": 75.3 "n": 1000
+X_text_90k/eval/u07200.summary.json "acc": 74.3 "n": 1000
+X_text_90k/eval/u08000.summary.json "acc": 75.8 "n": 1000
+X_text_90k/eval/u08800.summary.json "acc": 75.2 "n": 1000
+X_text_90k/eval/u09600.summary.json "acc": 74.7 "n": 1000
+X_text_90k/eval/u10400.summary.json "acc": 76.3 "n": 1000
+X_text_90k/eval/u11200.summary.json "acc": 75.7 "n": 1000
+X_text_90k_s1/eval/u00000.summary.json "acc": 29.6 "n": 1000
+X_text_90k_s1/eval/u00800.summary.json "acc": 70.1 "n": 1000
+X_text_90k_s1/eval/u01600.summary.json "acc": 74.2 "n": 1000
+X_text_90k_s1/eval/u02400.summary.json "acc": 72.6 "n": 1000
+X_text_90k_s1/eval/u03200.summary.json "acc": 74.9 "n": 1000
+X_text_90k_s1/eval/u04000.summary.json "acc": 72.1 "n": 1000
+X_text_90k_s1/eval/u04800.summary.json "acc": 73.2 "n": 1000
+X_text_90k_s1/eval/u05600.summary.json "acc": 73.2 "n": 1000
+X_text_90k_s1/eval/u06400.summary.json "acc": 77.4 "n": 1000
+X_text_90k_s1/eval/u07200.summary.json "acc": 75.2 "n": 1000
+X_text_90k_s1/eval/u08000.summary.json "acc": 76.0 "n": 1000
+X_text_90k_s1/eval/u08800.summary.json "acc": 75.9 "n": 1000
+X_text_90k_s1/eval/u09600.summary.json "acc": 75.4 "n": 1000
+X_text_90k_s1/eval/u10400.summary.json "acc": 76.0 "n": 1000
+X_text_90k_s1/eval/u11200.summary.json "acc": 76.2 "n": 1000
+X_text_90k_s2/eval/u00000.summary.json "acc": 29.6 "n": 1000
+X_text_90k_s2/eval/u00800.summary.json "acc": 71.0 "n": 1000
+X_text_90k_s2/eval/u01600.summary.json "acc": 72.0 "n": 1000
+X_text_90k_s2/eval/u02400.summary.json "acc": 74.4 "n": 1000
+X_text_90k_s2/eval/u03200.summary.json "acc": 71.4 "n": 1000
+X_text_90k_s2/eval/u04000.summary.json "acc": 73.6 "n": 1000
+X_text_90k_s2/eval/u04800.summary.json "acc": 75.2 "n": 1000
+X_text_90k_s2/eval/u05600.summary.json "acc": 75.1 "n": 1000
+X_text_90k_s2/eval/u06400.summary.json "acc": 74.2 "n": 1000
+X_text_90k_s2/eval/u07200.summary.json "acc": 75.4 "n": 1000
+X_text_90k_s2/eval/u08000.summary.json "acc": 75.0 "n": 1000
+X_text_90k_s2/eval/u08800.summary.json "acc": 74.9 "n": 1000
+X_text_90k_s2/eval/u09600.summary.json "acc": 74.3 "n": 1000
+X_text_90k_s2/eval/u10400.summary.json "acc": 75.9 "n": 1000
+X_text_90k_s2/eval/u11200.summary.json "acc": 75.3 "n": 1000
+T_in_fr90k/eval/u00000.summary.json "acc": 8.9 "n": 1000
+T_in_fr90k/eval/u00800.summary.json "acc": 19.0 "n": 1000
+T_in_fr90k/eval/u01600.summary.json "acc": 19.5 "n": 1000
+T_in_fr90k/eval/u02400.summary.json "acc": 19.3 "n": 1000
+T_in_fr90k/eval/u03200.summary.json "acc": 19.0 "n": 1000
+T_in_fr90k/eval/u04000.summary.json "acc": 20.0 "n": 1000
+T_in_fr90k/eval/u04800.summary.json "acc": 19.2 "n": 1000
+T_in_fr90k/eval/u05600.summary.json "acc": 19.7 "n": 1000
+T_in_fr90k/eval/u06400.summary.json "acc": 20.0 "n": 1000
+/home/ngom/orcd/scratch/activation/sec35/final_test/ac:
+T_in_L90k_final
+T_res_fr90k_final
+
+/home/ngom/orcd/scratch/activation/sec35/final_test/out:
+T_in_L90k_final.test1000.jsonl
+T_in_L90k_final.test1000.summary.json
+T_res_fr90k_final.test1000.jsonl
+T_res_fr90k_final.test1000.summary.json
+X_text_90k_s1_u11200.test1000.jsonl
+X_text_90k_s1_u11200.test1000.summary.json
+X_text_90k_s2_u11200.test1000.jsonl
+X_text_90k_s2_u11200.test1000.summary.json
+X_text_90k_u11200.test1000.jsonl
+X_text_90k_u11200.test1000.summary.json
+text_base.test1000.jsonl
+text_base.test1000.summary.json
+
+/home/ngom/orcd/scratch/activation/sec35/final_test/text:
+X_text_90k_s1_u11200
+X_text_90k_s2_u11200
+X_text_90k_u11200
