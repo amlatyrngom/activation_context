@@ -1,0 +1,68 @@
+{
+ "n": {
+  "wrong pair agrees": 243,
+  "all three differ": 133,
+  "k=2": 748
+ },
+ "acc": {
+  "Ours (P3): compressed, reading stage first, trained (final)": {
+   "wrong pair agrees": 73.7,
+   "all three differ": 67.5,
+   "k=2": 94.2
+  },
+  "P0: compressed, no reading stage, trained (u219)": {
+   "wrong pair agrees": 68.2,
+   "all three differ": 59.4,
+   "k=2": 87.1
+  },
+  "Picker, trained: full runs (reader LoRA)": {
+   "wrong pair agrees": 77.2,
+   "all three differ": 77.2,
+   "k=2": 93.9
+  },
+  "Picker, trained: results only (reader LoRA, u73)": {
+   "wrong pair agrees": 66.0,
+   "all three differ": 56.6,
+   "k=2": 91.9
+  },
+  "Picker, untuned: compressed (reconstruction encoder)": {
+   "wrong pair agrees": 46.4,
+   "all three differ": 40.1,
+   "k=2": 82.5
+  },
+  "Picker, untuned: full runs": {
+   "wrong pair agrees": 44.8,
+   "all three differ": 41.7,
+   "k=2": 76.1
+  },
+  "Picker, untuned: results only": {
+   "wrong pair agrees": 57.3,
+   "all three differ": 47.9,
+   "k=2": 61.2
+  },
+  "Synthesis: full runs": {
+   "wrong pair agrees": 49.5,
+   "all three differ": 58.2,
+   "k=2": 88.5
+  },
+  "Synthesis: results only": {
+   "wrong pair agrees": 54.7,
+   "all three differ": 60.5,
+   "k=2": 87.5
+  },
+  "Synthesis: results + summary": {
+   "wrong pair agrees": 54.9,
+   "all three differ": 61.7,
+   "k=2": 86.3
+  }
+ },
+ "follow": {
+  "Ours (P3): compressed, reading stage first, trained (final)": 0.26337448559670784,
+  "P0: compressed, no reading stage, trained (u219)": 0.3182441700960219,
+  "Picker, trained: full runs (reader LoRA)": 0.22839506172839505,
+  "Picker, trained: results only (reader LoRA, u73)": 0.3395061728395062,
+  "Picker, untuned: compressed (reconstruction encoder)": 0.5363511659807957,
+  "Picker, untuned: full runs": 0.5521262002743483,
+  "Picker, untuned: results only": 0.42729766803840874
+ }
+}

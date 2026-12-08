@@ -131,7 +131,15 @@ Goal: make the paper arXiv-ready by updating the evaluation sections with the pr
   stage, probes, run-substitution) feeds §3.4 Multi-Agent only; the user may add it back later as a full ablation.
 - Math main row candidate: P3 (reconstruction → reading stage, fixed questions → picker, reader frozen), final checkpoint,
   canonical dev Mixed 87.5 (full-context reader-LoRA picker 87.2; synthesis 75.7 / 77.6 / 77.5). Dev only so far.
-- Open: whether to run the held-out test sets for math and compaction before posting (compaction and math are dev-only).
+- Held-out tests run (user: "Oh we haven't done the held out test yet Okay you can do it now and get back to me with the results"),
+  read once, nothing selected on test:
+  - Compaction eval-200 (`compaction/AGENT_EVAL_TEST200.md`): AC 1/10 69.50 % solved / 17,610 tokens; full 69.00; uncapped
+    summary 70.50; none 63.00. No AC 1/5 number is reported (user decision; 39 CUDA-OOM engine errors, not rerun).
+  - Math canonical test (`math/CANONICAL_TEST.md`, 1,709 common problems, all completeness guards passed): Mixed (k=1+2)
+    P3 86.6 (k=1 71.5, k=2 94.2, Overall 85.2); P0 79.7; synthesis full / results / results + summary 76.5 / 77.2 / 76.6;
+    reference trained full-runs reader-LoRA picker 88.3; majority 69.5. P3 - P0 +6.9 (+4.9, +8.8); P3 - synthesis (results
+    only) +9.4 (+6.9, +12.0); P3 - reader-LoRA full runs -1.7 (-3.1, -0.3). k=1 split: `math/CANONICAL_TEST_MAJORITY.md`.
+  - Open: 18 stray S3 objects under `sec35/orcd/eval/ct_*` (a collector bug, fixed); the coordinator handles them with the user.
 - GitHub: the token in `.env` (renewed 2026-12-07) works for both repos; `gh`'s stored login is still the old invalid one, so
   git commands pass the `.env` token per command (credential helper override) and `gh` runs with `GH_TOKEN` from `.env`.
   Paper repo had no Overleaf commits after `16a0260`. The 169 unpushed main commits were pushed (secret scan clean).

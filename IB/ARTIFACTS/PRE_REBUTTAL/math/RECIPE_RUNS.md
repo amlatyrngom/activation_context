@@ -1531,3 +1531,16 @@ Read once. Every slot and recipe is fixed by dev; nothing is chosen on test. Rep
   - Checked on dev (`--split dev`, scratch output): all 13 rows identical to scores/canonical/dev.json (max |Δ| 3e-16), the 4
     shared Mixed pairs identical, every arm complete (pickers 3,402 = 6 × 567, guard 11; synthesis 2,890 = 5 × 578). Negative tests
     (an ordering removed, a NaN log-prob, a wrong guard list, a missing / error / empty generation) all stop the report.
+- 2026-12-08 01:33Z **untuned full-runs picker split closed**. The split watcher never fired at 5,504 picks; it was killed, and ORCD 32091762 was
+  cancelled by hand (squeue showed ours, ct_pk0_full) with 5,616 rows, exactly the first 5,616 items in file order. Gap below K = 0
+  (`SPLIT_NO_GAP`). The 16 ORCD rows at positions 5,600–5,615 are left out by the fixed boundary (the EC2 tail rows are used); on
+  those 16 both machines gave identical log-probs (max |Δ| 0.0). Merge: `recipe/test_final.sh` →
+  `math_recipe/cluster/merged/eval/ct_pk0_full` (10,254 picks; `split_parts.json`).
+- Reruns after infrastructure failures (`math_test/reruns.json`): tC3 spot reclaims (ct_syn_res_s1h1: 701 of 873 rerun; ct_syn_res_s3h1:
+  487 of 873), and ORCD preemption resumes (pk0_ac_lc, P0 u219, pk_full final, pk0_full ×3).
+- 2026-12-08 06:10Z all outputs pulled; 06:2xZ **`CANONICAL_TEST.md`** + `CANONICAL_TEST_MAJORITY.md` written (every completeness guard
+  passed: pickers 10,254 = 6 × 1,709 each, guard 38; synthesis 8,735 = 5 × 1,747 each, 0 error / empty). Mixed / k=1 / k=2 / Overall:
+  Ours (P3) 86.6 / 71.5 / 94.2 / 85.2; P0 u219 79.7 / 65.1 / 87.1 / 83.5; trained full runs (reader LoRA) 88.3 / 77.2 / 93.9 / 85.6;
+  trained results only (reader LoRA, u73) 82.2 / 62.7 / 91.9 / 84.1; synthesis full / results / results + summary Mixed 76.5 / 77.2 /
+  76.6; untuned pickers full / results / compressed Mixed 65.3 / 58.8 / 69.7; majority 69.5. P3 − P0 Mixed +6.9 (+4.9, +8.8);
+  P3 − best synthesis (results only) +9.4 (+6.9, +12.0); P3 − trained full runs −1.7 (−3.1, −0.3).

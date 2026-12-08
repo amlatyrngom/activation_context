@@ -1,0 +1,987 @@
+{
+ "split": "test",
+ "completeness": {
+  "p3": {
+   "expected": 10254,
+   "got": 10254,
+   "errors": 0,
+   "problems": 1709,
+   "problems_short": 0,
+   "unexpected_problems": 0,
+   "guard_excluded": 38
+  },
+  "p0": {
+   "expected": 10254,
+   "got": 10254,
+   "errors": 0,
+   "problems": 1709,
+   "problems_short": 0,
+   "unexpected_problems": 0,
+   "guard_excluded": 38
+  },
+  "pk_full": {
+   "expected": 10254,
+   "got": 10254,
+   "errors": 0,
+   "problems": 1709,
+   "problems_short": 0,
+   "unexpected_problems": 0,
+   "guard_excluded": 38
+  },
+  "pk0_ac_lc": {
+   "expected": 10254,
+   "got": 10254,
+   "errors": 0,
+   "problems": 1709,
+   "problems_short": 0,
+   "unexpected_problems": 0,
+   "guard_excluded": 38
+  },
+  "pk0_res": {
+   "expected": 10254,
+   "got": 10254,
+   "errors": 0,
+   "problems": 1709,
+   "problems_short": 0,
+   "unexpected_problems": 0,
+   "guard_excluded": 38
+  },
+  "pk_res": {
+   "expected": 10254,
+   "got": 10254,
+   "errors": 0,
+   "problems": 1709,
+   "problems_short": 0,
+   "unexpected_problems": 0,
+   "guard_excluded": 38
+  },
+  "pk0_full": {
+   "expected": 10254,
+   "got": 10254,
+   "errors": 0,
+   "problems": 1709,
+   "problems_short": 0,
+   "unexpected_problems": 0,
+   "guard_excluded": 38
+  },
+  "syn_full": {
+   "expected": 8735,
+   "got": 8735,
+   "errors": 0,
+   "empty": 0,
+   "length_capped": 1
+  },
+  "syn_res": {
+   "expected": 8735,
+   "got": 8735,
+   "errors": 0,
+   "empty": 0,
+   "length_capped": 129
+  },
+  "syn_sumres": {
+   "expected": 8735,
+   "got": 8735,
+   "errors": 0,
+   "empty": 0,
+   "length_capped": 5
+  }
+ },
+ "guard_excluded": [
+  "d7-26922",
+  "d7-33027",
+  "d7-34446",
+  "d7-36100",
+  "d7-39581",
+  "d7-43726",
+  "d7-54460",
+  "d7-55414",
+  "d7.5-29070",
+  "d7.5-33069",
+  "d7.5-34858",
+  "d7.5-42358",
+  "d7.5-49148",
+  "d7.5-53446",
+  "d7.5-56478",
+  "d7.5-56728",
+  "d8-18707",
+  "d8-19068",
+  "d8-21849",
+  "d8-25622",
+  "d8-26879",
+  "d8-30919",
+  "d8-32798",
+  "d8-35684",
+  "d8-48573",
+  "d8-53528",
+  "d8-54452",
+  "d8-5641",
+  "d8-6024",
+  "d8.5-28245",
+  "d8.5-3211",
+  "d8.5-42635",
+  "d8.5-49960",
+  "d8.5-56819",
+  "d8.5-8822",
+  "d9-2005",
+  "d9-34848",
+  "d9-42023"
+ ],
+ "reruns": [
+  {
+   "arm": "Synthesis (results only), job ct_syn_res_s1h0 (seed 1, first half)",
+   "items": 0,
+   "unit": "generations had run; the whole job was relaunched",
+   "cause": "launch failed before the node started (this host's disk was full at 14:58Z: OSError 28); attempt 2 at 15:00Z ran everything"
+  },
+  {
+   "arm": "Synthesis (results only), job ct_syn_res_s1h0 (seed 1, first half)",
+   "items": 394,
+   "unit": "of 874 generations rerun on a new node (480 kept from the last S3 snapshot)",
+   "cause": "EC2 spot node tC2 reclaimed at ~17:11Z (sky exec exit 255); recreated, same settings, resumed at 17:26Z"
+  },
+  {
+   "arm": "Synthesis (full runs), job ct_syn_full_s2",
+   "items": 0,
+   "unit": "generations rerun (all 1,747 had finished on the node)",
+   "cause": "the host's log stream of attempt 1 died when this host's disk filled at 14:58Z; the relaunch at 18:42Z found every row done"
+  },
+  {
+   "arm": "Synthesis (results only), job ct_syn_res_s1h1 (seed 1, second half)",
+   "items": 701,
+   "unit": "of 873 generations rerun on a new node (172 kept from the last S3 snapshot)",
+   "cause": "EC2 spot node tC3 reclaimed at ~21:19Z (sky exec exit 255); recreated, same settings, resumed at 21:32Z"
+  },
+  {
+   "arm": "Untuned picker, compressed (job ct_pk0_ac_lc, ORCD 32090272)",
+   "items": 6750,
+   "unit": "of 10,254 items scored after the restart (3,504 kept; rows are written only after a chunk finishes)",
+   "cause": "Slurm preemption on ORCD at 17:32Z; requeued automatically, same node type and settings, resumed at 17:36Z"
+  },
+  {
+   "arm": "P0 picker (job ct_pk_ac_lc_u219, ORCD 32090264)",
+   "items": 10158,
+   "unit": "of 10,254 items scored after the restart (96 kept)",
+   "cause": "Slurm preemption on ORCD at 15:44Z; requeued automatically, same node type and settings, resumed at 15:49Z"
+  },
+  {
+   "arm": "Full-runs reader-LoRA picker (job ct_pk_full_final, ORCD 32090266)",
+   "items": 8670,
+   "unit": "of 10,254 items scored after the last restart (1,584 kept)",
+   "cause": "Slurm preemption on ORCD twice (16:43Z, 17:05Z); requeued automatically, same node type and settings, resumed at 17:11Z"
+  },
+  {
+   "arm": "Synthesis (results only), job ct_syn_res_s3h1 (seed 3, second half)",
+   "items": 487,
+   "unit": "of 873 generations rerun on a new node (386 kept from the last S3 snapshot)",
+   "cause": "EC2 spot node tC3 reclaimed at ~02:41Z (sky exec exit 255); recreated, same settings, resumed at 02:52Z"
+  }
+ ],
+ "problems": 1709,
+ "n": {
+  "k=1": 376,
+  "k=2": 748,
+  "Mixed": 1124
+ },
+ "rows": {
+  "majority": {
+   "k=1": 0.12234042553191489,
+   "k=2": 0.9835115864527628,
+   "Mixed": 0.6954329774614472,
+   "Overall": 0.8087230982510292
+  },
+  "random": {
+   "k=1": 0.3333333333333333,
+   "k=2": 0.6666666666666666,
+   "Mixed": 0.5551601423487544,
+   "Overall": 0.7759887005649717
+  },
+  "any3": {
+   "k=1": 1.0,
+   "k=2": 1.0,
+   "Mixed": 1.0,
+   "Overall": 0.8849576271186441
+  },
+  "syn_full": {
+   "k=1": 0.5255319148936171,
+   "k=2": 0.8850267379679144,
+   "Mixed": 0.7647686832740214,
+   "Overall": 0.8283676630024006
+  },
+  "syn_res": {
+   "k=1": 0.5670212765957446,
+   "k=2": 0.8745989304812835,
+   "Mixed": 0.7717081850533808,
+   "Overall": 0.8290312430869078
+  },
+  "syn_sumres": {
+   "k=1": 0.5728723404255319,
+   "k=2": 0.8633689839572192,
+   "Mixed": 0.7661921708185053,
+   "Overall": 0.8303243420905957
+  },
+  "pk0_full": {
+   "k=1": 0.4370567375886525,
+   "k=2": 0.7609180035650623,
+   "Mixed": 0.6525800711743772,
+   "Overall": 0.799681527357737
+  },
+  "pk0_res": {
+   "k=1": 0.5394503546099291,
+   "k=2": 0.6120766488413547,
+   "Mixed": 0.5877817319098457,
+   "Overall": 0.7846838972563621
+  },
+  "pk0_ac_lc": {
+   "k=1": 0.44148936170212766,
+   "k=2": 0.8253119429590018,
+   "Mixed": 0.6969157769869514,
+   "Overall": 0.8103094494175703
+  },
+  "p3": {
+   "k=1": 0.714982269503546,
+   "k=2": 0.9418449197860963,
+   "Mixed": 0.8659549228944247,
+   "Overall": 0.8518276284644435
+  },
+  "p0": {
+   "k=1": 0.650709219858156,
+   "k=2": 0.8712121212121212,
+   "Mixed": 0.7974495848161329,
+   "Overall": 0.8352383421161608
+  },
+  "pk_full": {
+   "k=1": 0.7717198581560284,
+   "k=2": 0.9385026737967914,
+   "Mixed": 0.8827105575326215,
+   "Overall": 0.8560583154194825
+  },
+  "pk_res": {
+   "k=1": 0.6272163120567377,
+   "k=2": 0.9193404634581105,
+   "Mixed": 0.8216192170818505,
+   "Overall": 0.840940351706615
+  }
+ },
+ "pairs": {
+  "p3:majority": {
+   "Mixed": {
+    "diff": 0.17052194543297747,
+    "ci95": [
+     0.1444246737841044,
+     0.19691577698695137
+    ],
+    "wins": 303,
+    "losses": 105,
+    "p": 0.0,
+    "n": 1124
+   },
+   "k=1": {
+    "diff": 0.5926418439716312,
+    "ci95": [
+     0.5460992907801419,
+     0.6382978723404256
+    ],
+    "wins": 283,
+    "losses": 33,
+    "p": 0.0,
+    "n": 376
+   },
+   "k=2": {
+    "diff": -0.04166666666666667,
+    "ci95": [
+     -0.05815508021390375,
+     -0.025623885918003568
+    ],
+    "wins": 20,
+    "losses": 72,
+    "p": 0.0,
+    "n": 748
+   }
+  },
+  "p3:random": {
+   "Mixed": {
+    "diff": 0.3107947805456703,
+    "ci95": [
+     0.29329774614472126,
+     0.3279952550415184
+    ],
+    "wins": 965,
+    "losses": 128,
+    "p": 0.0,
+    "n": 1124
+   },
+   "k=1": {
+    "diff": 0.38164893617021284,
+    "ci95": [
+     0.33998226950354615,
+     0.42331560283687947
+    ],
+    "wins": 275,
+    "losses": 87,
+    "p": 0.0,
+    "n": 376
+   },
+   "k=2": {
+    "diff": 0.2751782531194296,
+    "ci95": [
+     0.2600267379679145,
+     0.2889928698752228
+    ],
+    "wins": 690,
+    "losses": 41,
+    "p": 0.0,
+    "n": 748
+   }
+  },
+  "p3:any3": {
+   "Mixed": {
+    "diff": -0.1340450771055753,
+    "ci95": [
+     -0.15272835112692762,
+     -0.11625148279952549
+    ],
+    "wins": 0,
+    "losses": 214,
+    "p": 0.0,
+    "n": 1124
+   },
+   "k=1": {
+    "diff": -0.2850177304964539,
+    "ci95": [
+     -0.32668439716312053,
+     -0.24335106382978725
+    ],
+    "wins": 0,
+    "losses": 141,
+    "p": 0.0,
+    "n": 376
+   },
+   "k=2": {
+    "diff": -0.05815508021390375,
+    "ci95": [
+     -0.07330659536541889,
+     -0.04434046345811051
+    ],
+    "wins": 0,
+    "losses": 73,
+    "p": 0.0,
+    "n": 748
+   }
+  },
+  "p3:syn_full": {
+   "Mixed": {
+    "diff": 0.10118623962040332,
+    "ci95": [
+     0.07600830367734282,
+     0.1262158956109134
+    ],
+    "wins": 335,
+    "losses": 146,
+    "p": 0.0,
+    "n": 1124
+   },
+   "k=1": {
+    "diff": 0.18945035460992907,
+    "ci95": [
+     0.13200354609929077,
+     0.24840425531914892
+    ],
+    "wins": 178,
+    "losses": 81,
+    "p": 0.0,
+    "n": 376
+   },
+   "k=2": {
+    "diff": 0.056818181818181816,
+    "ci95": [
+     0.03311051693404635,
+     0.0803475935828877
+    ],
+    "wins": 157,
+    "losses": 65,
+    "p": 0.0,
+    "n": 748
+   }
+  },
+  "p3:syn_res": {
+   "Mixed": {
+    "diff": 0.09424673784104388,
+    "ci95": [
+     0.06892052194543298,
+     0.1201067615658363
+    ],
+    "wins": 333,
+    "losses": 158,
+    "p": 0.0,
+    "n": 1124
+   },
+   "k=1": {
+    "diff": 0.14796099290780143,
+    "ci95": [
+     0.08679078014184397,
+     0.20904255319148934
+    ],
+    "wins": 164,
+    "losses": 96,
+    "p": 0.0,
+    "n": 376
+   },
+   "k=2": {
+    "diff": 0.06724598930481283,
+    "ci95": [
+     0.04327094474153298,
+     0.09135472370766488
+    ],
+    "wins": 169,
+    "losses": 62,
+    "p": 0.0,
+    "n": 748
+   }
+  },
+  "p3:syn_sumres": {
+   "Mixed": {
+    "diff": 0.09976275207591932,
+    "ci95": [
+     0.07336892052194544,
+     0.126423487544484
+    ],
+    "wins": 310,
+    "losses": 157,
+    "p": 0.0,
+    "n": 1124
+   },
+   "k=1": {
+    "diff": 0.14210992907801417,
+    "ci95": [
+     0.07987588652482269,
+     0.2048758865248227
+    ],
+    "wins": 158,
+    "losses": 92,
+    "p": 0.0,
+    "n": 376
+   },
+   "k=2": {
+    "diff": 0.078475935828877,
+    "ci95": [
+     0.053475935828877004,
+     0.10409982174688057
+    ],
+    "wins": 152,
+    "losses": 65,
+    "p": 0.0,
+    "n": 748
+   }
+  },
+  "p3:pk0_full": {
+   "Mixed": {
+    "diff": 0.21337485172004747,
+    "ci95": [
+     0.18890865954922895,
+     0.2369513641755635
+    ],
+    "wins": 646,
+    "losses": 133,
+    "p": 0.0,
+    "n": 1124
+   },
+   "k=1": {
+    "diff": 0.2779255319148936,
+    "ci95": [
+     0.22650709219858156,
+     0.33067375886524825
+    ],
+    "wins": 239,
+    "losses": 81,
+    "p": 0.0,
+    "n": 376
+   },
+   "k=2": {
+    "diff": 0.18092691622103388,
+    "ci95": [
+     0.15686274509803924,
+     0.20499108734402854
+    ],
+    "wins": 407,
+    "losses": 52,
+    "p": 0.0,
+    "n": 748
+   }
+  },
+  "p3:pk0_res": {
+   "Mixed": {
+    "diff": 0.2781731909845789,
+    "ci95": [
+     0.2491103202846975,
+     0.30679122182680907
+    ],
+    "wins": 555,
+    "losses": 119,
+    "p": 0.0,
+    "n": 1124
+   },
+   "k=1": {
+    "diff": 0.17553191489361702,
+    "ci95": [
+     0.12101063829787234,
+     0.23226950354609932
+    ],
+    "wins": 178,
+    "losses": 78,
+    "p": 0.0,
+    "n": 376
+   },
+   "k=2": {
+    "diff": 0.32976827094474154,
+    "ci95": [
+     0.29723707664884136,
+     0.3631907308377897
+    ],
+    "wins": 377,
+    "losses": 41,
+    "p": 0.0,
+    "n": 748
+   }
+  },
+  "p3:pk0_ac_lc": {
+   "Mixed": {
+    "diff": 0.16903914590747335,
+    "ci95": [
+     0.15094899169632267,
+     0.1872775800711744
+    ],
+    "wins": 570,
+    "losses": 114,
+    "p": 0.0,
+    "n": 1124
+   },
+   "k=1": {
+    "diff": 0.27349290780141844,
+    "ci95": [
+     0.2344858156028369,
+     0.3138297872340426
+    ],
+    "wins": 259,
+    "losses": 68,
+    "p": 0.0,
+    "n": 376
+   },
+   "k=2": {
+    "diff": 0.11653297682709449,
+    "ci95": [
+     0.09893048128342247,
+     0.1341354723707665
+    ],
+    "wins": 311,
+    "losses": 46,
+    "p": 0.0,
+    "n": 748
+   }
+  },
+  "p3:p0": {
+   "Mixed": {
+    "diff": 0.06850533807829182,
+    "ci95": [
+     0.04937722419928826,
+     0.08822657176749704
+    ],
+    "wins": 202,
+    "losses": 85,
+    "p": 0.0,
+    "n": 1124
+   },
+   "k=1": {
+    "diff": 0.06427304964539007,
+    "ci95": [
+     0.022606382978723406,
+     0.10505319148936171
+    ],
+    "wins": 95,
+    "losses": 49,
+    "p": 0.0002,
+    "n": 376
+   },
+   "k=2": {
+    "diff": 0.07063279857397504,
+    "ci95": [
+     0.05035650623885918,
+     0.09224598930481283
+    ],
+    "wins": 107,
+    "losses": 36,
+    "p": 0.0,
+    "n": 748
+   }
+  },
+  "p3:pk_full": {
+   "Mixed": {
+    "diff": -0.016755634638196917,
+    "ci95": [
+     -0.03113879003558719,
+     -0.0025207591933570587
+    ],
+    "wins": 95,
+    "losses": 119,
+    "p": 0.1157,
+    "n": 1124
+   },
+   "k=1": {
+    "diff": -0.056737588652482275,
+    "ci95": [
+     -0.0895390070921986,
+     -0.024822695035460994
+    ],
+    "wins": 49,
+    "losses": 75,
+    "p": 0.0244,
+    "n": 376
+   },
+   "k=2": {
+    "diff": 0.0033422459893048123,
+    "ci95": [
+     -0.010472370766488414,
+     0.017156862745098037
+    ],
+    "wins": 46,
+    "losses": 44,
+    "p": 0.9161,
+    "n": 748
+   }
+  },
+  "p3:pk_res": {
+   "Mixed": {
+    "diff": 0.04433570581257414,
+    "ci95": [
+     0.026690391459074737,
+     0.06272241992882563
+    ],
+    "wins": 177,
+    "losses": 107,
+    "p": 0.0,
+    "n": 1124
+   },
+   "k=1": {
+    "diff": 0.08776595744680851,
+    "ci95": [
+     0.047872340425531915,
+     0.12721631205673758
+    ],
+    "wins": 102,
+    "losses": 57,
+    "p": 0.0004,
+    "n": 376
+   },
+   "k=2": {
+    "diff": 0.022504456327985742,
+    "ci95": [
+     0.005347593582887703,
+     0.040552584670231734
+    ],
+    "wins": 75,
+    "losses": 50,
+    "p": 0.0314,
+    "n": 748
+   }
+  },
+  "p0:syn_full": {
+   "Mixed": {
+    "diff": 0.0326809015421115,
+    "ci95": [
+     0.004567022538552784,
+     0.06112099644128114
+    ],
+    "wins": 311,
+    "losses": 227,
+    "p": 0.0003,
+    "n": 1124
+   },
+   "k=1": {
+    "diff": 0.125177304964539,
+    "ci95": [
+     0.06294326241134751,
+     0.18945035460992907
+    ],
+    "wins": 160,
+    "losses": 107,
+    "p": 0.0014,
+    "n": 376
+   },
+   "k=2": {
+    "diff": -0.01381461675579323,
+    "ci95": [
+     -0.04224598930481284,
+     0.014616755793226377
+    ],
+    "wins": 151,
+    "losses": 120,
+    "p": 0.0682,
+    "n": 748
+   }
+  },
+  "p0:syn_res": {
+   "Mixed": {
+    "diff": 0.02574139976275207,
+    "ci95": [
+     -0.00240213523131673,
+     0.05355871886120996
+    ],
+    "wins": 309,
+    "losses": 223,
+    "p": 0.0002,
+    "n": 1124
+   },
+   "k=1": {
+    "diff": 0.08368794326241134,
+    "ci95": [
+     0.020035460992907796,
+     0.14751773049645392
+    ],
+    "wins": 153,
+    "losses": 106,
+    "p": 0.0042,
+    "n": 376
+   },
+   "k=2": {
+    "diff": -0.003386809269162215,
+    "ci95": [
+     -0.030971479500891266,
+     0.02393048128342246
+    ],
+    "wins": 156,
+    "losses": 117,
+    "p": 0.0213,
+    "n": 748
+   }
+  },
+  "p0:syn_sumres": {
+   "Mixed": {
+    "diff": 0.03125741399762751,
+    "ci95": [
+     0.0021648873072360585,
+     0.06061684460260972
+    ],
+    "wins": 287,
+    "losses": 227,
+    "p": 0.0092,
+    "n": 1124
+   },
+   "k=1": {
+    "diff": 0.07783687943262411,
+    "ci95": [
+     0.012765957446808505,
+     0.14361702127659576
+    ],
+    "wins": 144,
+    "losses": 111,
+    "p": 0.0449,
+    "n": 376
+   },
+   "k=2": {
+    "diff": 0.007843137254901957,
+    "ci95": [
+     -0.021568627450980395,
+     0.03712121212121212
+    ],
+    "wins": 143,
+    "losses": 116,
+    "p": 0.106,
+    "n": 748
+   }
+  }
+ },
+ "pick_cost": {
+  "p3": {
+   "s_per_item": 1.7130583187048958,
+   "items": 10254,
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "reader_zero": true,
+   "reader_tokens_median": 1947,
+   "picks": 10254
+  },
+  "p0": {
+   "s_per_item": 1.7174739121874383,
+   "items": 10158,
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "reader_zero": true,
+   "reader_tokens_median": 1947,
+   "picks": 10254
+  },
+  "pk_full": {
+   "s_per_item": 2.3000807381776243,
+   "items": 8670,
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "reader_zero": false,
+   "reader_tokens_median": 17396,
+   "picks": 10254
+  },
+  "pk0_ac_lc": {
+   "s_per_item": 1.6242370370370371,
+   "items": 6750,
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "reader_zero": true,
+   "reader_tokens_median": 1947,
+   "picks": 10254
+  },
+  "pk0_res": {
+   "s_per_item": 0.05461283401599376,
+   "items": 10254,
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "reader_zero": true,
+   "reader_tokens_median": 181,
+   "picks": 10254
+  },
+  "pk_res": {
+   "s_per_item": 0.10606592549249072,
+   "items": 10254,
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "reader_zero": false,
+   "reader_tokens_median": 181,
+   "picks": 10254
+  }
+ },
+ "gen_stats": {
+  "syn_full": {
+   "gen_tokens_median": 3988,
+   "seconds_median": 650.8,
+   "length_capped": 1,
+   "generations": 8545
+  },
+  "syn_res": {
+   "gen_tokens_median": 19618,
+   "seconds_median": 1220.6,
+   "length_capped": 120,
+   "generations": 8545
+  },
+  "syn_sumres": {
+   "gen_tokens_median": 7251,
+   "seconds_median": 336.0,
+   "length_capped": 5,
+   "generations": 8545
+  }
+ },
+ "incomplete": {},
+ "leakage": {
+  "assignment_sha256": "34545b7694f20da8b2ba735c9be1272bfd3104c00cf102d9d47ce0d5b137485a",
+  "test_assigned": 4720,
+  "test_eval_set": 1747,
+  "eval_set_outside_test_assignment": 0,
+  "test_distinct_texts": 4720,
+  "canonical_train_problems": {
+   "problems": 5222,
+   "id_overlap": 0,
+   "text_overlap": 0
+  },
+  "packets": {
+   "(a) picker train, compressed: m_pick_ac_canon": {
+    "items": 7008,
+    "problems": 1168,
+    "without_record": 0,
+    "id_overlap": 0,
+    "text_overlap": 0
+   },
+   "(a) picker train, full runs: m_pick_full_canon": {
+    "items": 7008,
+    "problems": 1168,
+    "without_record": 0,
+    "id_overlap": 0,
+    "text_overlap": 0
+   },
+   "(a) picker train, results only: m_pick_res_canon": {
+    "items": 7008,
+    "problems": 1168,
+    "without_record": 0,
+    "id_overlap": 0,
+    "text_overlap": 0
+   },
+   "(b) reconstruction (R_math_lcrec_final): m_lcrec_v1": {
+    "items": 4483,
+    "problems": 1500,
+    "without_record": 0,
+    "id_overlap": 0,
+    "text_overlap": 0
+   },
+   "(c) reading stage, fixed questions (P3): m_read_fixed_v1": {
+    "items": 19904,
+    "problems": 5133,
+    "without_record": 0,
+    "id_overlap": 0,
+    "text_overlap": 0
+   }
+  },
+  "all_zero": true
+ },
+ "notes": [
+  "Untuned picker, full runs (pk0_full) was scored in two parts on two machines of the same GPU model, with the same code bundle (math_code_v15), the same command (MATH_PICK_ZERO=1 math_job.sh pick, weights init/M_s1_r10_final, reader LoRA zeroed and checked), bf16 weights (harness default), micro-batch 1, chunks of 48, max_example_tokens 72000, deterministic mode on both parts (no non-deterministic fallback was used). Items 0-5,599 (5,600 picks, in the frozen file order) ran on ORCD (NVIDIA RTX PRO 6000 Blackwell Server Edition, ORCD's standing rq_v1 venv; Slurm job 32091762, preempted 3 times and resumed). Items 5,600-10,253 (4,654 picks) ran on an EC2 g7e.4xlarge spot node (NVIDIA RTX PRO 6000 Blackwell Server Edition, node venv from the bundle's uv.lock). The split was made because CSAIL went into maintenance and the ORCD job would otherwise have been the last row by several hours.",
+  "The ORCD job's cancel came late (by hand at 01:33Z; the watcher missed its threshold), so it also scored positions 5,600-5,615. Those 16 ORCD rows are left out by the split boundary fixed beforehand (the EC2 rows are used). As a cross-machine check, the 16 rows scored on both machines have identical log-probabilities (max |difference| 0.0) and identical picks.",
+  "CSAIL was not used: it went into a cluster-wide maintenance reservation (maintenance_december_7) during the run; its 3 queued picker jobs were cancelled before they started and run on ORCD instead, with the same code and settings.",
+  "Synthesis, results only: each of the 5 seeds ran as two halves of the problem list (h0, h1) on separate EC2 nodes, same model, prompts and sampling settings; the halves are concatenated (every problem appears once per seed, checked above).",
+  "Synthesis rows used the same weights as the dev synthesis rows (init/R_res_rq9fr_final, untuned frozen 9B) on EC2 g7e.4xlarge spot nodes (RTX PRO 6000); spot reclaims resumed from the last S3 snapshot with the same settings (listed under reruns)."
+ ],
+ "by_band": {
+  "majority": {
+   "7\u20138": 0.704225352112676,
+   "8.5": 0.6719437115215479,
+   "\u2265 9": 0.7264150943396226
+  },
+  "random": {
+   "7\u20138": 0.5571205007824727,
+   "8.5": 0.5470536499560246,
+   "\u2265 9": 0.5723270440251572
+  },
+  "any3": {
+   "7\u20138": 1.0,
+   "8.5": 1.0,
+   "\u2265 9": 1.0
+  },
+  "syn_full": {
+   "7\u20138": 0.7890453834115806,
+   "8.5": 0.7245382585751979,
+   "\u2265 9": 0.7622641509433962
+  },
+  "syn_res": {
+   "7\u20138": 0.7743348982785603,
+   "8.5": 0.7667546174142481,
+   "\u2265 9": 0.7735849056603774
+  },
+  "syn_sumres": {
+   "7\u20138": 0.7805946791862285,
+   "8.5": 0.7377308707124011,
+   "\u2265 9": 0.781132075471698
+  },
+  "pk0_full": {
+   "7\u20138": 0.6653625456442358,
+   "8.5": 0.633245382585752,
+   "\u2265 9": 0.6446540880503144
+  },
+  "pk0_res": {
+   "7\u20138": 0.6473656755346896,
+   "8.5": 0.519349164467898,
+   "\u2265 9": 0.4732704402515723
+  },
+  "pk0_ac_lc": {
+   "7\u20138": 0.6849243609806991,
+   "8.5": 0.6952506596306068,
+   "\u2265 9": 0.7751572327044025
+  },
+  "p3": {
+   "7\u20138": 0.8836724047991653,
+   "8.5": 0.8311345646437994,
+   "\u2265 9": 0.8836477987421384
+  },
+  "p0": {
+   "7\u20138": 0.8189880020865937,
+   "8.5": 0.7616534740545295,
+   "\u2265 9": 0.7955974842767295
+  },
+  "pk_full": {
+   "7\u20138": 0.9006259780907668,
+   "8.5": 0.8469656992084432,
+   "\u2265 9": 0.9025157232704403
+  },
+  "pk_res": {
+   "7\u20138": 0.8528951486697965,
+   "8.5": 0.7673702726473175,
+   "\u2265 9": 0.8270440251572327
+  }
+ }
+}

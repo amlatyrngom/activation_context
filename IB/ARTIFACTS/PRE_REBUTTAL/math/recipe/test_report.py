@@ -280,7 +280,8 @@ def main() -> int:
            f"{leak['canonical_train_problems']['id_overlap']} / {leak['canonical_train_problems']['text_overlap']}. All zero: "
            f"{'yes' if leak['all_zero'] else 'NO'}."]
     if gen_stats:
-        md += ["", "Synthesis generation, as run (batched vLLM; RTX PRO 6000 on EC2 or H200 on CSAIL, see the run list): "
+        md += ["", "Synthesis generation, as run (batched vLLM on EC2 RTX PRO 6000 spot nodes; counted over the common problems × 5 seeds, so the "
+               "length-capped counts here are a subset of the completeness table's, which covers every eval problem): "
                + "; ".join(f"{ROWS[n][4]}: median {e['gen_tokens_median']} generated tokens, {e['length_capped']} of {e['generations']} "
                            "length-capped" for n, e in gen_stats.items()) + "."]
     if pick_cost:
