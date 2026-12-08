@@ -6,11 +6,12 @@
 # written (at most two chunks) are scored by one more EC2 job (ct_pk0_full_gap). Guarded ORCD access only (exit 97: stop).
 #   test_split_watch.sh        (log IB/TMP/PRE_REBUTTAL/math_test/logs/split_watch.log)
 cd /home/ubuntu/activation_context
+source IB/ARTIFACTS/PRE_REBUTTAL/sec35/jobs/cluster_lib.sh   # first: it sets its own S3 (sec35), which the S3 below must override
 T=IB/TMP/PRE_REBUTTAL/math_test; D=$T/split_pk0_full; LOG=$T/logs/split_watch.log
 J=32091762; W=/home/ngom/orcd/scratch/activation/math1; K=$(.venv/bin/python -I -c "import json,sys; print(json.load(open(sys.argv[1]))['K'])" $D/split.json)
 S3=s3://general-bucket-aln/activation-context-data/pre_rebuttal_20261109/math/recipe/packets/picker_ct_gap
 say() { echo "$(date -u +%FT%TZ) $*" >> $LOG; }
-source IB/ARTIFACTS/PRE_REBUTTAL/sec35/jobs/cluster_lib.sh; cluster orcd
+cluster orcd
 say "watching ORCD $J; cancel at picks >= $((K - 96)) (K $K)"
 while :; do
   n=$(remote 60 "wc -l < $W/eval/ct_pk0_full/picks.jsonl"); rc=$?

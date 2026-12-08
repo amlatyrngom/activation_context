@@ -234,6 +234,10 @@ def main() -> int:
             md.append(f"| {ROWS[n][4]} | picks (problem × ordering) | {c['expected']:,} | {c['got']:,} | {c['errors']} | – | {c['guard_excluded']} |")
         else:
             md.append(f"| {ROWS[n][4]} | generations (problem × seed) | {c['expected']:,} | {c['got']:,} | {c['errors']} / {c['empty']} | {c['length_capped']} | 0 |")
+    notes = json.loads((T / "report_notes.json").read_text()) if split == "test" and (T / "report_notes.json").exists() else []
+    rep["notes"] = notes
+    if notes:
+        md += ["", "How rows were run (deviations from a single uninterrupted job per row):", ""] + [f"- {x}" for x in notes]
     md += ["", "Reruns after infrastructure failures (every failed item of the arm rerun with the same settings; a resumed job keeps the "
            "rows already written and reruns the rest): " + ("; ".join(f"{x['arm']}: {x['items']} {x['unit']} ({x['cause']})" for x in reruns) or "none") + "."]
     # dev vs test

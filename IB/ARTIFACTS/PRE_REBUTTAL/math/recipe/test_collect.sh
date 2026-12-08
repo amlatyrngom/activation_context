@@ -5,10 +5,10 @@
 # coordinator, never retry), each into its own folder under cluster/<cl>/eval/ (CSAIL rule: its own folder, data only).
 #   test_collect.sh       (background; log IB/TMP/PRE_REBUTTAL/math_test/logs/collect.log)
 cd /home/ubuntu/activation_context
+source IB/ARTIFACTS/PRE_REBUTTAL/sec35/jobs/cluster_lib.sh   # first: it sets its own S3 (sec35), which the S3 below must override
 T=IB/TMP/PRE_REBUTTAL/math_test; L=IB/TMP/PRE_REBUTTAL/math_recipe/cluster; LOG=$T/logs/collect.log
 S3=s3://general-bucket-aln/activation-context-data/pre_rebuttal_20261109/math/recipe/cluster
 say() { echo "$(date -u +%FT%TZ) $*" >> $LOG; }
-source IB/ARTIFACTS/PRE_REBUTTAL/sec35/jobs/cluster_lib.sh
 EC2=(); for s in 0 1 2 3 4; do EC2+=(ct_syn_full_s$s ct_syn_sumres_s$s ct_syn_res_s${s}h0 ct_syn_res_s${s}h1); done
 # CSAIL went into a cluster-wide maintenance reservation (2026-12-07 08:00Z - 12-08 02:00Z), so its three pickers were cancelled by
 # id while pending and run on ORCD (orcd_jobs.txt); nothing runs on CSAIL.
